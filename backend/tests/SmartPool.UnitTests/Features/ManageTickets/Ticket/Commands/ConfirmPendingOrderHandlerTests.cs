@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPendingOrder;
 using SmartPool.Application.Interfaces.Repositories;
@@ -268,6 +269,56 @@ public sealed class ConfirmPendingOrderHandlerTests
         Assert.Single(h.AddedTickets);
     }
 
+    [Fact(DisplayName = "UTCID14 (N) - Có IServiceScopeFactory -> Gửi email chạy nền, webhook trả về ngay không chờ SMTP")]
+    public async Task UTCID14_CompletedOrder_DispatchesEmailInBackground_WithoutBlockingWebhook()
+    {
+        var userId = Guid.NewGuid();
+        var ticketType = new TicketTypeEntity { Id = Guid.NewGuid(), Name = "Vé bơi ngày", TicketCategory = nameof(TicketCategoryEnum.VE_LUOT) };
+        var detail = new OrderDetailEntity { Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), ItemId = ticketType.Id, Quantity = 1 };
+
+        var emailStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowEmailFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var scopedUsers = new Mock<IUserOperations>();
+        scopedUsers.Setup(u => u.GetByIdAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User { Id = userId, Username = "customer1", Email = "customer@example.com" });
+
+        var scopedEmail = new Mock<IEmailService>();
+        scopedEmail.Setup(e => e.SendAsync("customer@example.com", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                emailStarted.TrySetResult();
+                await allowEmailFinish.Task;
+            });
+
+        var scopedProvider = new Mock<IServiceProvider>();
+        scopedProvider.Setup(p => p.GetService(typeof(IUserOperations))).Returns(scopedUsers.Object);
+        scopedProvider.Setup(p => p.GetService(typeof(IEmailService))).Returns(scopedEmail.Object);
+
+        var scope = new Mock<IServiceScope>();
+        scope.Setup(s => s.ServiceProvider).Returns(scopedProvider.Object);
+
+        var scopeFactory = new Mock<IServiceScopeFactory>();
+        scopeFactory.Setup(f => f.CreateScope()).Returns(scope.Object);
+
+        var h = new Harness(userId: userId, details: [detail], ticketTypes: [ticketType], scopeFactory: scopeFactory.Object);
+        detail.OrderId = h.Order.Id;
+        h.Payments.Add(h.PendingPayment);
+
+        var handleTask = h.Handle(h.Command(amount: 100, bankReference: "BANK-ASYNC-EMAIL"));
+        var completedInTime = await Task.WhenAny(handleTask, Task.Delay(TimeSpan.FromSeconds(2)));
+        Assert.Same(handleTask, completedInTime);
+
+        var result = await handleTask;
+        Assert.True(result.Success);
+        Assert.Equal("COMPLETED", h.Order.Status);
+        Assert.Single(h.AddedTickets);
+
+        var startedInTime = await Task.WhenAny(emailStarted.Task, Task.Delay(TimeSpan.FromSeconds(2)));
+        Assert.Same(emailStarted.Task, startedInTime);
+        allowEmailFinish.TrySetResult();
+    }
+
     private sealed class Harness
     {
         public readonly OrderEntity Order;
@@ -288,7 +339,7 @@ public sealed class ConfirmPendingOrderHandlerTests
 
         public Harness(OrderEntity? order = null, Guid? userId = null,
             IEnumerable<OrderDetailEntity>? details = null, IEnumerable<TicketTypeEntity>? ticketTypes = null,
-            string orderStatus = "PENDING", bool missingOrder = false)
+            string orderStatus = "PENDING", bool missingOrder = false, IServiceScopeFactory? scopeFactory = null)
         {
             _missingOrder = missingOrder;
             Order = order ?? new OrderEntity { Id = Guid.NewGuid(), UserId = userId ?? Guid.NewGuid(), FinalAmount = 100, Status = orderStatus, CreatedAt = Now };
@@ -329,7 +380,7 @@ public sealed class ConfirmPendingOrderHandlerTests
             _ticketTypes.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
                 .Returns((Guid id, CancellationToken _) => Task.FromResult(typeRows.FirstOrDefault(t => t.Id == id)));
 
-            Handler = new ConfirmPendingOrderHandler(_ticketTypes.Object, TicketOrderOperations.Object, Operations.Object, _cache, _time, UserOperations.Object, EmailService.Object, EmailHistoryStore.Object);
+            Handler = new ConfirmPendingOrderHandler(_ticketTypes.Object, TicketOrderOperations.Object, Operations.Object, _cache, _time, UserOperations.Object, EmailService.Object, EmailHistoryStore.Object, scopeFactory: scopeFactory);
         }
 
         public ConfirmPendingOrderHandler Handler { get; }
