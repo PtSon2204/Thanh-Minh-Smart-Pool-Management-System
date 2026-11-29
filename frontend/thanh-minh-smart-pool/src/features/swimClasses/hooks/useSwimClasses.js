@@ -9,11 +9,12 @@ export function useSwimClasses(params, userId) {
   })
 }
 
-export function useSwimClassDetail(classId, userId, scope) {
+export function useSwimClassDetail(classId, userId, scope, refetchInterval) {
   return useQuery({
     queryKey: ['swim-class-detail', userId, classId, scope],
     queryFn: ({ signal }) => swimClassService.getClassById(classId, scope, signal),
     enabled: Boolean(classId && userId),
+    refetchInterval,
     retry: (failureCount, error) => ![401, 403, 404].includes(error?.response?.status) && failureCount < 2,
   })
 }
