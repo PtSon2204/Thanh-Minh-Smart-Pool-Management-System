@@ -33,7 +33,7 @@ jobs:
       redis:
         image: redis:7.4-alpine
         ports:
-          - 56379:6379
+          - 56679:6379
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 1s
@@ -42,7 +42,7 @@ jobs:
     env:
       ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=smartpool_test;Username=postgres;Password=postgres
       SMARTPOOL_TEST_BOOTSTRAP: "true"
-      SMARTPOOL_TEST_REDIS_CONNECTION: localhost:56379,abortConnect=true,connectTimeout=5000
+      SMARTPOOL_TEST_REDIS_CONNECTION: localhost:56679,abortConnect=true,connectTimeout=5000
     defaults:
       run:
         working-directory: ./backend

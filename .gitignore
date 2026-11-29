@@ -203,3 +203,26 @@ ARCHITECTURE.md
 /camera-diagnostics.zip
 /camera-diagnostics/
 /outputs/
+
+# Safety integration report: keep the curated catalog and review deliverables.
+!/docs/
+/docs/*
+!/docs/testing/
+/docs/testing/*
+!/docs/testing/safety-monitoring/
+!/docs/testing/safety-monitoring/*.md
+!/docs/testing/safety-monitoring/*.xlsx
+!/docs/testing/safety-monitoring/*.tsv
+/artifacts/safety-monitoring-tests/
+/tools/camera-simulator/safety-report.local.json
+/docs/testing/safety-monitoring/report-data.json
+/docs/testing/safety-monitoring/*.inspect.ndjson
+/docs/testing/safety-monitoring/workbook-verification.json
+!/tools/testing/README.md
+/.env.safety-tests.local
+!/docs/safety-monitoring/
+!/docs/safety-monitoring/SETUP_OTHER_MACHINES.md
+!/docs/safety-monitoring/SETUP_MAY_PTSON.md
+!/docs/safety-monitoring/docker-native-run.md
+/.venv-safety/
+/.tools/

@@ -4,11 +4,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { monitoringService } from '../services/monitoringService'
 import { canHandleOpenAlert } from '../utils/alertActionWindow'
 
-// The popup and its live camera dialog use the same guarded ACK/CANCEL actions.
-export default function AlertActionButtons({ alert, onHandled }) {
+// The alert list, popup and live camera dialog share the same ACK/CANCEL actions.
+export default function AlertActionButtons({ alert, onHandled, enabled = true }) {
   const [busy, setBusy] = useState(false)
   const client = useQueryClient()
-  if (!canHandleOpenAlert(alert)) return null
+  if (!enabled || !canHandleOpenAlert(alert)) return null
   const handle = async action => {
     setBusy(true)
     try {

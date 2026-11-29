@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Image, Modal, Popconfirm, Select, Space, Spin, Table, Tag, message } from 'antd'
+import { useQuery } from '@tanstack/react-query'
+import { Alert, Button, Image, Modal, Select, Space, Spin, Table, Tag } from 'antd'
 import { monitoringService } from '../services/monitoringService'
-import { canHandleAlert } from '../utils/alertActionWindow'
-import { useAlertActionClock } from '../hooks/useAlertActionClock'
+import AlertActionButtons from './AlertActionButtons'
+import { useLiveAlertActions } from '../hooks/useLiveAlertActions'
 
 export default function AlertList({ onDetail }) {
   const [page, setPage] = useState(1)
@@ -22,26 +22,11 @@ export default function AlertList({ onDetail }) {
   delete query.toDate
   const [detailId, setDetailId] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
-  const now = useAlertActionClock(true)
   const detailQuery = useQuery({ queryKey: ['safety', 'alert', detailId], queryFn: ({ signal }) => monitoringService.alert(detailId, signal), enabled: !!detailId, refetchInterval: 2000 })
   const detail = detailQuery.data
-  const client = useQueryClient()
   const alerts = useQuery({ queryKey: ['safety', 'alerts', query],
     queryFn: ({ signal }) => monitoringService.alerts(query, signal), refetchInterval: 5000 })
-  const action = useMutation({ mutationFn: ({ alert, verb }) => {
-    if (!canHandleAlert(alert)) {
-      const error = new Error('Cảnh báo đã quá 10 giây, chỉ có thể xem chi tiết.')
-      error.code = 'ALERT_ACTION_EXPIRED'
-      throw error
-    }
-    return monitoringService.handleAlert(alert.id, verb, alert.severity)
-  },
-    onSuccess: (confirmed, { verb }) => {
-      client.invalidateQueries({ queryKey: ['safety'] })
-      if (verb === 'acknowledge') message.success(confirmed.incidentId ? 'Đã xác nhận và lưu vào lịch sử sự cố.' : 'Đã xác nhận cảnh báo.')
-      setDetailId(null)
-    },
-    onError: error => { message.error(error.code === 'ALERT_ACTION_EXPIRED' ? error.message : error.response?.data?.message || 'Không xử lý được cảnh báo.'); client.invalidateQueries({ queryKey: ['safety'] }) } })
+  const activeActions = useLiveAlertActions(alerts.data?.items || [])
   return <>
     <Space wrap style={{ marginBottom: 16 }}>
       <Select aria-label="Khu vực cảnh báo" placeholder="Khu vực" allowClear showSearch optionFilterProp="label" style={{ minWidth: 160 }}
@@ -72,11 +57,7 @@ export default function AlertList({ onDetail }) {
         { title: 'Trạng thái', dataIndex: 'status' },
         { title: 'Thao tác', render: (_, row) => <Space wrap>
           <Button onClick={() => { setDetailId(row.id); setSelectedId(row.id); onDetail?.(row) }}>Xem chi tiết</Button>
-          {canHandleAlert(row, now) && <>
-            <Popconfirm title={row.severity === 'CRITICAL' ? 'Xác nhận và tạo sự cố cứu hộ?' : 'Xác nhận cảnh báo?'}
-              onConfirm={() => action.mutate({ alert: row, verb: 'acknowledge' })}><Button loading={action.isPending}>Xác nhận</Button></Popconfirm>
-            <Popconfirm title="Hủy cảnh báo này?" onConfirm={() => action.mutate({ alert: row, verb: 'cancel' })}><Button danger disabled={action.isPending}>Hủy</Button></Popconfirm>
-          </>}
+          <AlertActionButtons alert={row} enabled={!!activeActions[row.id]} onHandled={() => setDetailId(null)} />
         </Space> },
       ]} />
     <Modal className="safety-modal" open={!!detailId} title="Ảnh chụp camera tại thời điểm cảnh báo" footer={null} onCancel={() => setDetailId(null)}>
