@@ -29,9 +29,10 @@ public sealed class ApiAuthorizationTests
         nameof(NotificationsController.GetMine), nameof(NotificationsController.MarkMineAsRead)
     ];
 
+    // The leave-request actions live in a partial controller file that ships separately, so use names.
     private static readonly string[] OwnStaffLeaveActions =
     [
-        nameof(StaffsController.SubmitLeaveRequest), nameof(StaffsController.GetMyLeaveRequests)
+        "SubmitLeaveRequest", "GetMyLeaveRequests"
     ];
 
     [Theory]
