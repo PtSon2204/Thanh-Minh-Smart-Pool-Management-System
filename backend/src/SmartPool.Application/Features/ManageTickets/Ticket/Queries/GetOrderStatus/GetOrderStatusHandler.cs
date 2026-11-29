@@ -70,20 +70,17 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Queries.GetOrderSt
                 RemainingAmount = remainingAmount
             };
 
-            if (request.UserId.HasValue)
+            var details = await _ticketOrderOperations.GetTicketOrderDetailsByOrderIdAsync(order.Id, cancellationToken);
+            foreach (var detail in details)
             {
-                var details = await _ticketOrderOperations.GetTicketOrderDetailsByOrderIdAsync(order.Id, cancellationToken);
-                foreach (var detail in details)
+                var type = await _ticketTypeOperations.GetByIdAsync(detail.ItemId, cancellationToken);
+                response.Items.Add(new OnlineOrderItemDto
                 {
-                    var type = await _ticketTypeOperations.GetByIdAsync(detail.ItemId, cancellationToken);
-                    response.Items.Add(new OnlineOrderItemDto
-                    {
-                        TicketTypeId = detail.ItemId,
-                        Name = type?.Name ?? "Vé bơi",
-                        Quantity = detail.Quantity,
-                        UnitPrice = detail.UnitPrice
-                    });
-                }
+                    TicketTypeId = detail.ItemId,
+                    Name = type?.Name ?? "Vé bơi",
+                    Quantity = detail.Quantity,
+                    UnitPrice = detail.UnitPrice
+                });
             }
 
             if (response.Status == "COMPLETED")

@@ -99,21 +99,28 @@ public sealed class ConfirmPendingOrderHandlerTests
         h.TicketOrderOperations.Verify(o => o.ConfirmOrderAndAddTicketsAsync(It.IsAny<OrderEntity>(), It.IsAny<PaymentEntity>(), It.IsAny<PaymentEntity>(), It.IsAny<IEnumerable<TicketEntity>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact(DisplayName = "UTCID07 (N) - Tiền nhận thấp hơn số phải trả -> Đơn PARTIAL và lưu khoản nhận")]
-    public async Task UTCID07_Underpayment_MarksPartialAndPersistsReceipt()
+    [Fact(DisplayName = "UTCID07 (N) - Nhận giao dịch hợp lệ (không check thừa/thiếu) -> Hoàn tất đơn và phát hành vé")]
+    public async Task UTCID07_IncomingPayment_CompletesOrderWithoutAmountMismatchCheck()
     {
-        var h = new Harness(); h.Payments.Add(h.PendingPayment);
+        var userId = Guid.NewGuid();
+        var ticketType = new TicketTypeEntity { Id = Guid.NewGuid(), TicketCategory = nameof(TicketCategoryEnum.VE_LUOT) };
+        var detail = new OrderDetailEntity { Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), ItemId = ticketType.Id, Quantity = 1 };
+        var h = new Harness(userId: userId, details: [detail], ticketTypes: [ticketType]);
+        detail.OrderId = h.Order.Id;
+        h.Payments.Add(h.PendingPayment);
 
         var result = await h.Handle(h.Command(amount: 40, bankReference: "BANK-UNDER"));
 
         Assert.True(result.Success);
-        Assert.Equal("PARTIAL", h.Order.Status);
-        Assert.Equal("Underpayment. Expected: 100, Total received so far: 40, Remaining: 60", result.Message);
+        Assert.Equal("COMPLETED", h.Order.Status);
+        Assert.Equal("Confirmed and tickets generated.", result.Message);
+        Assert.Equal("COMPLETED", h.PendingPayment.Status);
         var receipt = Assert.Single(h.AddedPayments);
         Assert.Equal(40, receipt.Amount);
         Assert.Equal("BANK-UNDER", receipt.TransactionRef);
         Assert.Equal("COMPLETED", receipt.Status);
-        h.TicketOrderOperations.Verify(o => o.UpdateOrderWithPaymentAsync(h.Order, It.IsAny<PaymentEntity>(), It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Single(h.AddedTickets);
+        h.TicketOrderOperations.Verify(o => o.ConfirmOrderAndAddTicketsAsync(h.Order, h.PendingPayment, It.IsAny<PaymentEntity>(), It.IsAny<IEnumerable<TicketEntity>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact(DisplayName = "UTCID08 (N) - Nhận đủ tiền -> Hoàn tất đơn, cập nhật payment và phát hành vé")]

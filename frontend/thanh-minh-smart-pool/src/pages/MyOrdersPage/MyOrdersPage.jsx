@@ -22,7 +22,6 @@ const filters = [
 ]
 
 function getStatus(status) {
-  if (status === 'PARTIAL') return { label: 'Còn thiếu thanh toán', tone: 'partial' }
   if (status === 'PENDING') return { label: 'Chờ thanh toán', tone: 'pending' }
   if (status === 'COMPLETED') return { label: 'Hoàn tất', tone: 'complete' }
   return { label: 'Đã hủy', tone: 'cancelled' }
@@ -41,7 +40,7 @@ function OrderProgress({ status }) {
 function OrderCard({ order, onResume, onViewTickets, resuming }) {
   const [now] = useState(() => Date.now())
   const state = getStatus(order.status)
-  const waiting = order.status === 'PENDING' || order.status === 'PARTIAL'
+  const waiting = order.status === 'PENDING'
   const expired = order.expiresAtUtc && Date.parse(order.expiresAtUtc) <= now
   const quantity = order.items?.reduce((total, item) => total + item.quantity, 0) ?? 0
   const previewItems = order.items?.slice(0, 3) ?? []
@@ -75,10 +74,6 @@ function OrderCard({ order, onResume, onViewTickets, resuming }) {
       ? <div className="my-order-ended"><span>Đơn hàng đã kết thúc</span><span>Đơn hết hạn không thể tiếp tục thanh toán.</span></div>
       : <OrderProgress status={order.status} />}
 
-    {waiting && order.paidAmount > 0 && <div className="my-order-payment-note">
-      Đã nhận {currency(order.paidAmount)} · Còn thiếu <strong>{currency(order.remainingAmount)}</strong>
-    </div>}
-
     <footer className="my-order-card-footer">
       {waiting
         ? <Button type="primary" icon={<CreditCardOutlined />} loading={resuming} disabled={Boolean(expired)} onClick={() => onResume(order)}>
@@ -104,7 +99,7 @@ export default function MyOrdersPage() {
   const ordersQuery = useQuery({
     queryKey: ['myOrders', status, pageIndex],
     queryFn: ({ signal }) => ticketService.getMyOrders({ pageIndex, pageSize: 10, status, signal }),
-    refetchInterval: (query) => query.state.data?.items?.some((order) => order.status === 'PENDING' || order.status === 'PARTIAL') ? 5000 : false,
+    refetchInterval: (query) => query.state.data?.items?.some((order) => order.status === 'PENDING') ? 5000 : false,
     refetchOnWindowFocus: true,
   })
   const orders = ordersQuery.data?.items ?? []
