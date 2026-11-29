@@ -336,6 +336,7 @@ public sealed class SwimClassManagementApiTests
         await f.AddSessionAsync(created.Id);
         Assert.Equal(HttpStatusCode.OK,
             (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/activate", null)).StatusCode);
+        await f.OpenRegistrationNowAsync(created.Id);
         f.Use(f.Student);
         var list = await f.Client.GetFromJsonAsync<PagedResponse<SwimClassListItem>>(
             $"/api/swim-classes?searchTerm={f.Suffix}&registrationOpenNow=true");
