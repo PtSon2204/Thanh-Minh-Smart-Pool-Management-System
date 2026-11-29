@@ -27,6 +27,7 @@ async function fixture(initialParams = '') {
       if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial
       return [slots[index], next => { slots[index] = typeof next === 'function' ? next(slots[index]) : next; dirty = true }]
     },
+    useMemo: (factory, deps) => factory(),
     useEffect: (effect, deps) => {
       const index = cursor++, old = slots[index]
       if (!old || deps.some((value, i) => value !== old[i])) effects.push(effect)

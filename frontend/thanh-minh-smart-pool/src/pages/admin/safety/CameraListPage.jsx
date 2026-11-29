@@ -65,6 +65,7 @@ function CameraListContent() {
   const cameraIdFromUrl = params.get('cameraId')
   const activeFilters = useMemo(() => cameraIdFromUrl ? { page: 1, pageSize: 4, cameraId: cameraIdFromUrl } : filters, [cameraIdFromUrl, filters])
   const activeHighlight = useMemo(() => cameraIdFromUrl ? { cameraId: cameraIdFromUrl, severity: params.get('severity') } : null, [cameraIdFromUrl, params])
+  const displayedSearch = cameraIdFromUrl ? '' : search
   const connection = useMonitoringEvents()
   const cameras = useCameraList(activeFilters)
   const areas = useQuery({ queryKey: ['safety', 'camera-areas'], queryFn: ({ signal }) => monitoringService.areas(signal) })
@@ -85,7 +86,7 @@ function CameraListContent() {
     {connection !== 'connected' && <Alert type="warning" title="Kết nối cảnh báo realtime chưa sẵn sàng. Danh sách vẫn được tải lại định kỳ." action={<Button onClick={() => void startSignalRConnection()}>Kết nối lại</Button>} />}
     <Space wrap className="monitoring-filters">
       <Space orientation="vertical" size={0}>
-        <Input.Search aria-label="Tìm camera" placeholder="Tên hoặc vị trí camera" allowClear value={search}
+        <Input.Search aria-label="Tìm camera" placeholder="Tên hoặc vị trí camera" allowClear value={displayedSearch}
           enterButton="Tìm" onSearch={submitSearch} status={searchError ? 'error' : undefined} onChange={e => setSearch(e.target.value)} />
         {searchError && <Typography.Text type="danger" role="alert">{searchError}</Typography.Text>}
       </Space>
