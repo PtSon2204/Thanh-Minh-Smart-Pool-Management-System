@@ -43,6 +43,9 @@ public sealed partial class SwimClassOperations
             ? null : request.Description.Trim();
         var registrationStartAt = request.RegistrationStartAt.UtcDateTime;
         var registrationEndAt = request.RegistrationEndAt.UtcDateTime;
+        if (registrationStartAt != swimClass.RegistrationStartAt && registrationStartAt <= now)
+            throw new FluentValidation.ValidationException(
+                "Thời gian bắt đầu đăng ký phải trong tương lai.");
         if (swimClass.Status == "Active")
         {
             var firstUpcomingSession = await context.ClassSessions.AsNoTracking()

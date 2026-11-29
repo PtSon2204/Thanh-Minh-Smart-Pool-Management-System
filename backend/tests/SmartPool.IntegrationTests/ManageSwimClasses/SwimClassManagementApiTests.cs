@@ -42,7 +42,7 @@ public sealed class SwimClassManagementApiTests
         {
             name = $"  QA Class {f.Suffix}  ", description = "  Morning class  ",
             capacity = 3, fee = 150000m,
-            registrationStartAt = DateTimeOffset.UtcNow.AddDays(-1),
+            registrationStartAt = DateTimeOffset.UtcNow.AddMinutes(10),
             registrationEndAt = DateTimeOffset.UtcNow.AddDays(2)
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -175,6 +175,8 @@ public sealed class SwimClassManagementApiTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var updated = (await response.Content.ReadFromJsonAsync<UpdateSwimClassResponse>())!;
         Assert.Equal(payload.name, updated.Name);
+        Assert.Contains(f.Emails, email => email.To == f.Owner.Email &&
+            email.Subject == "Thông tin lớp dạy bơi thay đổi");
         Assert.Equal(HttpStatusCode.Conflict, (await f.Client.PutAsJsonAsync(url, payload)).StatusCode);
         await using var db = f.CreateDb();
         Assert.Equal(payload.name, await db.SwimClasses.Where(c => c.Id == created.Id).Select(c => c.Name).SingleAsync());
@@ -220,6 +222,8 @@ public sealed class SwimClassManagementApiTests
             new { reason = "Pool closed", expectedUpdatedAt = Version(detail!.UpdatedAt) });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Inactive", (await response.Content.ReadFromJsonAsync<DeactivateSwimClassResponse>())!.Status);
+        Assert.Contains(f.Emails, email => email.To == f.Owner.Email &&
+            email.Subject == "Lớp dạy bơi đã ngừng hoạt động");
         await using var db = f.CreateDb();
         Assert.Equal("Inactive", await db.SwimClasses.Where(c => c.Id == created.Id).Select(c => c.Status).SingleAsync());
         Assert.Equal("Cancelled", await db.ClassSessions.Where(s => s.Id == session.Id).Select(s => s.Status).SingleAsync());
@@ -247,6 +251,8 @@ public sealed class SwimClassManagementApiTests
         Assert.Equal(HttpStatusCode.Conflict, (await f.Client.PatchAsJsonAsync(url + "/deactivate",
             new { reason = "No sessions left", expectedUpdatedAt = Version(detail.UpdatedAt) })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await f.Client.PostAsync(url + "/complete", null)).StatusCode);
+        Assert.Contains(f.Emails, email => email.To == f.Owner.Email &&
+            email.Subject == "Lớp dạy bơi đã kết thúc");
         await using var check = f.CreateDb();
         Assert.Equal("Completed", await check.SwimClasses.Where(item => item.Id == created.Id)
             .Select(item => item.Status).SingleAsync());
@@ -286,11 +292,14 @@ public sealed class SwimClassManagementApiTests
         await f.AddSessionAsync(created.Id);
         Assert.Equal(HttpStatusCode.OK,
             (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/activate", null)).StatusCode);
+        await f.OpenRegistrationNowAsync(created.Id);
         f.Use(f.Student);
         var register = await f.Client.PostAsync($"/api/swim-classes/{created.Id}/registrations", null);
         Assert.Equal(HttpStatusCode.Created, register.StatusCode);
         var registration = (await register.Content.ReadFromJsonAsync<RegisterForSwimClassResponse>())!;
         Assert.Equal("PendingApproval", registration.RegistrationStatus);
+        Assert.Contains(f.Emails, email => email.To == f.Owner.Email &&
+            email.Subject == "Có yêu cầu tham gia lớp mới");
         Assert.Equal(HttpStatusCode.Conflict,
             (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/registrations", null)).StatusCode);
         f.Use(f.Owner);
@@ -302,8 +311,18 @@ public sealed class SwimClassManagementApiTests
             new { decision = "Accepted", expectedUpdatedAt = Version(version) });
         Assert.Equal(HttpStatusCode.OK, review.StatusCode);
         Assert.Equal("Confirmed", (await review.Content.ReadFromJsonAsync<ReviewClassRegistrationResponse>())!.Status);
+        Assert.Contains(f.Emails, email => email.To == f.Student.Email &&
+            email.Subject == "Yêu cầu tham gia lớp đã được chấp nhận");
         Assert.Equal("Confirmed", await db.ClassRegistrations.AsNoTracking()
             .Where(r => r.Id == registration.RegistrationId).Select(r => r.Status).SingleAsync());
+        f.Use(f.Student);
+        var cancel = await f.Client.PatchAsync(
+            $"/api/swim-classes/{created.Id}/registrations/me/cancel", null);
+        Assert.Equal(HttpStatusCode.OK, cancel.StatusCode);
+        Assert.Contains(f.Emails, email => email.To == f.Owner.Email &&
+            email.Subject == "Đăng ký lớp đã được hủy");
+        Assert.DoesNotContain(f.Emails, email => email.To == f.Student.Email &&
+            email.Subject == "Đăng ký lớp đã được hủy");
     }
 
     [Fact, Trait("TestCaseId", "SC-READ-03")]
@@ -333,6 +352,7 @@ public sealed class SwimClassManagementApiTests
         await f.AddSessionAsync(created.Id);
         Assert.Equal(HttpStatusCode.OK,
             (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/activate", null)).StatusCode);
+        await f.OpenRegistrationNowAsync(created.Id);
         f.Use(f.Student);
         Assert.Equal(HttpStatusCode.Created,
             (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/registrations", null)).StatusCode);
@@ -340,6 +360,10 @@ public sealed class SwimClassManagementApiTests
         var cancel = await f.Client.PatchAsync(url, null);
         Assert.Equal(HttpStatusCode.OK, cancel.StatusCode);
         Assert.Equal("Cancelled", (await cancel.Content.ReadFromJsonAsync<CancelMyClassRegistrationResponse>())!.Status);
+        Assert.Contains(f.Emails, email => email.To == f.Owner.Email &&
+            email.Subject == "Yêu cầu tham gia lớp đã được rút");
+        Assert.DoesNotContain(f.Emails, email => email.To == f.Student.Email &&
+            email.Subject == "Yêu cầu tham gia lớp đã được rút");
         Assert.Equal(HttpStatusCode.Conflict, (await f.Client.PatchAsync(url, null)).StatusCode);
         await using var db = f.CreateDb();
         Assert.Equal("Cancelled", await db.ClassRegistrations.Where(r => r.ClassId == created.Id)

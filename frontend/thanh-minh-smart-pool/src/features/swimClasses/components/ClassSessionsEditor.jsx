@@ -1,5 +1,5 @@
 import { CalendarOutlined, ClockCircleOutlined, DeleteOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, DatePicker, Form } from 'antd'
+import { Alert, Button, Card, DatePicker, Form, TimePicker } from 'antd'
 import { conflictDescription } from '../utils/classDisplay'
 import { CLASS_HOURS_LABEL, isClassHourStart, isWithinClassHours, vietnamPickerTimeToUtc } from '../utils/classSchedule'
 
@@ -7,11 +7,22 @@ const DATE_FORMAT = 'DD/MM/YYYY HH:mm'
 const TIME_PICKER = { format: 'HH:mm', minuteStep: 15 }
 
 export default function ClassSessionsEditor({ form, onFinish, pending, coaches, error, conflicts, onValuesChange }) {
+  function handleValuesChange(changedValues, values) {
+    changedValues.sessions?.forEach((session, index) => {
+      if (!session || !Object.hasOwn(session, 'startsAt')) return
+      const start = session.startsAt
+      const end = values.sessions?.[index]?.endsAt
+      form.setFieldValue(['sessions', index, 'endsAt'], start
+        ? (end ? start.hour(end.hour()).minute(end.minute()) : start.add(1, 'hour')) : null)
+    })
+    onValuesChange?.(changedValues, values)
+  }
+
   return <Card className="swim-class-form-card" title={<><CalendarOutlined /> Thêm buổi học</>}>
     <p className="swim-class-card-intro">Có thể nhập nhiều buổi cùng lúc. Bạn sẽ trực tiếp phụ trách các buổi học mới.</p>
     {error && <Alert className="swim-class-form-alert" type="error" showIcon title="Chưa lưu được lịch học" description={error} />}
     {conflicts.length > 0 && <Alert className="swim-class-form-alert" type="warning" showIcon title="Các buổi bị trùng lịch" description={<ul className="swim-class-conflict-list">{conflicts.map((conflict, index) => <li key={`${conflict.sessionIndex}-${index}`}>{conflictDescription(conflict, coaches)}</li>)}</ul>} />}
-    <Form form={form} layout="vertical" initialValues={{ sessions: [{}] }} onFinish={onFinish} disabled={pending} onValuesChange={onValuesChange}>
+    <Form form={form} layout="vertical" initialValues={{ sessions: [{}] }} onFinish={onFinish} disabled={pending} onValuesChange={handleValuesChange}>
       <Form.List name="sessions" rules={[{ validator: (_, value) => value?.length ? Promise.resolve() : Promise.reject(new Error('Cần ít nhất một buổi học.')) }]}>
         {(fields, { add, remove }, { errors }) => <>
           {fields.map((field, index) => <div className="swim-class-session-card" key={field.key}>
@@ -22,7 +33,11 @@ export default function ClassSessionsEditor({ form, onFinish, pending, coaches, 
                 { validator: (_, value) => !value || Date.parse(vietnamPickerTimeToUtc(value)) > Date.now() ? Promise.resolve() : Promise.reject(new Error('Buổi học phải bắt đầu trong tương lai.')) },
                 { validator: (_, value) => isClassHourStart(value) ? Promise.resolve() : Promise.reject(new Error(`Giờ bắt đầu phải trong giờ mở cửa: ${CLASS_HOURS_LABEL}.`)) },
               ]}><DatePicker className="swim-class-full-width" showTime={TIME_PICKER} format={DATE_FORMAT} placeholder="Ngày và giờ" /></Form.Item>
-              <Form.Item label="Kết thúc" name={[field.name, 'endsAt']} dependencies={[['sessions', field.name, 'startsAt']]} rules={[
+              <Form.Item label="Kết thúc (cùng ngày)" name={[field.name, 'endsAt']} dependencies={[['sessions', field.name, 'startsAt']]}
+                getValueFromEvent={time => {
+                  const start = form.getFieldValue(['sessions', field.name, 'startsAt'])
+                  return time && start ? start.hour(time.hour()).minute(time.minute()).second(0) : null
+                }} rules={[
                 { required: true, message: 'Chọn giờ kết thúc.' },
                 { validator: (_, value) => {
                   const start = form.getFieldValue(['sessions', field.name, 'startsAt'])
@@ -33,11 +48,7 @@ export default function ClassSessionsEditor({ form, onFinish, pending, coaches, 
                   return isWithinClassHours(start, value)
                     ? Promise.resolve() : Promise.reject(new Error(`Buổi học phải nằm trọn trong một ca mở cửa: ${CLASS_HOURS_LABEL}.`))
                 } },
-              ]}><DatePicker className="swim-class-full-width" showTime={TIME_PICKER} format={DATE_FORMAT} placeholder="Ngày và giờ"
-                disabledDate={date => {
-                  const start = form.getFieldValue(['sessions', field.name, 'startsAt'])
-                  return Boolean(start && !date.isSame(start, 'day'))
-                }} /></Form.Item>
+              ]}><TimePicker className="swim-class-full-width" format="HH:mm" minuteStep={15} placeholder="Giờ kết thúc" /></Form.Item>
             </div>
           </div>)}
           <Form.ErrorList errors={errors} />

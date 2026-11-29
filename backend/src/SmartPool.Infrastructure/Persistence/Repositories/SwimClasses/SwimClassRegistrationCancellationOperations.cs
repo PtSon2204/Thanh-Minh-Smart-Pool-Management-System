@@ -44,25 +44,24 @@ public sealed partial class SwimClassOperations
         registration.CancelledByUserId = customerUserId;
         registration.CancelReason = wasPending ? "Customer đã rút yêu cầu tham gia lớp." : null;
         registration.UpdatedAt = NextVersionTimestamp(now, registration.UpdatedAt);
-        var coachUserId = await context.SwimClasses.AsNoTracking()
+        var swimClass = await context.SwimClasses.AsNoTracking()
             .Where(item => item.Id == classId)
-            .Select(item => item.CoachUserId)
+            .Select(item => new { item.CreatedByUserId, item.Name })
             .SingleAsync(cancellationToken);
-        var notifications = new[] { customerUserId, coachUserId }.Distinct()
-            .Select(userId => new Notification
-            {
-                Id = Guid.NewGuid(), UserId = userId,
-                Title = wasPending ? "Yêu cầu tham gia lớp đã được rút" : "Đăng ký lớp đã được hủy",
-                Content = wasPending
-                    ? "Một yêu cầu tham gia lớp đã được Customer rút lại."
-                    : "Một đăng ký lớp dạy bơi đã được Customer hủy.",
-                Type = "swim_class_registration_cancelled",
-                IsRead = false, CreatedAt = now
-            }).ToList();
-        context.Notifications.AddRange(notifications);
+        var notification = new Notification
+        {
+            Id = Guid.NewGuid(), UserId = swimClass.CreatedByUserId,
+            Title = wasPending ? "Yêu cầu tham gia lớp đã được rút" : "Đăng ký lớp đã được hủy",
+            Content = wasPending
+                ? $"Customer đã rút yêu cầu tham gia lớp {swimClass.Name}."
+                : $"Customer đã hủy đăng ký lớp {swimClass.Name}.",
+            Type = "swim_class_registration_cancelled",
+            IsRead = false, CreatedAt = now
+        };
+        context.Notifications.Add(notification);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        await PublishClassNotificationsAsync(classId, notifications);
+        await PublishClassNotificationsAsync(classId, [notification]);
         return new CancelMyClassRegistrationResponse(
             registration.Id, classId, registration.Status, customerUserId, now);
     }
