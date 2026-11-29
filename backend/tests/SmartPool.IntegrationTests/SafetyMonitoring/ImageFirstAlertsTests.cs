@@ -48,6 +48,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("http://example.test/snapshot.jpg")]
+    [InlineData("https://fixture-user@example.test/snapshot.jpg")]
     public async Task MissingOrUnverifiedImage_IsRejectedBeforeAnyAlertInsert(string? image)
     {
         await using var db = new SmartPoolDbContext(options);

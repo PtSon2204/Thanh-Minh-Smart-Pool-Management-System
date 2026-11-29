@@ -22,6 +22,39 @@ public sealed class AlertSnapshotQueueTests : IDisposable
         new("1", episode, "WARNING", .8, 1, [.1, .1, .4, .5]), .9, DateTime.UtcNow);
 
     [Fact]
+    public async Task SlowUpload_CoalescesLaterFrames_ButStagesEscalationImmediately()
+    {
+        var queue = Queue();
+        var command = Command();
+        byte[] jpeg = [0xff, 0xd8, 0xff, 0xd9];
+        Assert.True(queue.TryStage(command, jpeg));
+        for (var second = 1; second <= 60; second++)
+            Assert.True(queue.TryStage(command with { ObservedAt = command.ObservedAt.AddSeconds(second) }, jpeg));
+        Assert.True(queue.TryStage(command with { Decision = command.Decision with { Severity = "CRITICAL" } }, jpeg));
+        using var worker = new AlertSnapshotStagingWorker(queue, NullLogger<AlertSnapshotStagingWorker>.Instance);
+        await worker.StartAsync(default); await worker.StopAsync(default);
+        Assert.Equal(2, queue.PendingFiles().Count());
+        var jobs = await Task.WhenAll(queue.PendingFiles().Select(path => queue.ReadAsync(path, default)));
+        Assert.Contains(jobs, job => job.Command.Decision.Severity == "CRITICAL");
+        foreach (var job in jobs) Assert.Equal(command.ObservedAt, job.Command.ObservedAt);
+    }
+
+    [Fact]
+    public async Task CompletedUpload_ReleasesEpisodeForLaterObservations()
+    {
+        var queue = Queue(); var command = Command();
+        byte[] jpeg = [0xff, 0xd8, 0xff, 0xd9];
+        Assert.True(await queue.StageAsync(command, jpeg, default));
+        var first = await queue.ReadAsync(Assert.Single(queue.PendingFiles()), default);
+        Assert.True(await queue.StageAsync(command with { ObservedAt = command.ObservedAt.AddSeconds(30) }, jpeg, default));
+        Assert.Single(queue.PendingFiles());
+        queue.Complete(first.Id);
+        Assert.True(await queue.StageAsync(command with { ObservedAt = command.ObservedAt.AddSeconds(31) }, jpeg, default));
+        var next = await queue.ReadAsync(Assert.Single(queue.PendingFiles()), default);
+        Assert.NotEqual(first.Id, next.Id);
+    }
+
+    [Fact]
     public async Task LiveStaging_NeverTouchesDiskOnProducer_BoundsMemory_AndDrainsOnShutdown()
     {
         var queue = Queue();

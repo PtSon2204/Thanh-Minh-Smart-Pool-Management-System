@@ -47,6 +47,14 @@ export function useCameraStream({ videoRef, reconnectRef, equipmentId, attempt, 
     let retries = 0
     let retryDelays = [1000, 2000, 4000]
 
+    // The auth store can already contain no session (logout) or another user
+    // when React disposes this effect. Release the view with its opening identity.
+    function closeOwnedView(connection, viewId) {
+      const url = new URL(`/api/equipments/${equipmentId}/camera/views/${viewId}`, apiClient.defaults.baseURL || window.location.origin)
+      return fetch(url, { method: 'DELETE', keepalive: true,
+        headers: { Authorization: `Bearer ${connection.accessToken || ''}` } }).catch(() => {})
+    }
+
     function release(connection) {
       if (!connection || connection.closed) return
       connection.closed = true
@@ -62,7 +70,7 @@ export function useCameraStream({ videoRef, reconnectRef, equipmentId, attempt, 
         connection.peer.close()
       }
       if (connection.viewId) {
-        equipmentService.closeCameraView(equipmentId, connection.viewId).catch(() => {})
+        closeOwnedView(connection, connection.viewId)
         connection.viewId = null
       }
     }
@@ -114,13 +122,12 @@ export function useCameraStream({ videoRef, reconnectRef, equipmentId, attempt, 
     function videoError() { if (active) fail(active, 'Không thể kết nối đến camera') }
     function pageHide() {
       if (!active?.viewId) return
-      const url = new URL(`/api/equipments/${equipmentId}/camera/views/${active.viewId}`, apiClient.defaults.baseURL || window.location.origin)
-      fetch(url, { method: 'DELETE', keepalive: true, headers: { Authorization: `Bearer ${getAccessToken() || ''}` } }).catch(() => {})
+      closeOwnedView(active, active.viewId)
     }
 
     async function connect() {
       if (disposed) return
-      const connection = { abort: new AbortController(), closed: false }
+      const connection = { abort: new AbortController(), closed: false, accessToken: getAccessToken() }
       active = connection
       setState('connecting')
       setError('')
@@ -165,7 +172,7 @@ export function useCameraStream({ videoRef, reconnectRef, equipmentId, attempt, 
           // AI chưa cấu hình: vẫn cho xem camera gốc, không vẽ box metadata lên video khác frame.
           view = await equipmentService.openCameraView(equipmentId, { type: 'offer', sdp: peer.localDescription.sdp, analysis: false }, connection.abort.signal)
         }
-        if (!current()) { equipmentService.closeCameraView(equipmentId, view.viewId).catch(() => {}); return }
+        if (!current()) { closeOwnedView(connection, view.viewId); return }
         connection.viewId = view.viewId
         await peer.setRemoteDescription({ type: view.type, sdp: view.sdp })
         connection.deadline = setTimeout(() => fail(connection, 'Không thể kết nối đến camera'), CONNECTION_DEADLINE_MS)

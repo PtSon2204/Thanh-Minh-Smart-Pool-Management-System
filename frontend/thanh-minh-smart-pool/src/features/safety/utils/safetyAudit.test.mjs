@@ -214,6 +214,7 @@ test('a LIVE popup follows the camera risk: refreshed while the track persists, 
   }
   const frame = tracks => cameraSubscribers.get('cam-1')({
     cameraId: 'CAM-1', state: 'Connected', activeRiskTrackIds: tracks, displayRisks: [],
+    detections: tracks.map(trackId => ({ trackId })),
   })
   const send = (id, severity, trackId) => handlers.get('alert_created')({ id, sourceType: 'LIVE', status: 'PENDING', severity,
     cameraId: 'CAM-1', trackId, createdAt: new Date(now).toISOString(), observedAt: new Date(now).toISOString() })
@@ -236,6 +237,13 @@ test('a LIVE popup follows the camera risk: refreshed while the track persists, 
     assert.equal(snapshot.alerts.length, 1, 'A continuous camera stream keeps the popup open past the fallback timer')
     frame([])
     assert.equal(snapshot.alerts.length, 0, 'Clearing the risk on the camera closes the popup immediately')
+    send('alert-C', 'WARNING', '11')
+    advance(9000)
+    cameraSubscribers.get('cam-1')({ cameraId: 'CAM-1', state: 'Connected',
+      activeRiskTrackIds: ['11', '12'], displayRisks: [], detections: [{ trackId: '12' }] })
+    assert.equal(snapshot.alerts.length, 1, 'A tracker reset must not immediately close the popup')
+    advance(1000)
+    assert.equal(snapshot.alerts.length, 0, 'Latched but unmeasured old IDs must not extend the popup timeout')
   } finally { cleanups.forEach(cleanup => cleanup?.()); assert.ok(!cameraSubscribers.size, 'No camera subscription leaks past the effect') }
 })
 

@@ -46,10 +46,11 @@ internal sealed class AiWorkerClient : IAsyncDisposable
         await WriteRequestAsync(request, ct);
         return await ReadAsync(ct);
     }
-    public async Task<JsonDocument> InferAsync(Guid cameraId, byte[] jpeg, bool resetTracker, CancellationToken ct)
+    public async Task<JsonDocument> InferAsync(Guid cameraId, byte[] jpeg, bool resetTracker, CancellationToken ct, DateTimeOffset? observedAt = null)
     {
         if (jpeg.Length is < 4 or > 4 * 1024 * 1024) throw new IOException("Invalid AI frame size.");
-        await WriteRequestAsync(new { op = "infer", key = cameraId.ToString(), resetTracker, jpegLength = jpeg.Length }, ct);//jpegLength là chiều dài của khung hình JPEG, được gửi đến AI worker để xử lý
+        await WriteRequestAsync(new { op = "infer", key = cameraId.ToString(), resetTracker,
+            observedAt = observedAt?.ToUnixTimeMilliseconds() / 1000.0, jpegLength = jpeg.Length }, ct);
         await process.StandardInput.BaseStream.WriteAsync(jpeg, ct);
         await process.StandardInput.BaseStream.FlushAsync(ct);
         return await ReadAsync(ct);

@@ -56,6 +56,25 @@ public sealed class MonitoringRepository(SmartPoolDbContext db) : IMonitoringRep
         db.Warnings.AsNoTracking().Where(x => x.RiskEpisode != null && x.RiskEpisode.StartsWith(prefix))
             .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).FirstOrDefaultAsync(ct);
 
+    public async Task<T> WithCameraEpisodeAsync<T>(Guid cameraId, string episodePrefix,
+        Func<IMonitoringWriteSession, CancellationToken, Task<T>> change, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await LockAsync($"camera:{cameraId:N}", ct);
+        // Identity wins over geometry and time: a person can move away from the
+        // original snapshot and remain in the same episode beyond the cooldown.
+        // Include handled rows so the lifecycle decision can enforce ACK/cancel.
+        var current = await db.Warnings
+            .Where(x => x.CamId == cameraId && x.RiskEpisode != null && x.RiskEpisode.StartsWith(episodePrefix))
+            .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).FirstOrDefaultAsync(ct);
+        // Nearby or overlapping boxes may belong to different swimmers. Never
+        // suppress a distinct track/episode using the position of a snapshot.
+        var result = await change(new WriteSession(db, current), ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return result;
+    }
+
     public async Task<T> WithAlertAsync<T>(Guid id, Func<IMonitoringWriteSession, CancellationToken, Task<T>> change, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);

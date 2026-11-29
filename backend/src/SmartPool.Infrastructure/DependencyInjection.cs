@@ -145,12 +145,11 @@ namespace SmartPool.Infrastructure
             services.AddScoped<IPasswordResetStore, PasswordResetStore>();
 
             // Cloudinary — lưu trữ ảnh
-            var cloudinaryUrl = $"cloudinary://" +
-                $"{configuration["CloudinarySettings:ApiKey"]}:" +
-                $"{configuration["CloudinarySettings:ApiSecret"]}@" +
-                $"{configuration["CloudinarySettings:CloudName"]}";
-
-            services.AddSingleton(new Cloudinary(cloudinaryUrl) { Api = { Secure = true } });
+            // Pass credentials as fields instead of interpolating a URI. Reserved
+            // characters must not turn SDK initialization into URI parsing failure.
+            var cloudinaryAccount = new Account(configuration["CloudinarySettings:CloudName"],
+                configuration["CloudinarySettings:ApiKey"], configuration["CloudinarySettings:ApiSecret"]);
+            services.AddSingleton(new Cloudinary(cloudinaryAccount) { Api = { Secure = true } });
             services.AddScoped<IStorageService, CloudinaryStorageService>();
             services.Configure<StaffOnboarding.StaffOnboardingOptions>(configuration.GetSection("StaffOnboarding"));
             services.AddHttpClient<StaffOnboarding.IStaffDocumentStorage, StaffOnboarding.CloudinaryStaffDocumentStorage>().RemoveAllLoggers();

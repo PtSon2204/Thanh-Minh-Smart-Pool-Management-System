@@ -29,6 +29,12 @@
 .safety-video-popup { display: flex; flex-direction: column; gap: 12px; }
 .safety-popup-stack > *,
 .safety-video-popup > * { flex-shrink: 0; }
+.safety-popup-stack { width: min(480px, 100%); min-width: 0; }
+.safety-global-alert { width: 100%; min-width: 0; align-items: flex-start; }
+.safety-global-alert .ant-alert-content { flex: 1; min-width: 0; }
+.safety-global-alert-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.safety-global-alert-body > * { min-width: 0; max-width: 100%; }
+.safety-global-alert-image { display: block; width: 100%; max-height: min(220px, 28dvh); object-fit: contain; border-radius: 8px; background: #000; }
 .safety-global-popup { position: fixed; inset-inline: 0; top: max(64px, env(safe-area-inset-top)); z-index: 1050; display: flex; justify-content: center; padding-inline: 16px; }
 .safety-global-popup > div,
 .safety-video-popup { max-height: calc(100dvh - 88px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }

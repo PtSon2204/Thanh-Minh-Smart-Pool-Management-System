@@ -5,6 +5,14 @@ import { cameraAnalysisAge, MAX_OVERLAY_AGE_MS, mergeCameraAnalysis } from './ca
 const data = { state: 'Connected', observedAt: '2026-11-10T08:00:00.000Z',
   processedAt: '2026-11-10T08:00:00.080Z', serverTime: '2026-11-10T08:00:00.100Z', receivedAt: 20000, risks: [{ trackId: '1' }] }
 
+test('a strictly newer tracking session accepts a reset RTP clock without accepting an older session', () => {
+  const current = { ...data, trackingSession: 'before-restart', rtpTimestamp: 9000000 }
+  const restarted = { ...data, trackingSession: 'after-restart', rtpTimestamp: 18000,
+    observedAt: '2026-11-10T08:00:01.000Z', processedAt: '2026-11-10T08:00:01.080Z', risks: [] }
+  assert.deepEqual(mergeCameraAnalysis(current, restarted, 21000), { ...restarted, receivedAt: 21000 })
+  assert.equal(mergeCameraAnalysis(restarted, current, 21100), restarted)
+})
+
 test('overlay uses server observation age and local elapsed time, hides boxes after one second', () => {
   assert.equal(cameraAnalysisAge(data, 20050), 150)
   assert.ok(cameraAnalysisAge(data, 20950) >= MAX_OVERLAY_AGE_MS)

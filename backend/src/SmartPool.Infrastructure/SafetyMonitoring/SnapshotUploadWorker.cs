@@ -20,21 +20,21 @@ public sealed partial class SnapshotUploadWorker(IServiceScopeFactory scopes, Mo
         // One slow upload must not serialize alerts from every camera. Each item
         // still has its own filesystem lease, DB scope, timeout and durable retry.
         await Task.WhenAll(RunOutboxAsync(stoppingToken), RunOutboxAsync(stoppingToken),
-            RunOutboxAsync(stoppingToken), RunLegacyAsync(stoppingToken));
+            RunOutboxAsync(stoppingToken, criticalOnly: true), RunLegacyAsync(stoppingToken));
     }
 
-    private async Task RunOutboxAsync(CancellationToken ct)
+    private async Task RunOutboxAsync(CancellationToken ct, bool criticalOnly = false)
     {
         try {
             while (!ct.IsCancellationRequested) {
-                try { if (await ProcessOneOutboxAsync(ct)) continue; }
+                try { if (await ProcessOneOutboxAsync(ct, criticalOnly)) continue; }
                 catch (Exception) when (!ct.IsCancellationRequested) { logger.LogWarning("Snapshot outbox unavailable; retrying."); }
                 await outbox.WaitForWorkAsync(ct);
             }
         } catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
     }
 
-    private async Task<bool> ProcessOneOutboxAsync(CancellationToken ct)
+    private async Task<bool> ProcessOneOutboxAsync(CancellationToken ct, bool criticalOnly = false)
     {
         foreach (var path in outbox.PendingFiles())
         {
@@ -46,8 +46,11 @@ public sealed partial class SnapshotUploadWorker(IServiceScopeFactory scopes, Mo
             {
                 lease = new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
                 job = await outbox.ReadAsync(path, ct);
+                if (criticalOnly && job.Command.Decision.Severity != "CRITICAL") continue;
                 if (job.NextAttemptAt > DateTimeOffset.UtcNow) continue;
-                var key = $"LIVE:{job.Command.CameraId}:{job.Command.Decision.TrackId}:{job.Command.Decision.Episode}";
+                // A warning upload must not block a later critical snapshot.
+                // RecordAsync serializes DB writes and rejects severity downgrades.
+                var key = $"LIVE:{job.Command.CameraId}:{job.Command.Decision.TrackId}:{job.Command.Decision.Episode}:{job.Command.Decision.Severity}";
                 if (!activeEpisodes.TryAdd(key, 0)) continue;
                 episodeKey = key;
                 claimed = true;

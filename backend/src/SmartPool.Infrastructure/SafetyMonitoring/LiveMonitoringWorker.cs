@@ -139,7 +139,7 @@ public sealed class LiveMonitoringWorker(IServiceScopeFactory scopes, ICameraSer
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(options.Value.WorkerTimeoutSeconds));
             var inferenceStart = Stopwatch.GetTimestamp();
-            using var result = await ai.InferAsync(cameraId, captured.Jpeg, resetTracker, timeout.Token);
+            using var result = await ai.InferAsync(cameraId, captured.Jpeg, resetTracker, timeout.Token, timestamp);
             var inferenceMs = Stopwatch.GetElapsedTime(inferenceStart).TotalMilliseconds;
             var detections = AiWorkerClient.Detections(result);
             // Ignore stale inference rather than painting old boxes or claiming current safety.

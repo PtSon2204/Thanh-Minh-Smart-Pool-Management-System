@@ -78,6 +78,7 @@ test('stream cleanup aborts a pending connection, removes listeners and ignores 
   }
   const context = {
     AbortController,
+    getAccessToken: () => 'opening-view-token',
     useEffect: effect => { cleanup = effect() },
     window: {
       RTCPeerConnection: true,

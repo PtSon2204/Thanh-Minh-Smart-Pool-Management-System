@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
   message,
@@ -32,6 +33,7 @@ import {
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import safetyAlertService from '../../../features/safety/services/safetyAlertService'
+import { monitoringService } from '../../../features/safety/services/monitoringService'
 import { useIncidentEvents } from '../../../features/safety/hooks/useIncidentEvents'
 import './IncidentHistoryPage.css'
 
@@ -50,8 +52,6 @@ const SEVERITIES = [
   { value: 'WARNING', label: 'Cảnh báo' },
 ]
 
-const STATUS_LABELS = { Pending: 'Chờ xử lý', 'In Progress': 'Đang xử lý', Resolved: 'Đã xử lý' }
-
 const SOURCES = [
   { value: 'Tất cả', label: 'Tất cả nguồn' },
   { value: 'camera', label: 'Camera AI' },
@@ -66,6 +66,18 @@ export default function IncidentHistoryPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [refreshKey, setRefreshKey] = useState(0)
+  const areas = useQuery({
+    queryKey: ['safety', 'camera-areas'],
+    queryFn: ({ signal }) => monitoringService.areas(signal),
+  })
+  const { refetch: refreshAreas } = areas
+  const zoneOptions = useMemo(() => {
+    const zones = new Set(ZONES.slice(1).map(option => option.value))
+    for (const area of areas.data || []) {
+      if (area?.trim()) zones.add(area)
+    }
+    return [ZONES[0], ...Array.from(zones, value => ({ value, label: value }))]
+  }, [areas.data])
 
   // Filters
   const [searchText, setSearchText] = useState('')
@@ -81,7 +93,8 @@ export default function IncidentHistoryPage() {
 
   const triggerRefresh = useCallback(() => {
     setRefreshKey((k) => k + 1)
-  }, [])
+    void refreshAreas()
+  }, [refreshAreas])
 
   // Fetch danh sách sự cố từ API
   useEffect(() => {
@@ -193,11 +206,6 @@ export default function IncidentHistoryPage() {
         },
       },
       {
-        title: 'Trạng thái',
-        dataIndex: 'status',
-        render: status => <Tag color={status === 'Resolved' ? 'success' : 'warning'}>{STATUS_LABELS[status] || status}</Tag>,
-      },
-      {
         title: 'Thao tác',
         key: 'actions',
         width: 120,
@@ -262,7 +270,8 @@ export default function IncidentHistoryPage() {
             <Select
               value={selectedZone}
               onChange={value => { setSelectedZone(value); setPage(1) }}
-              options={ZONES}
+              options={zoneOptions}
+              loading={areas.isFetching}
               style={{ width: '100%' }}
             />
           </Col>
@@ -294,6 +303,7 @@ export default function IncidentHistoryPage() {
         </Row>
       </Card>
 
+      {areas.isError && <Alert type="warning" title="Không tải được danh sách khu vực camera" action={<Button onClick={() => void refreshAreas()}>Thử lại</Button>} />}
       {error && <Alert type="error" title={error} action={<Button onClick={triggerRefresh}>Thử lại</Button>} />}
       {/* ── Bảng danh sách lịch sử ── */}
       <Card className="incident-table-card" bordered={false}>
@@ -399,11 +409,6 @@ export default function IncidentHistoryPage() {
                 </Space>
               </Descriptions.Item>
 
-              <Descriptions.Item label="Trạng thái" span={{ xs: 1, sm: 2 }}>
-                <Tag color={selectedIncident.status === 'Resolved' ? 'success' : 'warning'}>
-                  {STATUS_LABELS[selectedIncident.status] || selectedIncident.status}
-                </Tag>
-              </Descriptions.Item>
             </Descriptions>
 
             <Divider style={{ margin: '16px 0' }} />

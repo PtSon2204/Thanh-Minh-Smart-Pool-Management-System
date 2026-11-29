@@ -32,11 +32,10 @@ export function sortAlerts(alerts) {
 }
 
 // Classify a live camera_analysis frame for a given LIVE alert so the global
-// popup follows the risk on that camera. Tracker track ids are re-issued across
-// session resets, so the alert's original track id may not survive even while
-// the same risk is still visible: close only when the camera reports no active
-// risk at all.
-//   'present' — the camera still flags a risk: keep the popup open.
+// popup follows its own track. A different track must not keep an old popup
+// alive forever. IDs can change on tracker resets, so an unmatched track uses
+// the fallback timer rather than closing immediately.
+//   'present' — the camera still flags this track: keep the popup open.
 //   'cleared' — the camera reports no active risk: the alert is over, close.
 //   'unknown' — another camera, or a frame that is not Connected: let the
 //               fallback timer decide; never force a close on uncertain data.
@@ -46,5 +45,12 @@ export function cameraRiskState(payload, alert) {
   if (payload.state !== 'Connected') return 'unknown'
   const active = payload.activeRiskTrackIds || []
   const current = (payload.displayRisks ?? payload.risks ?? []).filter(risk => risk && risk.trackId)
-  return active.length === 0 && current.length === 0 ? 'cleared' : 'present'
+  if (active.length === 0 && current.length === 0) return 'cleared'
+  if (alert.trackId == null) return 'unknown'
+  const trackId = String(alert.trackId)
+  // Active IDs are latched for up to 120 seconds by the risk engine. They are
+  // not proof that this person is still measured in the current frame.
+  const measured = (payload.detections || []).some(detection => String(detection.trackId) === trackId)
+  return current.some(risk => String(risk.trackId) === trackId)
+    || measured && active.some(id => String(id) === trackId) ? 'present' : 'unknown'
 }

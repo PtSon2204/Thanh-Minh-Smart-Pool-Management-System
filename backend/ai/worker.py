@@ -27,12 +27,64 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".deps"))
 
 # theo dõi các đối tượng trong video từ camera, sử dụng thuật toán ByteTrack để duy trì danh tính của các đối tượng qua các khung hình liên tiếp.
 class CameraTracker(BYTETracker):
+    MAX_OCCLUSION_SECONDS = 5
+    def update(self, results, img=None, feats=None, observed_at=None, **kwargs):
+        if observed_at is not None and not np.isfinite(observed_at):
+            raise ValueError('Invalid observation timestamp')
+        self.observed_at = observed_at
+        if observed_at is not None:
+            # The inference rate varies with load. Expire identities using the
+            # source clock, rather than treating 30 updates as a fixed duration.
+            for name in ('tracked_stracks', 'lost_stracks'):
+                retained = []
+                for track in getattr(self, name):
+                    last = getattr(track, 'observed_at', observed_at)
+                    if observed_at - last > self.MAX_OCCLUSION_SECONDS:
+                        track.mark_removed()
+                        self.removed_stracks.append(track)
+                    else:
+                        retained.append(track)
+                setattr(self, name, retained)
+        result = super().update(results, img, feats, **kwargs)
+        for track in self.tracked_stracks:
+            if track.frame_id == self.frame_id and observed_at is not None:
+                track.observed_at = observed_at
+        return result
+
+    def _remove_stale_lost(self, removed):
+        if getattr(self, 'observed_at', None) is None:
+            return super()._remove_stale_lost(removed)
+        for track in self.lost_stracks:
+            if self.observed_at - getattr(track, 'observed_at', self.observed_at) > self.MAX_OCCLUSION_SECONDS:
+                track.mark_removed()
+                removed.append(track)
+
+    def _can_rescue(self, track, detection):
+        box = getattr(track, 'observation_box', track.xyxy)
+        now, last = getattr(self, 'observed_at', None), getattr(track, 'observed_at', None)
+        if now is not None and last is not None:
+            gap = now - last
+            return (0 <= gap <= 1 and self._continuous_observation(box, detection.xyxy)
+                    or 1 < gap <= self.MAX_OCCLUSION_SECONDS and self._reacquired_observation(box, detection.xyxy))
+        gap = self.frame_id - track.frame_id
+        return (gap <= 3 and self._continuous_observation(box, detection.xyxy)
+                or 3 < gap <= min(15, self.max_frames_lost) and self._reacquired_observation(box, detection.xyxy))
+
     def _apply_match(self, track, detection, activated, refind):
         # của frame hiện tại, không phải vị trí lọc còn trễ phía sau người đang bơi.
         observation = detection.xyxy.copy()
         # liên kết detection với track hiện tại, cập nhật trạng thái của track và thêm track vào danh sách activated hoặc refind.
         super()._apply_match(track, detection, activated, refind)
         track.observation_box = observation
+
+    def _second_association(self, pool, unmatched, detections, activated, refind, lost):
+        # ByteTrack's low-score pass only sees tracks still marked Tracked.
+        # A brief miss changes that state to Lost, even if the next frame has a
+        # low-score observation of the same swimmer. Rescue unique geometry
+        # before the standard IoU pass; never create an ID from low scores.
+        remaining, low = self._post_first_association(
+            pool, detections, unmatched, list(range(len(detections))), activated, refind)
+        return super()._second_association(pool, remaining, [detections[i] for i in low], activated, refind, lost)
 
     # chọn bouding box để trả về cho backend, ưu tiên box quan sát thực của frame hiện tại (nếu có) thay vì box dự đoán từ bộ lọc Kalman.
     def _format_output(self):
@@ -75,14 +127,12 @@ class CameraTracker(BYTETracker):
         return 0.20 <= ratio <= 0.70 and intersection / areas.min() >= 0.95 and center_distance <= 0.20
 
     def _post_first_association(self, pool, detections, u_track, u_detection, activated, refind):
-        # xử lý các track và detection chưa được ghép sau bước ghép đầu tiên, nhằm tìm kiếm các cặp track-detection có khả năng lồng nhau và chỉ cứu những cặp duy nhất thỏa mãn điều kiện về số lần update gần đây.
-        # Score fusion có thể bỏ ghép khi người được detect từ cả thân -> phần thân nhỏ.
-        # Chỉ cứu cặp duy nhất theo cả hai chiều, vừa thấy <= 3 lần update trước.
+        # Cứu ghép khi người di chuyển hoặc box co từ thân xuống đầu khiến IoU thấp.
+        # Cặp phải duy nhất theo cả hai chiều; khoảng mất dài cần khớp chặt hơn.
         if len(u_track) == 0 or len(u_detection) == 0:
             return u_track, u_detection
         candidates = [(ti, di) for ti, track in enumerate(pool) for di, detection in enumerate(detections)
-                      if track.is_activated and self.frame_id - track.frame_id <= 3
-                      and self._nested_observation(track.xyxy, detection.xyxy)]
+                      if track.is_activated and self._can_rescue(track, detection)]
         track_counts, detection_counts = {}, {}
         for ti, di in candidates:
             track_counts[ti] = track_counts.get(ti, 0) + 1
@@ -98,6 +148,49 @@ class CameraTracker(BYTETracker):
             matched_detections.add(di)
         return ([ti for ti in u_track if ti not in matched_tracks],
                 [di for di in u_detection if di not in matched_detections])
+
+    @staticmethod
+    def _reacquired_observation(first, second):
+        """After a short occlusion, require strong overlap with the last measurement.
+
+        Kalman velocity can drift while a swimmer is underwater. Do not extend
+        the looser body/head rescue to old tracks or to ambiguous neighbours.
+        """
+        first, second = np.asarray(first), np.asarray(second)
+        if not np.isfinite(first).all() or not np.isfinite(second).all():
+            return False
+        sizes = np.array([first[2:] - first[:2], second[2:] - second[:2]])
+        if (sizes <= 0).any():
+            return False
+        areas = sizes.prod(axis=1)
+        intersection = np.maximum(0, np.minimum(first[2:], second[2:])
+                                  - np.maximum(first[:2], second[:2])).prod()
+        union = areas.sum() - intersection
+        distance = np.linalg.norm((first[:2] + first[2:] - second[:2] - second[2:]) / 2)
+        return (areas.min() / areas.max() >= .5 and intersection / union >= .3
+                and distance / np.linalg.norm(sizes[areas.argmax()]) <= .25)
+
+    @staticmethod
+    def _continuous_observation(first, second):
+        """Rescue only recent, mutually unique measurements after IoU matching.
+
+        Swimmer boxes change from body to head and move between sampled frames.
+        Compare real measurements, not the Kalman prediction after missed frames.
+        Class changes (normal/drowning) must not change the person's identity.
+        """
+        first, second = np.asarray(first), np.asarray(second)
+        sizes = np.array([first[2:] - first[:2], second[2:] - second[:2]])
+        if not np.isfinite(sizes).all() or (sizes <= 0).any():
+            return False
+        areas = sizes.prod(axis=1)
+        intersection = np.maximum(0, np.minimum(first[2:], second[2:])
+                                  - np.maximum(first[:2], second[:2])).prod()
+        distance = np.linalg.norm((first[:2] + first[2:] - second[:2] - second[2:]) / 2)
+        scale = np.linalg.norm(sizes[areas.argmax()])
+        ratio = areas.min() / areas.max()
+        if ratio >= .5:
+            return distance / scale <= .5 and intersection / areas.min() >= .1
+        return ratio >= .12 and intersection / areas.min() >= .7 and distance / scale <= .45
 
     def _init_new_tracks(self, u_detection, detections, activated, refind=None):
         # tránh tạo track ID mới từ các detection nhỏ, có confidence thấp hơn, nằm trong một track đã được ghép bằng quan sát thực của frame hiện tại.
@@ -169,7 +262,7 @@ class Detector:
         # tạo một từ điển (dictionary) trống để lưu trữ các đối tượng CameraTracker cho từng camera hoặc nguồn video. Mỗi khóa trong từ điển là một chuỗi đại diện cho một camera hoặc nguồn video, và giá trị tương ứng là một đối tượng CameraTracker để theo dõi các đối tượng trong video từ camera đó.
         self.trackers = {}
 
-    def infer(self, image, key):
+    def infer(self, image, key, observed_at=None):
         # [height, width] của khung hình đầu vào (image) được cung cấp. Nó lấy kích thước của khung hình để chuẩn bị cho các bước xử lý tiếp theo, chẳng hạn như thay đổi kích thước (resize) và chuẩn hóa (normalization) trước khi đưa vào mô hình YOLO để phát hiện đối tượng.
         h, w = image.shape[:2]
         scale = min(self.size / w, self.size / h)  # giữ tỉ lệ ảnh
@@ -201,7 +294,7 @@ class Detector:
         boxes[:, 2:] /= scale
         # loại bỏ những box trùng lặp, 0.45 là ngưỡng IOU (Intersection over Union) để xác định xem hai box có trùng lặp hay không. Nếu IOU của hai box lớn hơn 0.45, box có confidence thấp hơn sẽ bị loại bỏ. top_k=300 giới hạn số lượng box được giữ lại sau khi áp dụng NMS, chỉ giữ lại tối đa 300 box có confidence cao nhất.
         indices = cv2.dnn.NMSBoxes(
-            boxes.tolist(), scores.tolist(), 0.10, 0.45, top_k=300)
+            boxes.tolist(), scores.tolist(), 0.10, 0.30, top_k=300)
         # giữ detection đc NMS chọn
         indices = np.asarray(indices, dtype=int).flatten()
         boxes, scores, classes = boxes[indices], scores[indices], classes[indices]
@@ -214,7 +307,7 @@ class Detector:
                 self.trackers.pop(next(iter(self.trackers)))
             self.trackers[key] = CameraTracker(SimpleNamespace(track_high_thresh=0.25, track_low_thresh=0.10,
                                                                new_track_thresh=0.25, track_buffer=30, match_thresh=0.8, fuse_score=True))
-        tracks = self.trackers[key].update(Boxes(data, (h, w)).numpy(), image)
+        tracks = self.trackers[key].update(Boxes(data, (h, w)).numpy(), image, observed_at=observed_at)
         return [{"trackId": str(int(t[4])), "class": self.names[int(t[6])], "confidence": float(t[5]),
                  "box": [float(np.clip(t[0] / w, 0, 1)), float(np.clip(t[1] / h, 0, 1)),
                          # chuẩn hóa tọa độ bounding box của các đối tượng được theo dõi (tracks) sang tỷ lệ phần trăm so với kích thước khung hình gốc. Các giá trị được cắt (clip) để đảm bảo rằng chúng nằm trong khoảng từ 0 đến 1, đại diện cho vị trí và kích thước của bounding box dưới dạng tỷ lệ phần trăm của chiều rộng và chiều cao khung hình.
@@ -264,7 +357,7 @@ def main(protocol):
                 encoded, np.uint8), cv2.IMREAD_COLOR)  # decode JPEG → BGR
             if image is None:
                 raise ValueError("Invalid JPEG")
-            result = {"detections": detector.infer(image, request["key"])}
+            result = {"detections": detector.infer(image, request["key"], request.get("observedAt"))}
         elif op == "open":
             detector.trackers.pop("upload", None)
             # Phase 1 (analyze): output = null → chỉ mở capture, KHÔNG mở writer.
@@ -311,7 +404,7 @@ def main(protocol):
                 result = {"done": True}
             else:
                 result = {"timestamp": frame_index / fps, "progress": frame_index / max(total, 1),
-                          "detections": detector.infer(image, "upload")}
+                          "detections": detector.infer(image, "upload", frame_index / fps)}
                 frame_index += 1
         elif op == "reopen_render":  # Mở lại video để render offline
             # Phase 2 (render offline): mở lại capture + writer để vẽ khung từ decisions đã

@@ -19,6 +19,7 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly Dictionary<string, long> staged = new();
+    private readonly Dictionary<Guid, string> pendingKeys = new();
     private DateTime nextFullWarning;
     private DateTime nextStagingWarning;
     private long rejected;
@@ -46,7 +47,10 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
         var slot = new DateTimeOffset(DateTime.SpecifyKind(command.ObservedAt, DateTimeKind.Utc)).ToUnixTimeSeconds();
         lock (stagingGate)
         {
-            if (queued.TryGetValue(key, out var previous) && previous >= slot) return true;
+            // Keep one immutable frame per episode/severity while upload is in
+            // flight. Per-second duplicates otherwise fill the outbox during a
+            // slow upload and delay the next real alert. Escalation has its own key.
+            if (queued.ContainsKey(key)) return true;
             var writer = IsLiveCritical(command) ? criticalStaging.Writer : staging.Writer;
             if (!writer.TryWrite(new(command, jpeg, renderedJpeg)))
             {
@@ -73,10 +77,10 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
         await gate.WaitAsync(ct);
         try
         {
-            if (staged.TryGetValue(key, out var previous) && previous >= slot) return true;
+            if (staged.ContainsKey(key)) return true;
             var id = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"{key}:{slot}"))[..16]);
             var path = files.PathFor($"{id:N}-pending-alert.json");
-            if (File.Exists(path)) { staged[key] = slot; return true; }
+            if (File.Exists(path)) { staged[key] = slot; pendingKeys[id] = key; return true; }
             var capacity = Math.Clamp(options.Value.MaxPendingAlertSnapshots, 16, 2048) + (IsLiveCritical(command) ? 16 : 0);
             if (Directory.EnumerateFiles(files.Root, "*-pending-alert.json").Take(capacity).Count() >= capacity)
             {
@@ -88,8 +92,9 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
             await File.WriteAllTextAsync(files.PathFor($"{id:N}-boxes.json"), JsonSerializer.Serialize(new[] { command.Decision }, Json), ct);
             if (renderedJpeg != null) await File.WriteAllBytesAsync(files.PathFor($"{id:N}.jpg"), renderedJpeg, ct);
             await SaveAsync(new(id, command with { AlertId = id, ImageUrl = null }), ct);
-            try { ready.Release(); } catch (SemaphoreFullException) { }
             staged[key] = slot;
+            pendingKeys[id] = key;
+            try { ready.Release(); } catch (SemaphoreFullException) { }
             // Giữ bộ nhớ hữu hạn cả khi nhiều job/track đã kết thúc.
             if (staged.Count > 8192)
                 foreach (var old in staged.Keys.Take(4096).ToArray()) staged.Remove(old);
@@ -133,7 +138,17 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
 
     public void Complete(Guid id)
     {
-        priorities.TryRemove(files.PathFor($"{id:N}-pending-alert.json"), out _);
-        foreach (var suffix in new[] { ".jpg", "-source.jpg", "-boxes.json", "-pending-alert.json" }) File.Delete(files.PathFor($"{id:N}{suffix}"));
+        gate.Wait();
+        try
+        {
+            priorities.TryRemove(files.PathFor($"{id:N}-pending-alert.json"), out _);
+            foreach (var suffix in new[] { ".jpg", "-source.jpg", "-boxes.json", "-pending-alert.json" }) File.Delete(files.PathFor($"{id:N}{suffix}"));
+            if (pendingKeys.Remove(id, out var key))
+            {
+                staged.Remove(key);
+                lock (stagingGate) queued.Remove(key);
+            }
+        }
+        finally { gate.Release(); }
     }
 }

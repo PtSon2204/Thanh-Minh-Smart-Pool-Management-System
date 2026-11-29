@@ -24,6 +24,7 @@ public sealed partial class CameraStreamEquipmentTests
         var id = Guid.NewGuid();
         await using (var registration = await cameras.PrepareAsync(new() { StreamUrl = rtsp.Url }, default))
         { registration.Publish(id); registration.Confirm(); }
+        CameraTestEnvironment.ConfigureWebRtcPorts(settings.Value);
         using var streams = new CameraStreamService(cameras, settings);
         await streams.StartAsync(default);
         using var peer = new RTCPeerConnection(new RTCConfiguration { X_ICEIncludeAllInterfaceAddresses = true, X_GatherTimeoutMs = 10000 });
@@ -55,6 +56,55 @@ public sealed partial class CameraStreamEquipmentTests
             Assert.Equal("Connected", (await streams.GetStatusAsync(id, view.ViewId, "reconnect-test", default)).State);
         }
         finally { await streams.CloseAsync(id, view.ViewId, "reconnect-test"); await streams.StopAsync(default); }
+    }
+
+    [NativeSafetyFact, Trait("PlanId", "CAM-08")]
+    public async Task RealRtspSourceRestart_KeepsExistingWebRtcView_AndResumesFramesWithoutNewOffer()
+    {
+        var ffmpeg = CameraTestEnvironment.GetRequiredFfmpeg();
+        await using var rtsp = await LocalRtspCamera.StartAsync(ffmpeg);
+        var settings = Options.Create(new CameraOptions { FfmpegPath = ffmpeg,
+            AllowedEndpoints = [new() { Host = "127.0.0.1", Port = rtsp.Port, Simulator = true }] });
+        await using var cameras = new CameraService(new CameraAddressPolicy(settings), new CameraFrameDecoder(settings),
+            new EphemeralDataProtectionProvider(), settings, TimeProvider.System, NullLogger<CameraService>.Instance);
+        var id = Guid.NewGuid();
+        await using (var registration = await cameras.PrepareAsync(new() { StreamUrl = rtsp.Url }, default))
+        { registration.Publish(id); registration.Confirm(); }
+        CameraTestEnvironment.ConfigureWebRtcPorts(settings.Value);
+        using var streams = new CameraStreamService(cameras, settings);
+        await streams.StartAsync(default);
+        using var peer = new RTCPeerConnection(new RTCConfiguration { X_ICEIncludeAllInterfaceAddresses = true, X_GatherTimeoutMs = 10000 });
+        peer.addTrack(new MediaStreamTrack(new VideoFormat(VideoCodecsEnum.H264, 96, 90000,
+            "packetization-mode=1;profile-level-id=42e01f;level-asymmetry-allowed=1"), MediaStreamStatusEnum.RecvOnly));
+        var frames = 0;
+        peer.OnVideoFrameReceived += (_, _, _, _) => Interlocked.Increment(ref frames);
+        var offer = peer.createOffer(new RTCOfferOptions { X_WaitForIceGatheringToComplete = true }); await peer.setLocalDescription(offer);
+        var view = await streams.OpenAsync(id, "real-restart", new("offer", offer.sdp), default);
+        try
+        {
+            Assert.Equal(SetDescriptionResultEnum.OK, peer.setRemoteDescription(new RTCSessionDescriptionInit { type = RTCSdpType.answer, sdp = view.Sdp }));
+            var initialDeadline = DateTimeOffset.UtcNow.AddSeconds(20);
+            while (Volatile.Read(ref frames) == 0 && DateTimeOffset.UtcNow < initialDeadline) await Task.Delay(50);
+            Assert.True(Volatile.Read(ref frames) > 0);
+            var before = cameras.GetStatus(id).AnalysisSession;
+            Assert.NotNull(before);
+            await rtsp.RestartAsync();
+            var resumeDeadline = DateTimeOffset.UtcNow.AddSeconds(20);
+            while (DateTimeOffset.UtcNow < resumeDeadline &&
+                (cameras.GetStatus(id).AnalysisSession == before || cameras.GetStatus(id).State != "Connected"))
+                await Task.Delay(50);
+            Assert.Equal("Connected", cameras.GetStatus(id).State);
+            Assert.NotEqual(before, cameras.GetStatus(id).AnalysisSession);
+            var resumedAt = Volatile.Read(ref frames);
+            while (Volatile.Read(ref frames) <= resumedAt && DateTimeOffset.UtcNow < resumeDeadline)
+            {
+                resumeDeadline = DateTimeOffset.UtcNow.AddSeconds(20);
+                await Task.Delay(50);
+            }
+            Assert.True(Volatile.Read(ref frames) > resumedAt, "Existing WebRTC view must keep receiving frames after the real RTSP source restarts, with no new offer.");
+            Assert.Equal("Connected", (await streams.GetStatusAsync(id, view.ViewId, "real-restart", default)).State);
+        }
+        finally { await streams.CloseAsync(id, view.ViewId, "real-restart"); await streams.StopAsync(default); }
     }
 
     [NativeSafetyFact]
@@ -92,6 +142,7 @@ public sealed partial class CameraStreamEquipmentTests
                 }
             } catch (OperationCanceledException) when (publishing.IsCancellationRequested) { }
         });
+        CameraTestEnvironment.ConfigureWebRtcPorts(settings.Value);
         using var streams = new CameraStreamService(cameras, settings, analysis);
         await streams.StartAsync(default);
         var clients = new List<RTCPeerConnection>();
