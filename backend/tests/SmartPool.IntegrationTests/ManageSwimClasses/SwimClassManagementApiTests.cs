@@ -225,6 +225,59 @@ public sealed class SwimClassManagementApiTests
         Assert.Equal("Cancelled", await db.ClassSessions.Where(s => s.Id == session.Id).Select(s => s.Status).SingleAsync());
     }
 
+    [Fact]
+    public async Task EndedClassCanCompleteButCannotBeDeactivated()
+    {
+        await using var f = await SwimClassFixture.CreateAsync();
+        var created = await f.CreateClassAsync();
+        var session = await f.AddSessionAsync(created.Id);
+        Assert.Equal(HttpStatusCode.OK,
+            (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/activate", null)).StatusCode);
+        await using (var db = f.CreateDb())
+        {
+            var stored = await db.ClassSessions.SingleAsync(item => item.Id == session.Id);
+            stored.StartsAt = DateTime.UtcNow.AddHours(-2);
+            stored.EndsAt = DateTime.UtcNow.AddHours(-1);
+            await db.SaveChangesAsync();
+        }
+
+        var url = $"/api/swim-classes/{created.Id}";
+        var detail = await f.Client.GetFromJsonAsync<SwimClassDetailResponse>(url);
+        Assert.True(detail!.CanComplete);
+        Assert.Equal(HttpStatusCode.Conflict, (await f.Client.PatchAsJsonAsync(url + "/deactivate",
+            new { reason = "No sessions left", expectedUpdatedAt = Version(detail.UpdatedAt) })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await f.Client.PostAsync(url + "/complete", null)).StatusCode);
+        await using var check = f.CreateDb();
+        Assert.Equal("Completed", await check.SwimClasses.Where(item => item.Id == created.Id)
+            .Select(item => item.Status).SingleAsync());
+    }
+
+    [Fact]
+    public async Task DeactivationCancelsOngoingSession()
+    {
+        await using var f = await SwimClassFixture.CreateAsync();
+        var created = await f.CreateClassAsync();
+        var session = await f.AddSessionAsync(created.Id);
+        Assert.Equal(HttpStatusCode.OK,
+            (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/activate", null)).StatusCode);
+        await using (var db = f.CreateDb())
+        {
+            var stored = await db.ClassSessions.SingleAsync(item => item.Id == session.Id);
+            stored.StartsAt = DateTime.UtcNow.AddMinutes(-30);
+            stored.EndsAt = DateTime.UtcNow.AddMinutes(30);
+            await db.SaveChangesAsync();
+        }
+
+        var url = $"/api/swim-classes/{created.Id}";
+        var detail = await f.Client.GetFromJsonAsync<SwimClassDetailResponse>(url);
+        Assert.False(detail!.CanComplete);
+        Assert.Equal(HttpStatusCode.OK, (await f.Client.PatchAsJsonAsync(url + "/deactivate",
+            new { reason = "Pool closed", expectedUpdatedAt = Version(detail.UpdatedAt) })).StatusCode);
+        await using var check = f.CreateDb();
+        Assert.Equal("Cancelled", await check.ClassSessions.Where(item => item.Id == session.Id)
+            .Select(item => item.Status).SingleAsync());
+    }
+
     [Fact, Trait("TestCaseId", "SC-REGISTER-01")]
     public async Task CustomerRequestsClassAndOwnerConfirmsRegistration()
     {
