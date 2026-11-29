@@ -23,9 +23,6 @@ public sealed class SafetyIncidentReader(SmartPoolDbContext db) : ISafetyInciden
             query = query.Where(x => x.Title.ToLower().Contains(text) || (x.Description != null && x.Description.ToLower().Contains(text))
                 || x.ReportedByName.ToLower().Contains(text) || x.IncidentCode.ToLower().Contains(text));
         }
-        if (!string.IsNullOrWhiteSpace(request.Zone) && request.Zone != "Tất cả") {
-            var zone = request.Zone.ToLowerInvariant(); query = query.Where(x => x.Zone.ToLower() == zone);
-        }
         if (!string.IsNullOrWhiteSpace(request.SeverityLevel) && request.SeverityLevel != "Tất cả") {
             var level = request.SeverityLevel.ToLowerInvariant(); query = query.Where(x => x.SeverityLevel.ToLower() == level);
         }

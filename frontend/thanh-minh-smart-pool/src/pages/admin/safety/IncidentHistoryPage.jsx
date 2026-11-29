@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
   message,
@@ -33,18 +32,11 @@ import {
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import safetyAlertService from '../../../features/safety/services/safetyAlertService'
-import { monitoringService } from '../../../features/safety/services/monitoringService'
 import { useIncidentEvents } from '../../../features/safety/hooks/useIncidentEvents'
 import './IncidentHistoryPage.css'
 
 const { Title, Text } = Typography
 const { RangePicker } = DatePicker
-
-const ZONES = [
-  { value: 'Tất cả', label: 'Tất cả khu vực' },
-  { value: 'Bể lớn', label: 'Bể lớn' },
-  { value: 'Bể trẻ em', label: 'Bể trẻ em' },
-]
 
 const SEVERITIES = [
   { value: 'Tất cả', label: 'Tất cả mức độ' },
@@ -66,22 +58,9 @@ export default function IncidentHistoryPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [refreshKey, setRefreshKey] = useState(0)
-  const areas = useQuery({
-    queryKey: ['safety', 'camera-areas'],
-    queryFn: ({ signal }) => monitoringService.areas(signal),
-  })
-  const { refetch: refreshAreas } = areas
-  const zoneOptions = useMemo(() => {
-    const zones = new Set(ZONES.slice(1).map(option => option.value))
-    for (const area of areas.data || []) {
-      if (area?.trim()) zones.add(area)
-    }
-    return [ZONES[0], ...Array.from(zones, value => ({ value, label: value }))]
-  }, [areas.data])
 
   // Filters
   const [searchText, setSearchText] = useState('')
-  const [selectedZone, setSelectedZone] = useState('Tất cả')
   const [selectedSeverity, setSelectedSeverity] = useState('Tất cả')
   const [selectedSource, setSelectedSource] = useState('Tất cả')
   const [dateRange, setDateRange] = useState(null)
@@ -93,8 +72,7 @@ export default function IncidentHistoryPage() {
 
   const triggerRefresh = useCallback(() => {
     setRefreshKey((k) => k + 1)
-    void refreshAreas()
-  }, [refreshAreas])
+  }, [])
 
   // Fetch danh sách sự cố từ API
   useEffect(() => {
@@ -108,7 +86,6 @@ export default function IncidentHistoryPage() {
           pageNumber: page,
           pageSize,
           search: searchText.trim() || undefined,
-          zone: selectedZone !== 'Tất cả' ? selectedZone : undefined,
           severityLevel: selectedSeverity !== 'Tất cả' ? selectedSeverity : undefined,
           sourceType: selectedSource !== 'Tất cả' ? selectedSource : undefined,
           fromDate: dateRange?.[0] ? dateRange[0].startOf('day').toISOString() : undefined,
@@ -139,7 +116,7 @@ export default function IncidentHistoryPage() {
     return () => {
       ignore = true
     }
-  }, [page, pageSize, searchText, selectedZone, selectedSeverity, selectedSource, dateRange, refreshKey])
+  }, [page, pageSize, searchText, selectedSeverity, selectedSource, dateRange, refreshKey])
 
   useIncidentEvents(triggerRefresh)
 
@@ -256,7 +233,7 @@ export default function IncidentHistoryPage() {
       {/* ── Bộ lọc tìm kiếm ── */}
       <Card className="incident-filter-card" bordered={false}>
         <Row gutter={[12, 12]} align="middle">
-          <Col xs={24} sm={12} xl={7}>
+          <Col xs={24} sm={12} xl={9}>
             <Input
               placeholder="Tìm theo mã sự cố, nội dung, người báo..."
               prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
@@ -266,16 +243,7 @@ export default function IncidentHistoryPage() {
               allowClear
             />
           </Col>
-          <Col xs={12} sm={6} xl={4}>
-            <Select
-              value={selectedZone}
-              onChange={value => { setSelectedZone(value); setPage(1) }}
-              options={zoneOptions}
-              loading={areas.isFetching}
-              style={{ width: '100%' }}
-            />
-          </Col>
-          <Col xs={12} sm={6} xl={4}>
+          <Col xs={12} sm={6} xl={5}>
             <Select
               value={selectedSeverity}
               onChange={value => { setSelectedSeverity(value); setPage(1) }}
@@ -283,7 +251,7 @@ export default function IncidentHistoryPage() {
               style={{ width: '100%' }}
             />
           </Col>
-          <Col xs={12} sm={6} xl={4}>
+          <Col xs={12} sm={6} xl={5}>
             <Select
               value={selectedSource}
               onChange={value => { setSelectedSource(value); setPage(1) }}
@@ -303,7 +271,6 @@ export default function IncidentHistoryPage() {
         </Row>
       </Card>
 
-      {areas.isError && <Alert type="warning" title="Không tải được danh sách khu vực camera" action={<Button onClick={() => void refreshAreas()}>Thử lại</Button>} />}
       {error && <Alert type="error" title={error} action={<Button onClick={triggerRefresh}>Thử lại</Button>} />}
       {/* ── Bảng danh sách lịch sử ── */}
       <Card className="incident-table-card" bordered={false}>
