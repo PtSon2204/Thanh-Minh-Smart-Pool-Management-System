@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, Empty, Input, Pagination, Select, Space, Spin, Tag, Typography } from 'antd'
 import EnlargedCameraModal from '../../../features/safety/components/EnlargedCameraModal'
 import { CameraVideoPlayer } from '../../../features/equipments/components/CameraViewModal'
@@ -52,44 +52,34 @@ function CameraCard({ camera, onEnlarge, highlighted, onRetry }) {
 }
 
 export default function CameraListPage() {
-  const location = useLocation()
   // URL changes made by search must preserve this component's filter state.
-  return <CameraListContent navigationKey={location.key} />
+  return <CameraListContent />
 }
 
-function CameraListContent({ navigationKey }) {
+function CameraListContent() {
   const [params, setParams] = useSearchParams()
   const [filters, setFilters] = useState(() => ({ page: 1, pageSize: 4, cameraId: params.get('cameraId') || undefined }))
   const [search, setSearch] = useState('')
   const [searchError, setSearchError] = useState(null)
   const [enlarged, setEnlarged] = useState(null)
-  const [highlight, setHighlight] = useState(() => params.get('cameraId') ? { cameraId: params.get('cameraId'), severity: params.get('severity') } : null)
+  const cameraIdFromUrl = params.get('cameraId')
+  const activeFilters = useMemo(() => cameraIdFromUrl ? { page: 1, pageSize: 4, cameraId: cameraIdFromUrl } : filters, [cameraIdFromUrl, filters])
+  const activeHighlight = useMemo(() => cameraIdFromUrl ? { cameraId: cameraIdFromUrl, severity: params.get('severity') } : null, [cameraIdFromUrl, params])
   const connection = useMonitoringEvents()
-  const cameras = useCameraList(filters)
+  const cameras = useCameraList(activeFilters)
   const areas = useQuery({ queryKey: ['safety', 'camera-areas'], queryFn: ({ signal }) => monitoringService.areas(signal) })
   const change = patch => setFilters(current => ({ ...current, ...patch, page: 1 }))
   const submitSearch = value => {
     const error = validateCameraSearch(value)
     setSearchError(error)
     if (error) return
-    setHighlight(null)
     setParams({})
     change({ search: normalizeCameraSearch(value) || undefined, cameraId: undefined })
   }
   useEffect(() => {
-    // Opening a camera from a popup is an explicit selection, including a
-    // repeated navigation to the same camera. Clearing URL params is not.
-    const cameraId = params.get('cameraId')
-    if (!cameraId) return
-    setFilters({ page: 1, pageSize: 4, cameraId })
-    setSearch('')
-    setSearchError(null)
-    setHighlight({ cameraId, severity: params.get('severity') })
-  }, [navigationKey, params])
-  useEffect(() => {
-    if (!highlight || !cameras.data?.items.some(x => x.id === highlight.cameraId)) return
-    document.getElementById(`camera-${highlight.cameraId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }, [highlight, cameras.data])
+    if (!activeHighlight || !cameras.data?.items.some(x => x.id === activeHighlight.cameraId)) return
+    document.getElementById(`camera-${activeHighlight.cameraId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [activeHighlight, cameras.data])
   return <div className="monitoring-page">
     <Typography.Title level={2}>Danh sách camera</Typography.Title>
     {connection !== 'connected' && <Alert type="warning" title="Kết nối cảnh báo realtime chưa sẵn sàng. Danh sách vẫn được tải lại định kỳ." action={<Button onClick={() => void startSignalRConnection()}>Kết nối lại</Button>} />}
@@ -103,14 +93,14 @@ function CameraListContent({ navigationKey }) {
         options={['Active', 'Maintenance'].map(value => ({ value, label: value }))} onChange={status => change({ status })} />
       <Select aria-label="Khu vực" placeholder="Khu vực" allowClear loading={areas.isPending} value={filters.area}
         options={(areas.data || []).map(value => ({ value, label: value }))} onChange={area => change({ area })} />
-      <Button onClick={() => { setSearch(''); setSearchError(null); setFilters({ page: 1, pageSize: 4 }); setHighlight(null); setParams({}) }}>Đặt lại</Button>
+      <Button onClick={() => { setSearch(''); setSearchError(null); setFilters({ page: 1, pageSize: 4 }); setParams({}) }}>Đặt lại</Button>
     </Space>
     {areas.isError && <Alert type="warning" title="Không tải được danh sách khu vực" action={<Button onClick={() => areas.refetch()}>Thử lại</Button>} />}
     {searchError ? <Empty description="Vui lòng nhập từ khóa tìm kiếm hợp lệ rồi nhấn Tìm." /> : cameras.isPending ? <Spin /> : cameras.isError ? <Alert type="error" title="Không tải được danh sách camera" action={<Button onClick={() => cameras.refetch()}>Thử lại</Button>} /> : <>
-      {!cameras.data.items.length && <Empty description={filters.search || filters.status || filters.area || filters.cameraId ? 'Không tìm thấy camera phù hợp' : 'Chưa có camera'} />}
+      {!cameras.data.items.length && <Empty description={activeFilters.search || activeFilters.status || activeFilters.area || activeFilters.cameraId ? 'Không tìm thấy camera phù hợp' : 'Chưa có camera'} />}
       <div className="camera-grid">{cameras.data.items.map(camera => <CameraCard key={camera.id} camera={camera}
-        onEnlarge={setEnlarged} onRetry={() => cameras.refetch()} highlighted={highlight?.cameraId === camera.id ? highlight.severity : null} />)}</div>
-      <Pagination current={filters.page} total={cameras.data.totalCount} pageSize={filters.pageSize} showSizeChanger={false}
+        onEnlarge={setEnlarged} onRetry={() => cameras.refetch()} highlighted={activeHighlight?.cameraId === camera.id ? activeHighlight.severity : null} />)}</div>
+      <Pagination current={activeFilters.page} total={cameras.data.totalCount} pageSize={activeFilters.pageSize} showSizeChanger={false}
         onChange={page => setFilters(current => ({ ...current, page }))} />
     </>}
     <EnlargedCameraModal camera={enlarged} onClose={() => setEnlarged(null)} />
