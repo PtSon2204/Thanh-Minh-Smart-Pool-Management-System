@@ -8,9 +8,11 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Services;
 public sealed partial class ServiceOperations
 {
     private async Task<PagedResponse<GetRentalsResponse>> GetGroupedRentalsAsync(
-        GetRentalsQuery query, CancellationToken cancellationToken)
+        GetRentalsQuery query, CancellationToken cancellationToken, Guid? ownerUserId = null)
     {
         var rentals = _context.Rentals.AsNoTracking().AsQueryable();
+        if (ownerUserId.HasValue)
+            rentals = rentals.Where(rental => rental.Order.UserId == ownerUserId.Value);
         if (query.ProductId.HasValue)
             rentals = rentals.Where(rental => rental.ProductId == query.ProductId.Value);
 
@@ -35,6 +37,7 @@ public sealed partial class ServiceOperations
             RentTime = group.Min(rental => rental.RentTime),
             ReturnTime = group.Max(rental => rental.ReturnTime),
             DepositAmount = group.Sum(rental => rental.DepositAmount),
+            RentalFeeTotal = group.Sum(rental => rental.FeeAmount ?? 0),
             Quantity = group.Count(),
             ReturnedQuantity = group.Count(rental => rental.Status == "Returned"),
             OutstandingQuantity = group.Count(rental => rental.Status == "Renting"),
@@ -62,6 +65,8 @@ public sealed partial class ServiceOperations
             .ThenBy(group => group.OrderId).ThenBy(group => group.ProductId)
             .Skip((query.PageIndex - 1) * query.PageSize).Take(query.PageSize)
             .ToListAsync(cancellationToken);
+        if (ownerUserId.HasValue)
+            return new PagedResponse<GetRentalsResponse> { Items = items, TotalCount = total, PageIndex = query.PageIndex, PageSize = query.PageSize };
         var allOrderIds = items.Select(item => item.OrderId).Distinct().ToList();
         var verifiedOrders = await _context.RentalTransactions.AsNoTracking().Where(item => allOrderIds.Contains(item.OrderId) && item.Kind == "Collection").Select(item => item.OrderId).ToListAsync(cancellationToken);
         foreach (var item in items) item.CollectionVerified = verifiedOrders.Contains(item.OrderId);

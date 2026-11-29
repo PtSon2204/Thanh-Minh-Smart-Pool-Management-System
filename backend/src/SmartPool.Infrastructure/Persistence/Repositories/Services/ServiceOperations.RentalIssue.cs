@@ -33,13 +33,13 @@ public sealed partial class ServiceOperations
     public async Task<CheckoutRentalResponse> CheckoutRentalAsync(CheckoutRentalCommand command, CancellationToken cancellationToken)
     {
         await new CheckoutRentalValidator().ValidateAndThrowAsync(command, cancellationToken);
-        var legacyHash = RentalRequestHash(new { Operation = "Collection", command.OperatorId, CustomerName = command.CustomerName!.Trim(), CustomerPhone = command.CustomerPhone!.Trim(), command.CollectionConfirmed,
-            Items = command.Items.OrderBy(item => item.ProductId).Select(item => new { item.ProductId, item.Quantity, item.ExpectedUnitPrice }).ToArray() });
-        var hash = RentalRequestHash(new { Method = "CASH", PayloadHash = legacyHash });
+        var inputHash = CustomerRentalInputHash(command, "CASH");
         await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
         await LockRentalRequestAsync(command.RequestId, cancellationToken);
-        var replay = await RentalReplayAsync<CheckoutRentalResponse>(command.RequestId, hash, command.OperatorId, cancellationToken, legacyHash);
+        var replay = await ReplayCustomerRentalCashAsync(command, inputHash, cancellationToken);
         if (replay is not null) { await transaction.CommitAsync(cancellationToken); return replay; }
+        var customer = await ResolveRentalCustomerAsync(command, cancellationToken);
+        var hash = CustomerRentalHash(inputHash, customer);
 
         var products = new Dictionary<Guid, Product>();
         foreach (var item in command.Items.OrderBy(item => item.ProductId))
@@ -55,7 +55,7 @@ public sealed partial class ServiceOperations
         var fees = command.Items.Sum(item => products[item.ProductId].Price * item.Quantity);
         var deposits = command.Items.Sum(item => item.Quantity) * RentalDepositPerUnit;
         var employeeExists = await _context.Employees.AnyAsync(employee => employee.UserId == command.OperatorId, cancellationToken);
-        var order = new Order { Id = Guid.NewGuid(), UserId = null, EmployeeId = employeeExists ? command.OperatorId : null, CustomerName = command.CustomerName!.Trim(), CustomerPhone = command.CustomerPhone!.Trim(), TotalAmount = fees, FinalAmount = fees, DiscountAmount = 0, Status = "Renting", IsDeleted = false, CreatedAt = now, UpdatedAt = now };
+        var order = new Order { Id = Guid.NewGuid(), UserId = customer.UserId, EmployeeId = employeeExists ? command.OperatorId : null, CustomerName = customer.Name, CustomerPhone = customer.Phone, TotalAmount = fees, FinalAmount = fees, DiscountAmount = 0, Status = "Renting", IsDeleted = false, CreatedAt = now, UpdatedAt = now };
         var payment = new Payment { Id = Guid.NewGuid(), OrderId = order.Id, Amount = fees, PaymentMethod = "CASH", Status = "COMPLETED", CashierId = employeeExists ? command.OperatorId : null, TransactionRef = $"RENTAL-{command.RequestId:N}", PaymentTime = now, CreatedAt = now };
         _context.Orders.Add(order);
         _context.Payments.Add(payment);
@@ -77,7 +77,9 @@ public sealed partial class ServiceOperations
             RentalFeeTotal = fees, DepositTotal = deposits, TotalCollected = fees + deposits,
             Rentals = rentals.Select(rental => new CheckoutRentalItemResponse { Id = rental.Id, OrderId = order.Id, ProductId = rental.ProductId, ProductName = rental.ProductNameSnapshot!, RentTime = now, DepositAmount = rental.DepositAmount, FeeAmount = rental.FeeAmount, Status = "Renting", OrderStatus = order.Status }).ToList()
         };
-        _context.RentalTransactions.Add(new RentalTransaction { Id = command.RequestId, OrderId = order.Id, PaymentId = payment.Id, Kind = "Collection", RequestHash = hash, FeeAmount = fees, DepositAmount = deposits, ConfirmedByUserId = command.OperatorId, ConfirmedAtUtc = now, ResultJson = System.Text.Json.JsonSerializer.Serialize(result) });
+        var savedResult = System.Text.Json.JsonSerializer.SerializeToNode(result)!;
+        savedResult["_customerInputHash"] = inputHash;
+        _context.RentalTransactions.Add(new RentalTransaction { Id = command.RequestId, OrderId = order.Id, PaymentId = payment.Id, Kind = "Collection", RequestHash = hash, FeeAmount = fees, DepositAmount = deposits, ConfirmedByUserId = command.OperatorId, ConfirmedAtUtc = now, ResultJson = savedResult.ToJsonString() });
         await _context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return result;

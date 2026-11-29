@@ -12,12 +12,15 @@ using SmartPool.Application.Features.ManageServices.Queries.GetRentals;
 using SmartPool.Application.Features.ManageServices.Queries.GetRentalDetails;
 using SmartPool.Application.Features.ManageServices.Queries.GetServices;
 using SmartPool.Application.Features.ManageServices.Payments;
+using SmartPool.Application.Features.ManageServices;
 
 namespace SmartPool.Application.Interfaces.Repositories
 {
 
 public interface IServiceOperations
 {
+    Task<PagedResponse<RentalCustomerOption>> SearchRentalCustomersAsync(SearchRentalCustomersQuery query, CancellationToken cancellationToken);
+    Task<PagedResponse<AccountRentalItem>> GetAccountRentalsAsync(GetAccountRentalsQuery query, CancellationToken cancellationToken);
     Task<CreateServiceResponse> CreateServiceAsync(CreateServiceCommand command, CancellationToken cancellationToken);
     Task<PagedResponse<GetServicesResponse>> GetServicesAsync(GetServicesQuery query, CancellationToken cancellationToken);
     Task<UpdateServiceResponse> UpdateServiceAsync(UpdateServiceCommand command, CancellationToken cancellationToken);
