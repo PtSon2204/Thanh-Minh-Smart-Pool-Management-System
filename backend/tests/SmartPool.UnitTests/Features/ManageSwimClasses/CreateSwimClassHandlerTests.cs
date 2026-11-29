@@ -88,8 +88,8 @@ public sealed class CreateSwimClassHandlerTests
     private static CreateSwimClassCommand Request(int capacity = 5) => new()
     {
         Name = "Lớp bơi cơ bản", Capacity = capacity, Fee = 100000m,
-        RegistrationStartAt = new DateTimeOffset(2026, 11, 20, 6, 0, 0, TimeSpan.FromHours(7)),
-        RegistrationEndAt = new DateTimeOffset(2026, 11, 21, 18, 0, 0, TimeSpan.FromHours(7))
+        RegistrationStartAt = DateTimeOffset.UtcNow.AddDays(1),
+        RegistrationEndAt = DateTimeOffset.UtcNow.AddDays(2)
     };
 
     private static CreateSwimClassResponse Response(Guid coachId, CreateSwimClassCommand request) =>

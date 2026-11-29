@@ -25,7 +25,11 @@ export default function SwimClassInfoForm({ form, onFinish, pending, error }) {
       <div className="swim-class-form-section">
         <h3>Thời gian đăng ký</h3>
         <div className="swim-class-form-grid">
-          <Form.Item label="Bắt đầu nhận đăng ký" name="registrationStartAt" rules={[{ required: true, message: 'Chọn thời gian bắt đầu.' }]}><DatePicker className="swim-class-full-width" showTime={TIME_PICKER} format={DATE_FORMAT} placeholder="Ngày và giờ" /></Form.Item>
+          <Form.Item label="Bắt đầu nhận đăng ký" name="registrationStartAt" rules={[
+            { required: true, message: 'Chọn thời gian bắt đầu.' },
+            { validator: (_, value) => !value || Date.parse(vietnamPickerTimeToUtc(value)) > Date.now()
+              ? Promise.resolve() : Promise.reject(new Error('Thời gian bắt đầu đăng ký phải trong tương lai.')) },
+          ]}><DatePicker className="swim-class-full-width" showTime={TIME_PICKER} format={DATE_FORMAT} placeholder="Ngày và giờ" /></Form.Item>
           <Form.Item label="Kết thúc nhận đăng ký" name="registrationEndAt" dependencies={['registrationStartAt']} rules={[
             { required: true, message: 'Chọn thời gian kết thúc.' },
             ({ getFieldValue }) => ({ validator(_, value) {
