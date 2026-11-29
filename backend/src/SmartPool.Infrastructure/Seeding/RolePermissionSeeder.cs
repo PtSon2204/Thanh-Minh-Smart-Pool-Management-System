@@ -46,7 +46,7 @@ public static class RolePermissionSeeder
                 ["reports"]          = ["read"],
                 ["notifications"]    = ["read", "create", "update"],
                 ["safety_alerts"]    = ["read", "create"],
-                ["water_quality"]    = ["read", "create", "update"],
+                ["water_quality"]    = ["read"],
             },
 
             ["LIFEGUARD"] = new(StringComparer.Ordinal)
@@ -56,7 +56,7 @@ public static class RolePermissionSeeder
                 ["staff_tasks"]      = ["read"],
                 ["attendance"]       = ["read", "update"],
                 ["safety_alerts"]    = ["read", "create"],
-                ["water_quality"]    = ["read", "create"],
+                ["water_quality"]    = ["read", "create", "update"],
             },
 
             ["SALES"] = new(StringComparer.Ordinal)
@@ -92,7 +92,7 @@ public static class RolePermissionSeeder
                 ["swim_classes"]     = ["read"],
                 ["customer_tickets"] = ["read", "create", "update"],
                 ["class_registrations"] = ["create", "read"],
-                ["class_attendances"] = ["create", "read"],
+                ["class_attendances"] = ["read"],
                 ["coach_applications"] = ["create", "read"],
                 ["ticket_types"]     = ["read"],
                 ["vouchers"]         = ["read"],
@@ -150,12 +150,19 @@ public static class RolePermissionSeeder
                 changed = true;
             }
             changed = current.Remove("salaries") || changed;
+            if (roleName == "CUSTOMER" && current.TryGetValue("class_attendances", out var customerAttendance))
+                changed = customerAttendance.Remove("create") || changed;
             if (roleName == "ADMIN")
             {
                 changed = current.Remove("swim_classes") || changed;
                 changed = current.Remove("class_sessions") || changed;
                 changed = current.Remove("class_registrations") || changed;
                 changed = current.Remove("class_attendances") || changed;
+                if (current.TryGetValue("water_quality", out var adminWaterQuality))
+                {
+                    changed = adminWaterQuality.Remove("create") || changed;
+                    changed = adminWaterQuality.Remove("update") || changed;
+                }
             }
             if (roleName is "LIFEGUARD" or "SALES")
                 changed = current.Remove("shifts") || changed;
