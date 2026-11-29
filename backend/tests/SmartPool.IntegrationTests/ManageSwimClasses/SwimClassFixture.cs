@@ -27,13 +27,16 @@ internal sealed class SwimClassFixture : IAsyncDisposable
     private readonly Guid coachRoleId;
     private readonly Dictionary<Guid, string> tokens;
     private readonly Guid[] userIds;
+    private readonly CapturedClassEmailService emails;
 
     private SwimClassFixture(DbContextOptions<SmartPoolDbContext> options, WebApplication app,
-        Guid coachRoleId, User owner, User otherCoach, User student, User ordinaryCustomer)
+        Guid coachRoleId, User owner, User otherCoach, User student, User ordinaryCustomer,
+        CapturedClassEmailService emails)
     {
         this.options = options;
         this.app = app;
         this.coachRoleId = coachRoleId;
+        this.emails = emails;
         Owner = owner;
         OtherCoach = otherCoach;
         Student = student;
@@ -57,6 +60,7 @@ internal sealed class SwimClassFixture : IAsyncDisposable
     public User Student { get; }
     public User OrdinaryCustomer { get; }
     public string Suffix { get; private set; } = string.Empty;
+    public IReadOnlyCollection<(string To, string Subject)> Emails => emails.Sent.ToArray();
     public SmartPoolDbContext CreateDb() => new(options);
 
     public static async Task<SwimClassFixture> CreateAsync()
@@ -101,6 +105,9 @@ internal sealed class SwimClassFixture : IAsyncDisposable
         });
         builder.Services.AddApplicationServices(builder.Configuration);
         builder.Services.AddInfrastructureServices(builder.Configuration);
+        var emails = new CapturedClassEmailService();
+        builder.Services.RemoveAll<IEmailService>();
+        builder.Services.AddSingleton<IEmailService>(emails);
         builder.Services.RemoveAll<IHostedService>();
         builder.Services.AddApiAuthorization();
         builder.Services.AddControllers().AddApplicationPart(typeof(SwimClassesController).Assembly);
@@ -111,7 +118,8 @@ internal sealed class SwimClassFixture : IAsyncDisposable
         try
         {
             await app.StartAsync();
-            return new SwimClassFixture(options, app, coachRole.Id, owner, other, student, ordinary)
+            return new SwimClassFixture(options, app, coachRole.Id, owner, other, student, ordinary,
+                emails)
                 { Suffix = suffix };
         }
         catch
@@ -134,7 +142,7 @@ internal sealed class SwimClassFixture : IAsyncDisposable
     public object NewClass(string? name = null, int capacity = 3) => new
     {
         name = name ?? $"QA Class {Suffix}", description = "Integration class", capacity, fee = 150000m,
-        registrationStartAt = DateTimeOffset.UtcNow.AddDays(-1),
+        registrationStartAt = DateTimeOffset.UtcNow.AddMinutes(10),
         registrationEndAt = DateTimeOffset.UtcNow.AddDays(2)
     };
 
@@ -144,6 +152,14 @@ internal sealed class SwimClassFixture : IAsyncDisposable
         var response = await Client.PostAsJsonAsync("/api/swim-classes", NewClass());
         Assert.Equal(System.Net.HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<CreateSwimClassResponse>())!;
+    }
+
+    public async Task OpenRegistrationNowAsync(Guid classId)
+    {
+        await using var db = CreateDb();
+        var swimClass = await db.SwimClasses.SingleAsync(item => item.Id == classId);
+        swimClass.RegistrationStartAt = DateTime.UtcNow.AddMinutes(-1);
+        await db.SaveChangesAsync();
     }
 
     public static DateTimeOffset SessionAt(int days, int hour = 7) =>
@@ -176,5 +192,25 @@ internal sealed class SwimClassFixture : IAsyncDisposable
         await db.UserProfiles.Where(p => userIds.Contains(p.UserId)).ExecuteDeleteAsync();
         await db.Users.Where(u => userIds.Contains(u.Id)).ExecuteDeleteAsync();
         await db.Roles.Where(r => r.Id == coachRoleId).ExecuteDeleteAsync();
+    }
+}
+
+internal sealed class CapturedClassEmailService : IEmailService
+{
+    public System.Collections.Concurrent.ConcurrentQueue<(string To, string Subject)> Sent { get; } = new();
+
+    public Task SendAsync(string to, string subject, string htmlBody,
+        CancellationToken cancellationToken = default)
+    {
+        Sent.Enqueue((to, subject));
+        return Task.CompletedTask;
+    }
+
+    public Task SendAsync(IEnumerable<string> recipients, string subject, string htmlBody,
+        CancellationToken cancellationToken = default)
+    {
+        foreach (var recipient in recipients)
+            Sent.Enqueue((recipient, subject));
+        return Task.CompletedTask;
     }
 }
