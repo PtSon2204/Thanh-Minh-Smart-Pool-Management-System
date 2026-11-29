@@ -39,7 +39,7 @@ export default function GlobalSafetyAlertsHost() {
   if (!enabled) return null
   return <>
     {top && <div className="safety-global-popup" role="alertdialog" aria-label="Cảnh báo an toàn">
-      <div className="safety-popup-stack" style={{ width: 'min(560px, 100%)' }}>
+      <div className="safety-popup-stack">
         {alerts.map(alert => <GlobalAlertPopup key={alert.id} alert={alert} isCritical={isCritical} onDismiss={dismiss} onViewLive={viewLive} />)}
       </div>
     </div>}

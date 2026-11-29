@@ -21,11 +21,12 @@ export default function GlobalAlertPopup({ alert, isCritical, onDismiss, onViewL
 
   return (
     <Alert
+      className="safety-global-alert"
       type={isCritical(alert) ? 'error' : 'warning'}
       showIcon
       style={{ borderLeft: `4px solid ${color}`, borderRadius: 10 }}
       message={
-        <Space orientation="vertical" style={{ width: '100%' }}>
+        <div className="safety-global-alert-body">
           <Space wrap>
             <Tag color={color}>{isCritical(alert) ? 'Khẩn cấp' : 'Chú ý'}</Tag>
             <strong>{sourceName}</strong>
@@ -33,14 +34,14 @@ export default function GlobalAlertPopup({ alert, isCritical, onDismiss, onViewL
             {<span>· {new Date(alert.observedAt || alert.createdAt).toLocaleString('vi-VN')}</span>}
           </Space>
           {alert.imageUrl
-            ? <Image src={alert.imageUrl} width="100%" alt="Ảnh sự cố" style={{ borderRadius: 8, maxHeight: '35dvh', objectFit: 'contain' }} preview={false} />
+            ? <Image className="safety-global-alert-image" src={alert.imageUrl} width="100%" alt="Ảnh sự cố" preview={false} />
             : <Tag>Ảnh sự cố đang được xử lý</Tag>}
           <Space wrap>
             {canViewDetail && <Button type="primary" size="small" onClick={detail}>Xem chi tiết</Button>}
             <AlertActionButtons alert={alert} onHandled={() => onDismiss(alert.id)} />
             <Button type="text" size="small" onClick={() => onDismiss(alert.id)}>Đóng</Button>
           </Space>
-        </Space>
+        </div>
       }
     />
   )

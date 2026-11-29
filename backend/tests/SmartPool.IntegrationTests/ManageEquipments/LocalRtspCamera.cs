@@ -9,17 +9,22 @@ namespace SmartPool.IntegrationTests.ManageEquipments;
 // A loopback RTSP server emitting genuine H.264/H.265 RTP packets. No application success responses are mocked.
 internal sealed class LocalRtspCamera : IAsyncDisposable
 {
-    private readonly TcpListener listener = new(IPAddress.Loopback, 0);
+    private TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource stop = new();
     private readonly ConcurrentBag<TcpClient> clients = [];
     private readonly byte[][] nals;
     private readonly bool hevc;
     private readonly byte[][][]? numbered;
+    private string session = "test-session";
+    public string Session => session;
     public bool CorruptNumberedFrames { get; set; }
     public bool FragmentVideo { get; set; }
     public bool AggregateParameters { get; set; }
     public bool OmitSdpParameters { get; set; }
-    private readonly Task accepting;
+    // The legacy fixture accelerates its RTP timeline. Browser metadata tests
+    // need the 90kHz RTP clock to advance by the actual 200ms emission interval.
+    public bool UseRealtimeClock { get; set; }
+    private Task accepting;
     public bool RequireAuthentication { get; set; }
     public bool InvalidVideo { get; set; }
     public string? RedirectUrl { get; set; }
@@ -33,7 +38,31 @@ internal sealed class LocalRtspCamera : IAsyncDisposable
         this.hevc = hevc;
         this.numbered = numbered;
         listener.Start();
-        accepting = Task.Run(async () =>
+        accepting = AcceptLoopAsync();
+    }
+
+    // A real RTSP source restart: drop every connection, restart the accept loop and
+    // mint a fresh RTSP session id. The server process itself (listener/port) stays up.
+    // A real RTSP source restart: drop every connection, restart the accept loop on the
+    // SAME endpoint and mint a fresh RTSP session id. The server process (host/port) stays
+    // up; only the RTSP session rotates, which is what a re-booted camera or a restarted
+    // MediaMTX does.
+    public Task RestartAsync()
+    {
+        var endpoint = (IPEndPoint)listener.LocalEndpoint;
+        DisconnectClients();
+        listener.Stop();
+        try { accepting.Wait(TimeSpan.FromSeconds(5)); } catch (Exception) { }
+        listener = new TcpListener(endpoint);
+        session = "test-session-" + Guid.NewGuid().ToString("N");
+        accepting = AcceptLoopAsync();
+        return Task.CompletedTask;
+    }
+
+    private Task AcceptLoopAsync()
+    {
+        listener.Start();
+        return Task.Run(async () =>
         {
             try
             {
@@ -124,8 +153,8 @@ internal sealed class LocalRtspCamera : IAsyncDisposable
                     body += "a=control:trackID=0\r\n";
                     extra = $"Content-Type: application/sdp\r\nContent-Base: {Url}/\r\n";
                 }
-                else if (method == "SETUP") extra = "Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\nSession: test-session\r\n";
-                else if (method == "PLAY") extra = "Session: test-session\r\n";
+                else if (method == "SETUP") extra = $"Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\nSession: {session}\r\n";
+                else if (method == "PLAY") extra = $"Session: {session}\r\n";
                 var bytes = Encoding.ASCII.GetBytes($"RTSP/1.0 {code}\r\nCSeq: {cseq}\r\n{extra}Content-Length: {Encoding.ASCII.GetByteCount(body)}\r\n\r\n{body}");
                 await stream.WriteAsync(bytes, stop.Token);
                 if (method == "PLAY" && code == "200 OK") { await SendVideoAsync(stream); return; }
@@ -185,7 +214,7 @@ internal sealed class LocalRtspCamera : IAsyncDisposable
                 await stream.WriteAsync(packet, stop.Token);
             }
             pictureIndex++;
-            timestamp += numbered == null ? 90000u : 9000u;
+            timestamp += numbered == null ? (UseRealtimeClock ? 18000u : 90000u) : 9000u;
             await Task.Delay(numbered == null ? 200 : 100, stop.Token);
         }
     }
@@ -233,6 +262,15 @@ internal sealed class LocalRtspCamera : IAsyncDisposable
 
 internal static class CameraTestEnvironment
 {
+    public static void ConfigureWebRtcPorts(SmartPool.Infrastructure.Cameras.CameraOptions options)
+    {
+        var start = Environment.GetEnvironmentVariable("SMARTPOOL_CAMERA_TEST_WEBRTC_PORT_START");
+        if (string.IsNullOrWhiteSpace(start)) return;
+        if (!int.TryParse(start, out var first) || !int.TryParse(Environment.GetEnvironmentVariable("SMARTPOOL_CAMERA_TEST_WEBRTC_PORT_END"), out var last)
+            || first < 1024 || last > 65535 || first >= last) throw new InvalidOperationException("Invalid test WebRTC port range.");
+        options.WebRtc.PortRangeStart = first; options.WebRtc.PortRangeEnd = last;
+    }
+
     private static string? cachedFfmpeg;
     private static bool searched;
 

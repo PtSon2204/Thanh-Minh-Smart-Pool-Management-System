@@ -1,0 +1,127 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SmartPool.API.Authorization;
+using SmartPool.Application.Features.SafetyMonitoring;
+using SmartPool.Application.Interfaces.Services;
+using SmartPool.Infrastructure.SafetyMonitoring;
+using SmartPool.Infrastructure.Persistence.DbContext;
+using SmartPool.IntegrationTests.ManageEquipments;
+
+namespace SmartPool.IntegrationTests.SafetyMonitoring;
+
+public sealed partial class SafetyMonitoringTests
+{
+    [SafetyReportBrowserFact]
+    public async Task RealBrowser_EdgeCases_UseHttpHubDatabaseAndLiveWebRtc_ForTimersRacesRolesAndCleanup()
+        => await RunBrowserEdgeScenarioAsync(false);
+
+    [SafetyReportBrowserFact]
+    public async Task RealBrowser_OverlayMetadata_UsesDecodedRtpAndRejectsStaleSessionGeometry()
+        => await RunBrowserEdgeScenarioAsync(true);
+
+    [SafetyReportBrowserFact]
+    public async Task RealBrowser_AlertList_ActionsFollowOwnLiveEpisode_AfterPopupDismissal()
+        => await RunBrowserEdgeScenarioAsync(false, listActionsOnly: true);
+
+    private sealed class BrowserEpisodeAnalysisReader(Func<CameraAnalysisDto?> current) : ICameraAnalysisReader
+    {
+        public CameraAnalysisDto Get(Guid id) => current() is { } value && value.CameraId == id
+            ? value with { ServerTime = DateTimeOffset.UtcNow }
+            : new("NotConfigured", null, null, null, []);
+        public byte[]? Frame(Guid id, string frameId) => null;
+    }
+
+    private async Task RunBrowserEdgeScenarioAsync(bool overlayOnly, bool listActionsOnly = false)
+    {
+        await using var source = await LocalRtspCamera.StartAsync(CameraTestEnvironment.GetRequiredFfmpeg());
+        source.UseRealtimeClock = true;
+        var liveId = cameraId;
+        RecordRiskCommand? currentRisk = null;
+        CameraAnalysisDto? currentAnalysis = null;
+        await using var app = await ApiAsync(simulator: new Uri(source.Url), configureTestServices: services => {
+            if (listActionsOnly) services.AddSingleton<ICameraAnalysisReader>(new BrowserEpisodeAnalysisReader(() => currentAnalysis));
+        }, configureTestRoutes: host => {
+            host.MapPost("/test/edge/risk/{severity}", async (string severity, string episode, ISafetyMonitoringService service) => {
+                var command = Event(severity, episode: episode) with { CameraId = liveId };
+                var result = await service.RecordAsync(command, default);
+                currentRisk = command;
+                return result;
+            })
+                .RequireAuthorization(AuthorizationPolicies.SafetyOperators);
+            host.MapPost("/test/edge/camera/{kind}", async (string kind, INotificationService notifications) => {
+                var now = DateTimeOffset.UtcNow;
+                RiskDecision[] risks = (kind is "present" or "new-episode" or "other-track") && currentRisk != null
+                    ? [currentRisk.Decision with {
+                        Episode = kind == "new-episode" ? "new-unrelated-episode" : currentRisk.Decision.Episode,
+                        TrackId = kind == "other-track" ? "different-track" : currentRisk.Decision.TrackId }] : [];
+                var metadata = new CameraAnalysisDto(kind == "offline" ? "CameraOffline" : "Connected",
+                    Guid.NewGuid().ToString("N"), now, now, risks) {
+                    CameraId = kind == "other" ? Guid.NewGuid() : liveId,
+                    ActiveRiskTrackIds = risks.Select(risk => risk.TrackId).ToArray(), DisplayRisks = risks };
+                if (metadata.CameraId == liveId) currentAnalysis = metadata;
+                await notifications.SendToGroupAsync($"camera-analysis_{liveId:N}", "camera_analysis", metadata);
+                return Results.Ok();
+            }).RequireAuthorization(AuthorizationPolicies.SafetyOperators);
+            host.MapPost("/test/edge/rebroadcast/{id:guid}/{eventName}", async (Guid id, string eventName, ISafetyMonitoringService service, INotificationService notifications) => {
+                if (eventName is not ("alert_updated" or "incident_created")) return Results.BadRequest();
+                await notifications.SendToGroupAsync("safety-operators", eventName, await service.GetAsync(id, userId, true, default)); return Results.Ok();
+            }).RequireAuthorization(AuthorizationPolicies.SafetyOperators);
+            host.MapPost("/test/edge/image/{id:guid}", async (Guid id, ISafetyMonitoringService service) => {
+                await service.CompleteSnapshotAsync(id, "https://example.test/updated-image.jpg", default); return Results.Ok();
+            }).RequireAuthorization(AuthorizationPolicies.SafetyOperators);
+            host.MapPost("/test/edge/overlay/{mode}", async (string mode, ICameraFrameSource frames, INotificationService notifications) => {
+                CameraCapturedFrame? frame = null;
+                for (var attempt = 0; attempt < 30 && frame == null; attempt++) { frame = frames.Capture(liveId); if (frame == null) await Task.Delay(100); }
+                if (frame?.RtpTimestamp == null) return Results.StatusCode(503);
+                var now = DateTimeOffset.UtcNow;
+                RiskDecision[] risks = mode == "reset" ? [] : [new("overlay-track", "overlay-fixture", "CRITICAL", .9, 5, [.1, .1, .4, .5])];
+                var metadata = new CameraAnalysisDto("Connected", frame.FrameId, mode == "stale" ? frame.CapturedAt.AddSeconds(-3) : frame.CapturedAt, now, risks,
+                    Detections: [new("overlay-track", "drowning", .9, [.1, .1, .4, .5])]) {
+                    CameraId = liveId, TrackingSession = mode == "reset" ? "new-overlay-session" : "overlay-session",
+                    RtpTimestamp = mode == "wrong-rtp" ? unchecked(frame.RtpTimestamp.Value + 9000000) : frame.RtpTimestamp,
+                    ActiveRiskTrackIds = mode == "reset" ? [] : ["overlay-track"], DisplayRisks = risks };
+                await notifications.SendToGroupAsync($"camera-analysis_{liveId:N}", "camera_analysis", metadata);
+                return Results.Ok(new { frame.FrameId, metadata.RtpTimestamp });
+            }).RequireAuthorization(AuthorizationPolicies.SafetyOperators);
+        });
+        try {
+            var identities = new Dictionary<string, object>();
+            foreach (var role in new[] { "ADMIN", "LIFEGUARD", "CUSTOMER", "SALES" }) {
+                var token = await TokenAsync(app, role); identities[role] = new { token, id = apiUserIds[role] };
+            }
+            using var http = new HttpClient { BaseAddress = new(app.Urls.Single()) };
+            http.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "ADMIN"));
+            var created = await http.PostAsJsonAsync("/api/equipments", new { name = "Browser edge camera", category = "Camera", location = "Browser Edge Pool", cameraConnection = new { protocol = "RTSP", streamUrl = source.Url } });
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            using var camera = JsonDocument.Parse(await created.Content.ReadAsStringAsync()); liveId = camera.RootElement.GetProperty("id").GetGuid();
+            var output = Path.Combine(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS")!, listActionsOnly ? "list-browser" : overlayOnly ? "overlay-browser" : "edge-browser"); Directory.CreateDirectory(output);
+            var start = new ProcessStartInfo("node") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            start.ArgumentList.Add(Path.Combine(RepositoryRoot(), "tools/testing/safety-browser-edges.mjs"));
+            using var child = Process.Start(start)!;
+            var stdout = child.StandardOutput.ReadToEndAsync(); var stderr = child.StandardError.ReadToEndAsync();
+            await child.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), identities, root = RepositoryRoot(), output, cameraId = liveId, overlayOnly, listActionsOnly })); child.StandardInput.Close();
+            try { await child.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(7)); }
+            catch { try { if (!child.HasExited) child.Kill(true); } catch (InvalidOperationException) { } throw; }
+            var log = Regex.Replace(await stdout + await stderr, @"eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}", "[REDACTED_TEST_JWT]");
+            await File.WriteAllTextAsync(Path.Combine(output, "runner.log"), log);
+            Assert.True(child.ExitCode == 0, log);
+            using var result = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "checks.json")));
+            await using var verify = new SmartPoolDbContext(options);
+            foreach (var id in result.RootElement.GetProperty("cancelIds").EnumerateArray()) {
+                var warning = await verify.Warnings.AsNoTracking().SingleAsync(x => x.Id == id.GetGuid()); Assert.Equal("CANCELLED", warning.Status);
+                Assert.False(await verify.Incidents.AnyAsync(x => x.WarningId == warning.Id));
+            }
+            foreach (var id in result.RootElement.GetProperty("ackIds").EnumerateArray())
+                Assert.Equal(1, await verify.Incidents.CountAsync(x => x.WarningId == id.GetGuid()));
+            Assert.Equal(result.RootElement.GetProperty("ackIds").GetArrayLength() + (overlayOnly || listActionsOnly ? 0 : 1), await verify.Incidents.CountAsync());
+            if (!overlayOnly && !listActionsOnly) Assert.Equal("Pending", (await verify.Incidents.AsNoTracking().SingleAsync(x => x.WarningId == null)).Status);
+        } finally { await app.StopAsync(); }
+    }
+}

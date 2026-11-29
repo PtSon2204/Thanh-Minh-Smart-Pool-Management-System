@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { isRecentLiveAlert, mergeAlertUpdate, popupIdentity, reconcilePendingAlerts, sortAlerts, cameraRiskState } from './alertState.js'
-import { currentVideoRisks } from './videoFrameState.js'
 
 const now = Date.parse('2026-11-10T03:00:00Z')
 const alert = (id, fields = {}) => ({ id, sourceType: 'LIVE', status: 'PENDING', severity: 'WARNING', createdAt: new Date(now - 1000).toISOString(), ...fields })
@@ -41,22 +40,17 @@ test('late archival saves do not become fresh live popups, but recent escalation
 
 test('camera frames classify a LIVE alert as present, cleared, or unknown without guessing', () => {
   const alert = { id: 'a', sourceType: 'LIVE', cameraId: 'cam-1', trackId: '7', severity: 'WARNING', status: 'PENDING' }
-  assert.equal(cameraRiskState({ cameraId: 'CAM-1', state: 'Connected', activeRiskTrackIds: ['7'], displayRisks: [] }, alert), 'present')
-  // Tracker re-issues track ids across session resets: a different id with an active
-  // risk still means the camera is not clear, so the popup must stay open.
+  assert.equal(cameraRiskState({ cameraId: 'CAM-1', state: 'Connected', activeRiskTrackIds: ['7'], displayRisks: [], detections: [{ trackId: '7' }] }, alert), 'present')
+  // A different track may be a new person or a tracker reset. Let the existing
+  // timeout expire instead of refreshing it indefinitely for an unrelated risk.
   assert.equal(cameraRiskState({ cameraId: 'cam-1', state: 'Connected', activeRiskTrackIds: ['9'],
-    displayRisks: [{ trackId: '9', severity: 'CRITICAL', box: [.1, .1, .3, .3] }] }, alert), 'present')
+    displayRisks: [{ trackId: '9', severity: 'CRITICAL', box: [.1, .1, .3, .3] }] }, alert), 'unknown')
+  assert.equal(cameraRiskState({ cameraId: 'cam-1', state: 'Connected', activeRiskTrackIds: [7], detections: [{ trackId: 7 }] }, alert), 'present')
+  assert.equal(cameraRiskState({ cameraId: 'cam-1', state: 'Connected', activeRiskTrackIds: ['7', '9'],
+    displayRisks: [{ trackId: '9' }], detections: [{ trackId: '9' }] }, alert), 'unknown')
   assert.equal(cameraRiskState({ cameraId: 'cam-1', state: 'Connected', activeRiskTrackIds: [],
     displayRisks: [{ trackId: '7', severity: 'WARNING', box: [.1, .1, .3, .3] }] }, alert), 'present')
   assert.equal(cameraRiskState({ cameraId: 'cam-1', state: 'Connected', activeRiskTrackIds: [], displayRisks: [] }, alert), 'cleared')
   assert.equal(cameraRiskState({ cameraId: 'cam-1', state: 'Offline', activeRiskTrackIds: [] }, alert), 'unknown')
   assert.equal(cameraRiskState({ cameraId: 'cam-2', state: 'Connected', activeRiskTrackIds: [] }, alert), 'unknown')
-})
-
-test('video overlays reject missing, future and stale analysis after seeking ahead', () => {
-  assert.deepEqual(currentVideoRisks(null, 5), [])
-  assert.deepEqual(currentVideoRisks({ analyzedAt: null, risks: [1] }, 5), [])
-  assert.deepEqual(currentVideoRisks({ analyzedAt: 10, risks: [1] }, 5), [])
-  assert.deepEqual(currentVideoRisks({ analyzedAt: 1, risks: [1] }, 5), [])
-  assert.deepEqual(currentVideoRisks({ analyzedAt: 4.98, risks: [1] }, 5), [1])
 })

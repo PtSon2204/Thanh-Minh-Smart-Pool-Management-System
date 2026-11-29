@@ -35,11 +35,12 @@ async function fixture() {
     monitoringService: { analysis: async () => ({ state: 'NotConfigured' }) },
     subscribeCameraAnalysis: (_cameraId, listener) => { subscribe = payload => listener(payload); return () => {} },
     setInterval: () => 0, clearInterval() {},
-    cameraAnalysisAge, MAX_OVERLAY_AGE_MS: 1000, MONITORING_STALE_MS: 10000,
+    cameraAnalysisAge, isMonitoringFresh: undefined, MAX_OVERLAY_AGE_MS: 1000, MONITORING_STALE_MS: 10000,
     mergeCameraAnalysis: undefined, // filled below
   }
   context.mergeCameraAnalysis = await import('../utils/cameraAnalysisState.js').then(m => m.mergeCameraAnalysis)
   context.metadataRejectionReason = await import('../utils/cameraAnalysisState.js').then(m => m.metadataRejectionReason)
+  context.isMonitoringFresh = await import('../utils/cameraAnalysisState.js').then(m => m.isMonitoringFresh)
   vm.createContext(context)
   vm.runInContext(readFileSync(new URL('./useCameraRisks.js', import.meta.url), 'utf8')
     .replace(/^import[\s\S]*?from ['"][^'"]+['"]\r?\n/gm, '').replace('export function ', 'function '),
@@ -91,4 +92,26 @@ test('a stale HTTP response that loses the race is recorded as rejected', async 
   const events = f.diagnostics.get('cam-1').filter(e => e.source === 'http-poll')
   assert.equal(events.length, 1)
   assert.equal(events[0].rejected, true)
+})
+
+// The "monitored" tag must stay true for exactly 10,000 ms after the last good
+// observation, then fall to "chờ dữ liệu". A controllable clock makes the
+// 9,999 ms / 10,000 ms boundary deterministic.
+test('the monitored tag holds for exactly 10 s after the last good observation', async () => {
+  const f = await fixture()
+  const context = f.context
+  let t = 0
+  const realNow = () => t
+  context.Date = class extends Date { static now() { return realNow() } }
+  // At 9,999 ms the tag is still on; at exactly 10,000 ms it must turn off.
+  t = 0
+  assert.equal(context.isMonitoringFresh(0, t), true, 'fresh observation marks the camera monitored')
+  // Boundary assertion uses the same pure predicate consumed by the hook.
+  t = 9999
+  assert.equal(context.isMonitoringFresh(0, t), true, 'monitored stays on just before the 10 s boundary')
+  t = 10000
+  assert.equal(context.isMonitoringFresh(0, t), false, 'monitored turns off at the 10 s boundary')
+  // The predicate returns to true when a fresh observation becomes the new origin.
+  t = 10500
+  assert.equal(context.isMonitoringFresh(10500, t), true, 'a new good observation restores monitoring')
 })

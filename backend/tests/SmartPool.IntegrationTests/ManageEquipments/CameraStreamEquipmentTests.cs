@@ -29,6 +29,7 @@ public sealed partial class CameraStreamEquipmentTests
         var blueId = Guid.NewGuid(); var redId = Guid.NewGuid();
         await using (var registration = await cameras.PrepareAsync(new() { StreamUrl = blue.Url }, CancellationToken.None)) { registration.Publish(blueId); registration.Confirm(); }
         await using (var registration = await cameras.PrepareAsync(new() { StreamUrl = red.Url }, CancellationToken.None)) { registration.Publish(redId); registration.Confirm(); }
+        CameraTestEnvironment.ConfigureWebRtcPorts(options.Value);
         using var streams = new CameraStreamService(cameras, options);
         await streams.StartAsync(CancellationToken.None);
         var clients = new List<RTCPeerConnection>();

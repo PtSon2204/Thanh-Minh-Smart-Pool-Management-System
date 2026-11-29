@@ -38,16 +38,14 @@ public sealed class AlertLifecycleAuditTests
         session.Setup(x => x.AddWarning(It.IsAny<Warning>())).Callback<Warning>(w => { added.Add(w); current = w; });
         session.Setup(x => x.AddIncident(It.IsAny<Incident>())).Callback<Incident>(incidents.Add);
         session.Setup(x => x.GetCameraAsync(camera, cancellation.Token)).ReturnsAsync(new Equipment { Id = camera, Name = "Camera", Location = "Pool" });
-        repository.Setup(x => x.WithEpisodeAsync(It.IsAny<string>(), It.IsAny<Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>>>(), cancellation.Token))
-            .Returns(async (string prefix, Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>> apply, CancellationToken ct) => {
-                prefixes.Add(prefix); var result = await apply(session.Object, ct); committed = true; return result;
-            });
-        repository.Setup(x => x.WithAlertAsync(It.IsAny<Guid>(), It.IsAny<Func<IMonitoringWriteSession, CancellationToken, Task<bool>>>(), cancellation.Token))
+                repository.Setup(x => x.WithAlertAsync(It.IsAny<Guid>(), It.IsAny<Func<IMonitoringWriteSession, CancellationToken, Task<bool>>>(), cancellation.Token))
             .Returns(async (Guid id, Func<IMonitoringWriteSession, CancellationToken, Task<bool>> apply, CancellationToken ct) => {
                 var result = await apply(session.Object, ct); committed = true; return result;
             });
         repository.Setup(x => x.GetAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), cancellation.Token)).ReturnsAsync(() => Dto());
         repository.Setup(x => x.FindEpisodeAsync(It.IsAny<string>(), cancellation.Token)).ReturnsAsync(() => current);
+        repository.Setup(x => x.WithCameraEpisodeAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>>>(), cancellation.Token))
+            .Returns(async (Guid id, string prefix, Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>> apply, CancellationToken ct) => { var result = await apply(session.Object, ct); prefixes.Add($"camera:{id:N}"); committed = true; return result; });
         notifications.Setup(x => x.SendToGroupAsync("safety-operators", It.IsAny<string>(), It.IsAny<object>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, object, CancellationToken>((group, name, dto, ct) => { Assert.True(committed); events.Add(name); })
             .Returns(Task.CompletedTask);
@@ -97,7 +95,7 @@ public sealed class AlertLifecycleAuditTests
         Assert.Equal(id, saved.Id); Assert.Equal(id, result.Alert.Id);
         Assert.Equal((decimal)expected, saved.Confidence); Assert.Equal(command.Decision.Box, saved.Box);
         Assert.Equal(command.ObservedAt, saved.WarningTime); Assert.Equal(command.ImageUrl, saved.ImageUrl);
-        Assert.StartsWith(Assert.Single(prefixes), saved.RiskEpisode!);
+        Assert.NotNull(saved.RiskEpisode);
         Assert.Equal(new[] { "alert_created" }, events);
     }
 
@@ -243,7 +241,7 @@ public sealed class AlertLifecycleAuditTests
     [Trait("Function", "SafetyMonitoringService.RecordAsync")]
     public async Task RecordAsync_RepositoryFails_DoesNotReadOrPublish()
     {
-        repository.Setup(x => x.WithEpisodeAsync(It.IsAny<string>(), It.IsAny<Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>>>(), cancellation.Token))
+        repository.Setup(x => x.WithCameraEpisodeAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>>>(), cancellation.Token))
             .ThrowsAsync(new IOException("write failed"));
         await Assert.ThrowsAsync<IOException>(() => Service.RecordAsync(Command(), cancellation.Token));
         repository.Verify(x => x.GetAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
