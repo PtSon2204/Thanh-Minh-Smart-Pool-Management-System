@@ -544,7 +544,7 @@ export default function AdminLayout() {
             },
           ],
         },
-        isAdmin && {
+        (isAdmin || role === "SALES") && {
           key: "payments",
           icon: <TransactionOutlined />,
           label: "Thanh toán và giao dịch",

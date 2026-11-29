@@ -814,8 +814,10 @@ export default function OfflineSalesPage() {
           
           <Divider style={{ margin: '12px 0', borderColor: '#000', borderStyle: 'dashed' }} />
           
-          {/* IN THẺ CHO VÉ THÁNG / VÉ LƯỢT */}
-          {soldTickets.map(t => (
+          {/* IN THẺ CHO VÉ THÁNG / VÉ NHIỀU LƯỢT (Vé lượt 1 lượt tại quầy chỉ in biên lai ngắn gọn) */}
+          {soldTickets
+            .filter(t => !(t.ticketCategory === 'VE_LUOT' && (t.remainingEntries ?? 1) <= 1))
+            .map(t => (
             <div key={t.id} style={{ marginBottom: 24, pageBreakInside: 'avoid', border: '2px solid #000', padding: 12, borderRadius: 8 }}>
               {/* MẶT TRƯỚC (Thông tin thẻ) */}
               <div style={{ textAlign: 'center', borderBottom: '1px dashed #000', paddingBottom: 8, marginBottom: 8 }}>
