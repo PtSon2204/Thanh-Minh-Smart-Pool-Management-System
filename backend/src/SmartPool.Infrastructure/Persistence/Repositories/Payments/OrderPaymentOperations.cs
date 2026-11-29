@@ -29,7 +29,7 @@ public sealed class OrderPaymentOperations(SmartPoolDbContext context, TimeProvi
                     && payment.TransactionRef.Length == 8));
 
         if (normalizedStatus == "WAITING")
-            query = query.Where(order => order.Status != null && (order.Status.ToUpper() == "PENDING" || order.Status.ToUpper() == "PARTIAL"));
+            query = query.Where(order => order.Status != null && order.Status.ToUpper() == "PENDING");
         else if (!string.IsNullOrEmpty(normalizedStatus) && normalizedStatus != "ALL")
             query = query.Where(order => order.Status != null && order.Status.ToUpper() == normalizedStatus);
 
@@ -103,7 +103,7 @@ public sealed class OrderPaymentOperations(SmartPoolDbContext context, TimeProvi
         var cutoff = timeProvider.GetUtcNow().UtcDateTime.Subtract(OnlineOrderPaymentPolicy.Lifetime);
         return context.Orders.AsNoTracking()
             .Where(order => order.UserId == userId && order.IsDeleted != true
-                && order.Status != null && (order.Status.ToUpper() == "PENDING" || order.Status.ToUpper() == "PARTIAL")
+                && order.Status != null && order.Status.ToUpper() == "PENDING"
                 && order.CreatedAt > cutoff
                 && order.Payments.Any(payment => payment.PaymentMethod != null
                     && (payment.PaymentMethod.ToUpper() == "TRANSFER" || payment.PaymentMethod.ToUpper() == "BANK_TRANSFER")))
@@ -130,7 +130,7 @@ public sealed class OrderPaymentOperations(SmartPoolDbContext context, TimeProvi
         var cutoff = timeProvider.GetUtcNow().UtcDateTime.Subtract(OnlineOrderPaymentPolicy.Lifetime);
         var ids = await context.Orders.AsNoTracking()
             .Where(order => order.IsDeleted != true 
-                && order.Status != null && (order.Status.ToUpper() == "PENDING" || order.Status.ToUpper() == "PARTIAL")
+                && order.Status != null && order.Status.ToUpper() == "PENDING"
                 && order.CreatedAt <= cutoff
                 && order.Payments.Any(payment => payment.PaymentMethod != null 
                     && (payment.PaymentMethod.ToUpper() == "TRANSFER" || payment.PaymentMethod.ToUpper() == "BANK_TRANSFER")))

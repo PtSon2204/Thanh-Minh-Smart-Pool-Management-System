@@ -130,25 +130,6 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
                 };
             }
 
-            var completedPayments = await _ticketOrderOperations.GetCompletedPaymentsByOrderIdAsync(
-                order.Id, pendingPayment.Id, cancellationToken);
-
-            decimal totalPaid = completedPayments.Sum(p => p.Amount) + request.ActualAmount;
-
-            if (totalPaid < order.FinalAmount)
-            {
-                order.Status = "PARTIAL";
-                order.UpdatedAt = now;
-                await _ticketOrderOperations.UpdateOrderWithPaymentAsync(order, bankPayment, cancellationToken);
-
-                return new ConfirmPendingOrderResponse
-                {
-                    Success = true,
-                    OrderId = order.Id,
-                    Message = $"Underpayment. Expected: {order.FinalAmount}, Total received so far: {totalPaid}, Remaining: {order.FinalAmount - totalPaid}"
-                };
-            }
-
             pendingPayment.Status = PaymentStatusEnum.COMPLETED.ToString();
             pendingPayment.PaymentTime = now;
 

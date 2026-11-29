@@ -25,7 +25,7 @@ public static class OnlineOrderPaymentPolicy
     public static bool TryExpire(Order order, Payment? payment, DateTime nowUtc)
     {
         var orderStatus = order.Status?.Trim().ToUpperInvariant();
-        if (orderStatus is not ("PENDING" or "PARTIAL") ||
+        if (orderStatus != "PENDING" ||
             GetExpiresAtUtc(order, payment) is not { } deadline || nowUtc < deadline)
             return false;
 

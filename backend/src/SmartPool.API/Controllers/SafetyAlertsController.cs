@@ -71,7 +71,6 @@ public sealed class SafetyAlertsController : ControllerBase
     [ProducesResponseType(typeof(GetSafetyIncidentsResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetIncidents(
         [FromQuery] string? search,
-        [FromQuery] string? zone,
         [FromQuery] string? severityLevel,
         [FromQuery] string? status,
         [FromQuery] string? sourceType,
@@ -84,7 +83,6 @@ public sealed class SafetyAlertsController : ControllerBase
         var query = new GetSafetyIncidentsQuery
         {
             Search = search,
-            Zone = zone,
             SeverityLevel = severityLevel,
             Status = status,
             SourceType = sourceType,

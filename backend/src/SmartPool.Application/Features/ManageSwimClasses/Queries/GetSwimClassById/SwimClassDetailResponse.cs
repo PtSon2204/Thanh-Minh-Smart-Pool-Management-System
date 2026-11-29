@@ -17,7 +17,8 @@ public sealed record SwimClassDetailResponse(
     DateTime UpdatedAt,
     IReadOnlyList<SwimClassSessionDetail> Sessions,
     string? InactiveReason = null,
-    DateTime? InactivatedAt = null);
+    DateTime? InactivatedAt = null,
+    bool CanComplete = false);
 
 public sealed record SwimClassSessionDetail(
     Guid Id,

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, Button, ConfigProvider, Modal, Spin, message } from 'antd'
 import { ArrowLeftOutlined, BookOutlined, EditOutlined, ReloadOutlined, SettingOutlined, StopOutlined, TeamOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '../../auth/store/authStore'
 import { hasSessionRole } from '../../auth/utils/sessionRoles'
 import { useSwimClassDetail } from '../hooks/useSwimClasses'
@@ -22,12 +23,14 @@ export default function SwimClassDetailView() {
   const { classId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
+  const queryClient = useQueryClient()
   const session = useAuthStore(state => state.session)
   const role = location.pathname.startsWith('/coach/classes') ? 'COACH' : 'CUSTOMER'
   const fromMyClasses = role === 'CUSTOMER' && location.state?.fromMyClasses === true
   const backPath = role === 'COACH' ? '/coach/classes'
     : (fromMyClasses ? '/lop-hoc-cua-toi' : '/lop-hoc')
-  const detail = useSwimClassDetail(classId, session?.id, role.toLowerCase())
+  const detail = useSwimClassDetail(classId, session?.id, role.toLowerCase(),
+    role === 'COACH' ? 60_000 : false)
   const registrationQuery = useMyClassRegistration(classId, role === 'CUSTOMER' ? session?.id : undefined)
   const [now, setNow] = useState(() => Date.now())
   const [editingClass, setEditingClass] = useState(false)
@@ -41,6 +44,8 @@ export default function SwimClassDetailView() {
   }, [])
 
   const swimClass = detail.data
+  const hasRemainingSession = (swimClass?.sessions || []).some(item =>
+    item.status === 'Scheduled' && Date.parse(item.endsAt) > now)
   const showRegistrationInfo = role !== 'CUSTOMER' || (registrationQuery.isSuccess && registrationQuery.data?.registrationStatus !== 'Confirmed')
   const isOwner = role === 'COACH' && swimClass?.createdByUserId === session?.id
   const canOpenCoachView = role === 'CUSTOMER' && hasSessionRole(session, 'COACH') && swimClass?.createdByUserId === session?.id
@@ -65,16 +70,18 @@ export default function SwimClassDetailView() {
           <div className="swim-class-detail-header-actions">
             {canOpenCoachView && <Button icon={<SettingOutlined />} onClick={() => navigate(`/coach/classes/${swimClass.id}`)}>Quản lý lớp</Button>}
             {isOwner && <Button type="primary" icon={<TeamOutlined />} onClick={() => navigate(`/coach/classes/${swimClass.id}/students`)}>Xem danh sách học viên</Button>}
-            {isOwner && swimClass.status === 'Active' && (swimClass.sessions || []).some(item => item.status === 'Scheduled') &&
-              (swimClass.sessions || []).filter(item => item.status === 'Scheduled').every(item => Date.parse(item.endsAt) < now) &&
+            {isOwner && swimClass.canComplete &&
               <Button onClick={() => Modal.confirm({ title: 'Kết thúc lớp học?',
                 content: 'Sau khi kết thúc, Coach không thể sửa điểm danh hoặc thông tin lớp. Coach vẫn có thể sửa nhận xét học viên.',
-                onOk: async () => { try { await swimClassService.completeClass(swimClass.id); message.success('Đã kết thúc lớp.'); await detail.refetch() }
+                onOk: async () => { try { await swimClassService.completeClass(swimClass.id); message.success('Đã kết thúc lớp.'); await Promise.all([
+                  detail.refetch(), queryClient.invalidateQueries({ queryKey: ['swim-classes'] }),
+                  queryClient.invalidateQueries({ queryKey: ['my-swim-classes'] }),
+                ]) }
                   catch (error) { message.error(error?.response?.data?.message || 'Không thể kết thúc lớp.') } }
               })}>Kết thúc lớp</Button>}
             {isOwner && ['Draft', 'Active'].includes(swimClass.status) && <>
               <Button icon={<EditOutlined />} onClick={() => setEditingClass(true)}>Sửa thông tin lớp</Button>
-              <Button danger icon={<StopOutlined />} onClick={() => setDeactivating(true)}>Ngừng lớp</Button>
+              {hasRemainingSession && <Button danger icon={<StopOutlined />} onClick={() => setDeactivating(true)}>Ngừng lớp</Button>}
             </>}
           </div>
         </header>

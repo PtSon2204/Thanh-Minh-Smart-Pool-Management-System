@@ -24,20 +24,22 @@ public sealed partial class SwimClassOperations
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var reason = request.Reason.Trim();
-        var futureSessions = await context.ClassSessions
+        var remainingSessions = await context.ClassSessions
             .Where(item => item.ClassId == request.ClassId && item.Status == "Scheduled" &&
-                item.StartsAt > now)
+                item.EndsAt > now)
             .ToListAsync(cancellationToken);
+        if (remainingSessions.Count == 0)
+            throw new SwimClassStateConflictException("Chỉ có thể ngừng lớp khi còn buổi học chưa kết thúc.");
         var pendingRegistrations = await context.ClassRegistrations
             .Where(item => item.ClassId == request.ClassId && item.Status == "PendingApproval")
             .ToListAsync(cancellationToken);
         // Resolve recipients while the class and its sessions still have their original state.
         var notifications = await AddClassNotificationsAsync(request.ClassId,
-            futureSessions.Select(item => item.CoachUserId).Append(coachUserId),
+            remainingSessions.Select(item => item.CoachUserId).Append(coachUserId),
             "Lớp dạy bơi đã ngừng hoạt động",
             $"Lớp {swimClass.Name} đã ngừng hoạt động. Lý do: {reason}",
             "swim_class_deactivated", now, cancellationToken);
-        foreach (var session in futureSessions)
+        foreach (var session in remainingSessions)
         {
             session.Status = "Cancelled";
             session.CancelReason = reason;
