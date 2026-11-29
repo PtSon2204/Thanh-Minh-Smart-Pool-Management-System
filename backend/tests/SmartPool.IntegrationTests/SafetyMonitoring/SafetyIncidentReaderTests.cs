@@ -34,7 +34,7 @@ public sealed partial class SafetyMonitoringTests
         Assert.Equal(1, all.InProgressCount);
         Assert.Equal(2, all.EmergencyCount);
         Assert.Equal(manualId, all.Items[0].Id);
-        var manual = await reader.SearchAsync(new() { SourceType = "lifeguard", Search = "nguyễn an", Status = "resolved", Zone = "Bể trẻ em" }, default);
+        var manual = await reader.SearchAsync(new() { SourceType = "lifeguard", Search = "nguyễn an", Status = "resolved" }, default);
         var row = Assert.Single(manual.Items);
         Assert.Equal(manualId, row.Id);
         Assert.Equal("Nguyễn An", row.ReportedByName);

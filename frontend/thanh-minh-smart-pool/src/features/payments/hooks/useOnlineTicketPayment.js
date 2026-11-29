@@ -5,7 +5,7 @@ import ticketService from '../../tickets/services/ticketService'
 
 const storageKey = (userId) => `smartpool-online-payment:${userId}`
 const queryKey = (userId, orderId) => ['online-ticket-payment', userId, orderId]
-const isWaiting = (status) => status === 'PENDING' || status === 'PARTIAL'
+const isWaiting = (status) => status === 'PENDING'
 
 function readOrderId(userId) {
   if (!userId) return null

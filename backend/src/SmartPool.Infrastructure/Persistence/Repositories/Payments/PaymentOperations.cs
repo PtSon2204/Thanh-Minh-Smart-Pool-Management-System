@@ -236,7 +236,7 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Payments
             if (isPendingStatus && isExpired)
             {
                 payment.Status = "FAILED";
-                if (payment.Order.Status?.ToUpper() is "PENDING" or "PARTIAL")
+                if (string.Equals(payment.Order.Status, "PENDING", StringComparison.OrdinalIgnoreCase))
                 {
                     payment.Order.Status = "CANCELLED";
                 }

@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, Row, Col, Typography, Card, InputNumber, Modal, Spin, Result, Divider, List, Input, Form, Space, message, Tag, Select, Pagination, Segmented, Empty } from 'antd'
-import { ShoppingCartOutlined, PrinterOutlined, CheckCircleFilled, DeleteOutlined, PhoneOutlined, BankOutlined, DollarOutlined, LoadingOutlined, CloseCircleOutlined, CheckCircleOutlined, SearchOutlined } from '@ant-design/icons'
+import { ShoppingCartOutlined, PrinterOutlined, CheckCircleFilled, DeleteOutlined, PhoneOutlined, BankOutlined, DollarOutlined, CloseCircleOutlined, CheckCircleOutlined, SearchOutlined } from '@ant-design/icons'
 import { QRCodeSVG } from 'qrcode.react'
 import { useTicketTypes } from "../../../features/tickets/hooks/useTicketTypes"
 import { useSellOfflineTicket, useCreatePendingOrder, useOrderStatus } from "../../../features/tickets/hooks/useSellOfflineTicket"
+import OnlineTicketPaymentModal from "../../../features/payments/components/OnlineTicketPaymentModal"
 import { useVouchers } from "../../../features/vouchers/hooks/useVouchers"
 import { useVoucherClock } from "../../../features/vouchers/hooks/useVoucherClock"
 import { getVoucherDiscount, getVoucherError, VoucherStatus } from "../../../features/vouchers/utils/voucherValidity"
@@ -28,7 +29,6 @@ export default function OfflineSalesPage() {
 
   // Order state
   const [pendingOrderId, setPendingOrderId] = useState(null)
-  const [transactionRef, setTransactionRef] = useState(null)
   
   const [soldTickets, setSoldTickets] = useState([])
   const [soldOrder, setSoldOrder] = useState(null)
@@ -63,7 +63,7 @@ export default function OfflineSalesPage() {
   const { mutate: createPendingOrder, isPending: isCreatingOrder } = useCreatePendingOrder()
 
   // Polling hook
-  const { data: orderStatusData } = useOrderStatus(pendingOrderId, {
+  const { data: orderStatusData, isLoading: isOrderStatusLoading, error: orderStatusError, refetch: refetchOrderStatus, isFetching: isOrderStatusFetching } = useOrderStatus(pendingOrderId, {
     refetchInterval: (query) => {
       // Stop polling if completed or error
       if (query?.state?.data?.status === 'COMPLETED') return false;
@@ -101,7 +101,6 @@ export default function OfflineSalesPage() {
         if (elapsedSeconds < 300) {
           // eslint-disable-next-line react-hooks/set-state-in-effect
           setPendingOrderId(parsed.orderId);
-          setTransactionRef(parsed.transactionRef);
           setSoldOrder(parsed.soldOrder);
           setGeneratedAccount(parsed.accountInfo || null);
           setQrModalVisible(true);
@@ -274,7 +273,6 @@ export default function OfflineSalesPage() {
           }
           setSoldOrder(orderData)
           setGeneratedAccount(data.accountInfo || null)
-          setTransactionRef(data.transactionRef)
           setPendingOrderId(data.orderId)
           
           try {
@@ -304,18 +302,9 @@ export default function OfflineSalesPage() {
 
 
 
-  const bankId = import.meta.env.VITE_VIETQR_BANK_ID || '970422';
-  const accNo = import.meta.env.VITE_VIETQR_ACCOUNT_NO || '';
-  const accName = import.meta.env.VITE_VIETQR_ACCOUNT_NAME || 'PHAM THE SON';
-  
-  // Nếu khách chuyển thiếu (PARTIAL), mã QR tự cập nhật theo số tiền còn thiếu (remainingAmount)
-  const currentQrAmount = (orderStatusData?.status === 'PARTIAL' && orderStatusData?.remainingAmount !== undefined)
-    ? orderStatusData.remainingAmount
-    : finalAmount;
-
-  const vietQRUrl = transactionRef 
-    ? `https://img.vietqr.io/image/${bankId}-${accNo}-compact2.png?amount=${currentQrAmount}&addInfo=${transactionRef}&accountName=${encodeURIComponent(accName)}` 
-    : '';
+  const qrSecondsLeft = orderStatusData?.expiresAtUtc
+    ? Math.max(0, Math.ceil((Date.parse(orderStatusData.expiresAtUtc) - now) / 1000))
+    : 300;
 
 
   return (
@@ -764,69 +753,36 @@ export default function OfflineSalesPage() {
         </div>
       </Modal>
 
-      {/* VietQR Modal */}
-      <Modal
-        title={<span style={{ fontSize: 20 }}>Quét mã QR để thanh toán</span>}
-        open={qrModalVisible}
-        onCancel={() => {
+      <OnlineTicketPaymentModal
+        payment={{
+          open: qrModalVisible,
+          order: orderStatusData,
+          loading: isOrderStatusLoading,
+          error: orderStatusError,
+          secondsLeft: qrSecondsLeft,
+          refresh: refetchOrderStatus,
+          refreshing: isOrderStatusFetching,
+        }}
+        onClose={() => {
           try { sessionStorage.removeItem('pos_pending_order'); } catch { /* ignore */ }
           setQrModalVisible(false);
           setPendingOrderId(null);
         }}
-        footer={null}
-        centered
-        width={400}
         maskClosable={false}
-      >
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: 16 }}>Vui lòng yêu cầu khách quét mã bên dưới để thanh toán.</p>
-
-          {/* Cảnh báo chuyển khoản thiếu */}
-          {orderStatusData?.status === 'PARTIAL' && (
-            <div style={{
-              background: '#fff7e6',
-              border: '1px solid #ffa940',
-              borderRadius: 8,
-              padding: '10px 14px',
-              marginBottom: 14,
-              textAlign: 'left'
-            }}>
-              <div style={{ fontWeight: 700, color: '#d46b08', marginBottom: 4 }}>⚠️ Khách chuyển thiếu tiền!</div>
-              <div style={{ fontSize: 13, color: '#555' }}>
-                Đã nhận: <strong>{new Intl.NumberFormat('vi-VN').format(orderStatusData.paidAmount)} đ</strong>
-              </div>
-              <div style={{ fontSize: 13, color: '#555' }}>
-                Còn thiếu: <strong style={{ color: '#faa828' }}>{new Intl.NumberFormat('vi-VN').format(orderStatusData.remainingAmount)} đ</strong>
-              </div>
-              <div style={{ fontSize: 12, color: '#888', marginTop: 4 }}>
-                Mã QR bên dưới đã tự cập nhật số tiền còn thiếu để khách quét nốt.
-              </div>
-            </div>
-          )}
-
-          <div style={{ background: '#f0f2f5', padding: 16, borderRadius: 12, display: 'inline-block', marginBottom: 16 }}>
-            {vietQRUrl ? (
-              <img src={vietQRUrl} alt="VietQR" style={{ width: '100%', maxWidth: 300, borderRadius: 8 }} />
-            ) : (
-              <Spin size="large" />
-            )}
-          </div>
-          <div style={{ marginBottom: 12 }}>
-            <span style={{ fontSize: 15, display: 'block' }}>
-              Số tiền: <strong style={{ color: '#faa828', fontSize: 16 }}>{new Intl.NumberFormat('vi-VN').format(currentQrAmount)} đ</strong>
-            </span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0068ff', fontSize: 16, fontWeight: 'bold' }}>
-            <LoadingOutlined style={{ marginRight: 8 }} /> Đang chờ thanh toán...
-          </div>
-          <p style={{ color: '#8c8c8c', marginTop: 12, fontSize: 12 }}>
-            Hệ thống sẽ tự động in vé ngay khi nhận đủ tiền.<br/>Mã đơn hàng: {transactionRef}
-          </p>
-          <div style={{ marginTop: 10, padding: '6px 12px', background: '#eff6ff', borderRadius: 6, color: '#1e40af', fontSize: 12, display: 'inline-block' }}>
-            ⏱️ Đơn hàng sẽ tự động hủy sau 5 phút nếu không hoàn tất thanh toán.
-          </div>
-        </div>
-      </Modal>
+        expiredExtra={
+          <Button
+            type="primary"
+            size="middle"
+            onClick={() => {
+              try { sessionStorage.removeItem('pos_pending_order'); } catch { /* ignore */ }
+              setQrModalVisible(false);
+              setPendingOrderId(null);
+            }}
+          >
+            Đóng
+          </Button>
+        }
+      />
 
       {/* --- PHẦN TỬ CHỈ HIỆN KHI IN (Được inject thẳng vào thẻ body) --- */}
       {receiptVisible && createPortal(

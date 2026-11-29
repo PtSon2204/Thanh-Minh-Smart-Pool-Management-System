@@ -78,8 +78,11 @@ public sealed class MonitoringRepository(SmartPoolDbContext db) : IMonitoringRep
     public async Task<T> WithAlertAsync<T>(Guid id, Func<IMonitoringWriteSession, CancellationToken, Task<T>> change, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var episode = await db.Warnings.AsNoTracking().Where(x => x.Id == id).Select(x => x.RiskEpisode).SingleOrDefaultAsync(ct);
-        if (episode?.LastIndexOf(':') is int separator && separator > 0) await LockAsync(episode[..(separator + 1)], ct);
+        var target = await db.Warnings.AsNoTracking().Where(x => x.Id == id)
+            .Select(x => new { x.CamId, x.RiskEpisode }).SingleOrDefaultAsync(ct);
+        // Serialize against WithCameraEpisodeAsync (which locks by cameraId) before locking the row.
+        if (target?.CamId is Guid cameraId) await LockAsync($"camera:{cameraId:N}", ct);
+        if (target?.RiskEpisode?.LastIndexOf(':') is int separator && separator > 0) await LockAsync(target.RiskEpisode[..(separator + 1)], ct);
         var warning = await db.Warnings.FromSqlInterpolated($"SELECT * FROM smart_pool.warnings WHERE id = {id} FOR UPDATE")
             .SingleOrDefaultAsync(ct) ?? throw new KeyNotFoundException();
         await db.Entry(warning).ReloadAsync(ct);
