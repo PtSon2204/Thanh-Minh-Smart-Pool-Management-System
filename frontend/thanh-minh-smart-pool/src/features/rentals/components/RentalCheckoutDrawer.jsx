@@ -12,6 +12,7 @@ import {
   Select,
 } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   applyRentalFieldErrors,
   getRentalErrorMessage,
@@ -22,26 +23,12 @@ import {
   isRentalRequestOutcomeUncertain,
 } from "../utils/rentalRequests";
 import { useServices } from "../../services/hooks/useServices";
+import rentalService from "../services/rentalService";
+import { buildRentalCheckout, freezeCheckoutPayload, itemsSignature, validRentalItems } from "../utils/checkoutPayload";
 import "../styles/rentalCheckout.css";
 
 const PRODUCT_PAGE_SIZE = 20;
-const DEPOSIT_PER_UNIT = 20000;
 const VIETNAMESE_MOBILE_PHONE_PATTERN = /^(?:0|\+84)[35789][0-9]{8}$/;
-
-function itemsSignature(items) {
-  return JSON.stringify(
-    (items || []).map(({ productId, quantity }) => ({ productId, quantity })),
-  );
-}
-
-function freezeCheckoutPayload(payload) {
-  return Object.freeze({
-    ...payload,
-    items: Object.freeze(
-      payload.items.map((item) => Object.freeze({ ...item })),
-    ),
-  });
-}
 
 export default function RentalCheckoutDrawer({
   open,
@@ -58,10 +45,32 @@ export default function RentalCheckoutDrawer({
   const [quote, setQuote] = useState(null);
   const [quoteSignature, setQuoteSignature] = useState(null);
   const [frozenCheckout, setFrozenCheckout] = useState(null);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [debouncedCustomerSearch, setDebouncedCustomerSearch] = useState("");
+  const [customerPage, setCustomerPage] = useState(1);
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [quoteError, setQuoteError] = useState(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteRetry, setQuoteRetry] = useState(0);
   const quoteMutation = useRentalQuote();
   const resetQuoteMutation = quoteMutation.reset;
   const formItems = Form.useWatch("items", form) || [];
-  const paymentMethod = Form.useWatch("paymentMethod", form) || "CASH";
+  const paymentMethod = Form.useWatch("paymentMethod", form);
+  const hasPaymentMethod = Boolean(paymentMethod);
+  const customerType = Form.useWatch("customerType", form);
+  const customerName = Form.useWatch("customerName", form);
+  const customerPhone = Form.useWatch("customerPhone", form);
+  const collectionConfirmed = Form.useWatch("collectionConfirmed", form);
+  const customerQuery = useQuery({
+    queryKey: ["rental-customers", debouncedCustomerSearch, customerPage],
+    queryFn: ({ signal }) => rentalService.searchCustomers({ searchTerm: debouncedCustomerSearch || undefined, pageIndex: customerPage, pageSize: 20 }, signal),
+    enabled: open && customerType === "REGISTERED" && customerSearch === debouncedCustomerSearch,
+    retry: false,
+  });
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedCustomerSearch(customerSearch), 300);
+    return () => clearTimeout(timer);
+  }, [customerSearch]);
   const productsQuery = useServices({
     isActive: true,
     searchTerm: searchTerm || undefined,
@@ -82,8 +91,14 @@ export default function RentalCheckoutDrawer({
   const currentSignature = itemsSignature(formItems);
   const quoteIsCurrent = Boolean(quote && quoteSignature === currentSignature);
   const isLocked = Boolean(frozenCheckout);
-  const isPending =
-    mutation.isPending || quoteMutation.isPending || paymentState.creating;
+  const isPending = mutation.isPending || paymentState.creating;
+  const validItems = validRentalItems(formItems) && formItems.every((item) => {
+    const product = productById.get(item.productId);
+    return !product || item.quantity <= product.stockQuantity;
+  });
+  const customerValid = (customerType === "WALK_IN" || customerType === "REGISTERED" && selectedCustomer?.id) &&
+    Boolean(customerName?.trim()) && customerName.trim().length <= 255 &&
+    VIETNAMESE_MOBILE_PHONE_PATTERN.test(customerPhone?.trim() || "");
 
   useEffect(() => {
     if (open) refetchProducts();
@@ -112,36 +127,32 @@ export default function RentalCheckoutDrawer({
     quoteVersion.current += 1;
     setQuote(null);
     setQuoteSignature(null);
+    setQuoteError(null);
+    setQuoteLoading(false);
     form.setFieldValue("collectionConfirmed", false);
   };
 
-  const requestQuote = async () => {
-    if (isLocked || quoteMutation.isPending) return;
-    form.setFieldValue("collectionConfirmed", false);
-    try {
-      const values = await form.validateFields(["items"]);
-      const items = values.items.map(({ productId, quantity }) => ({
-        productId,
-        quantity,
-      }));
-      quoteVersion.current += 1;
-      const requestVersion = quoteVersion.current;
-      resetQuoteMutation();
-      quoteMutation.mutate(
-        { items },
-        {
-          onSuccess: (result) => {
-            if (quoteVersion.current !== requestVersion) return;
-            setQuote(result);
-            setQuoteSignature(itemsSignature(items));
-          },
-          onError: (error) => applyRentalFieldErrors(form, error),
-        },
-      );
-    } catch {
-      return null;
-    }
-  };
+  const quoteRequest = quoteMutation.mutateAsync;
+  useEffect(() => {
+    if (!open || !hasPaymentMethod || !validItems || isLocked || paymentState.hasUncertainOutcome || quoteIsCurrent) return undefined;
+    const requestVersion = ++quoteVersion.current;
+    const items = JSON.parse(currentSignature);
+    const timer = setTimeout(async () => {
+      setQuoteLoading(true);
+      setQuoteError(null);
+      try {
+        const result = await quoteRequest({ items });
+        if (quoteVersion.current !== requestVersion) return;
+        setQuote(result);
+        setQuoteSignature(currentSignature);
+      } catch (error) {
+        if (quoteVersion.current === requestVersion) setQuoteError(error);
+      } finally {
+        if (quoteVersion.current === requestVersion) setQuoteLoading(false);
+      }
+    }, 350);
+    return () => { clearTimeout(timer); quoteVersion.current += 1; };
+  }, [open, hasPaymentMethod, validItems, currentSignature, isLocked, paymentState.hasUncertainOutcome, quoteIsCurrent, quoteRequest, quoteRetry]);
 
   const submitCheckout = async () => {
     if (
@@ -156,30 +167,19 @@ export default function RentalCheckoutDrawer({
     let cashRequestStarted = false;
 
     try {
-      const values = await form.validateFields();
-      if (!quoteIsCurrent) return;
-      const quotedPrices = new Map(
-        quote.items.map((item) => [item.productId, item.unitPrice]),
-      );
-      const request = {
-        requestId: payload?.requestId || createRentalRequestId(),
-        customerName: values.customerName.trim(),
-        customerPhone: values.customerPhone.trim().replace(/^\+84/, "0"),
-        items: values.items.map(({ productId, quantity }) => ({
-          productId,
-          quantity,
-          expectedUnitPrice: quotedPrices.get(productId),
-        })),
-      };
-      if (values.paymentMethod === "QR") {
-        await paymentState.startQr(request);
-        setQuote(null);
-        setQuoteSignature(null);
-        form.resetFields();
-        onSuccess();
-        return;
-      }
       if (!payload) {
+        const values = await form.validateFields();
+        if (!quoteIsCurrent || !customerValid || !values.paymentMethod || !validItems) return;
+        const request = buildRentalCheckout(values, selectedCustomer, quote, createRentalRequestId());
+        if (!request) return;
+        if (values.paymentMethod === "QR") {
+          await paymentState.startQr(request);
+          quoteVersion.current += 1;
+          setQuote(null); setQuoteSignature(null); setSelectedCustomer(null);
+          form.resetFields();
+          onSuccess();
+          return;
+        }
         payload = freezeCheckoutPayload({
           ...request,
           collectionConfirmed: true,
@@ -193,6 +193,7 @@ export default function RentalCheckoutDrawer({
           setFrozenCheckout(null);
           setQuote(null);
           setQuoteSignature(null);
+          setSelectedCustomer(null);
           form.resetFields();
           onSuccess();
         },
@@ -203,6 +204,8 @@ export default function RentalCheckoutDrawer({
             setFrozenCheckout(null);
             setQuote(null);
             setQuoteSignature(null);
+            form.setFieldValue("collectionConfirmed", false);
+            setQuoteRetry((value) => value + 1);
           }
         },
         onSettled: () => {
@@ -222,8 +225,13 @@ export default function RentalCheckoutDrawer({
       !mutation.isPending &&
       !paymentState.creating &&
       !paymentState.hasUncertainOutcome
-    )
+    ) {
+      quoteVersion.current += 1;
+      setQuote(null); setQuoteSignature(null); setQuoteError(null); setQuoteLoading(false);
+      setSelectedCustomer(null); setCustomerSearch(""); setDebouncedCustomerSearch(""); setCustomerPage(1);
+      form.resetFields();
       onClose();
+    }
   };
 
   const popupRender = (originNode) => (
@@ -283,13 +291,14 @@ export default function RentalCheckoutDrawer({
         initialValues={{
           items: [{ quantity: 1 }],
           collectionConfirmed: false,
-          paymentMethod: "CASH",
         }}
         onFinish={submitCheckout}
         disabled={isLocked || paymentState.hasUncertainOutcome}
         onValuesChange={(changed) => {
-          if (Object.keys(changed).some((key) => key !== "collectionConfirmed"))
+          if (Object.prototype.hasOwnProperty.call(changed, "items"))
             clearQuote();
+          else if (Object.keys(changed).some((key) => key !== "collectionConfirmed"))
+            form.setFieldValue("collectionConfirmed", false);
         }}
       >
         {mutation.error && (
@@ -336,16 +345,17 @@ export default function RentalCheckoutDrawer({
             }
           />
         )}
-        {quoteMutation.error && (
+        {quoteError && (
           <Alert
             className="service-inline-error"
             type="error"
             showIcon
             message="Không thể tạo báo giá"
             description={getRentalErrorMessage(
-              quoteMutation.error,
+              quoteError,
               "Máy chủ không thể tạo báo giá.",
             )}
+            action={<Button size="small" onClick={() => { setQuoteError(null); setQuoteRetry((value) => value + 1); }}>Thử lại</Button>}
           />
         )}
         {isLocked && (
@@ -497,9 +507,42 @@ export default function RentalCheckoutDrawer({
             </>
           )}
         </Form.List>
+        <Form.Item label="Loại khách" name="customerType" rules={[{ required: true, message: "Chọn loại khách hàng." }]}>
+          <Radio.Group disabled={isPending || isLocked || paymentState.hasUncertainOutcome} onChange={() => {
+            setSelectedCustomer(null); setCustomerSearch(""); setDebouncedCustomerSearch(""); setCustomerPage(1);
+            form.setFieldsValue({ customerName: undefined, customerPhone: undefined, collectionConfirmed: false });
+          }}>
+            <Radio value="WALK_IN">Khách vãng lai</Radio>
+            <Radio value="REGISTERED">Khách quen</Radio>
+          </Radio.Group>
+        </Form.Item>
+        {customerType === "REGISTERED" && <Form.Item label="Tài khoản khách hàng" required validateStatus={customerQuery.isError ? "error" : undefined}
+          help={customerQuery.isError ? "Không tải được khách hàng. Hãy thử lại." : undefined}>
+          <Select aria-label="Tìm khách hàng" showSearch filterOption={false} allowClear
+            value={selectedCustomer?.id} searchValue={customerSearch}
+            onSearch={(value) => { setCustomerSearch(value); setCustomerPage(1); }}
+            onChange={(id) => {
+              const customer = (customerQuery.data?.items || []).find((item) => item.id === id) || null;
+              setSelectedCustomer(customer);
+              form.setFieldsValue({ customerName: customer?.name || undefined, customerPhone: customer?.phone || undefined, collectionConfirmed: false });
+            }}
+            loading={customerQuery.isFetching || customerSearch !== debouncedCustomerSearch}
+            disabled={isPending || isLocked || paymentState.hasUncertainOutcome}
+            options={[...((customerSearch === debouncedCustomerSearch ? customerQuery.data?.items || [] : [])), ...(selectedCustomer && !(customerQuery.data?.items || []).some((item) => item.id === selectedCustomer.id) ? [selectedCustomer] : [])].map((item) => ({ value: item.id, label: `${item.name || "Chưa có tên"} · ${item.phone || "Chưa có số điện thoại"}` }))}
+            placeholder="Tìm theo tên hoặc số điện thoại"
+            notFoundContent={customerQuery.isError ? "Không thể tải khách hàng." : "Không tìm thấy khách hàng."}
+            popupRender={(origin) => <div>{origin}<div className="rental-product-pagination" onMouseDown={(event) => event.stopPropagation()}>
+              <span>Trang {customerPage}/{Math.max(1, customerQuery.data?.totalPages || 1)}</span>
+              <Pagination simple size="small" current={customerPage} pageSize={20} total={customerQuery.data?.totalCount || 0} disabled={customerQuery.isFetching} onChange={setCustomerPage} />
+              {customerQuery.isError && <Button size="small" onClick={() => customerQuery.refetch()}>Thử lại</Button>}
+            </div></div>}
+          />
+          {!selectedCustomer && <span>Chọn tài khoản khách quen trước khi thanh toán.</span>}
+        </Form.Item>}
         <Form.Item
           label="Tên khách hàng"
           name="customerName"
+          hidden={!customerType || (customerType === "REGISTERED" && !selectedCustomer)}
           rules={[
             {
               required: true,
@@ -509,11 +552,12 @@ export default function RentalCheckoutDrawer({
             { max: 255, message: "Tên không vượt quá 255 ký tự." },
           ]}
         >
-          <Input disabled={isPending || isLocked} />
+          <Input readOnly={customerType === "REGISTERED" && Boolean(selectedCustomer?.name?.trim())} disabled={isPending || isLocked} />
         </Form.Item>
         <Form.Item
           label="Số điện thoại"
           name="customerPhone"
+          hidden={!customerType || (customerType === "REGISTERED" && !selectedCustomer)}
           rules={[
             {
               required: true,
@@ -530,11 +574,9 @@ export default function RentalCheckoutDrawer({
           <Input
             inputMode="tel"
             autoComplete="tel"
+            readOnly={customerType === "REGISTERED" && Boolean(selectedCustomer?.phone?.trim())}
             disabled={isPending || isLocked}
           />
-        </Form.Item>
-        <Form.Item label="Cọc cố định mỗi đơn vị">
-          <Input readOnly value={currencyFormatter.format(DEPOSIT_PER_UNIT)} />
         </Form.Item>
         <div className="rental-checkout-actions">
           <Form.Item
@@ -551,14 +593,7 @@ export default function RentalCheckoutDrawer({
               <Radio value="QR">Chuyển khoản QR</Radio>
             </Radio.Group>
           </Form.Item>
-          <Button
-            className="admin-action-submit"
-            onClick={requestQuote}
-            loading={quoteMutation.isPending}
-            disabled={isPending || isLocked || productsQuery.isLoading}
-          >
-            Nhận báo giá
-          </Button>
+          {(quoteLoading || (hasPaymentMethod && validItems && !quoteIsCurrent && !quoteError && !isLocked && !paymentState.hasUncertainOutcome)) && <Alert type="info" showIcon message="Đang lấy báo giá..." />}
           {quoteIsCurrent && (
             <section className="rental-quote-preview" aria-label="Báo giá thuê">
               <div className="rental-quote-lines">
@@ -588,7 +623,7 @@ export default function RentalCheckoutDrawer({
                 <span>
                   Cọc hoàn lại (
                   {currencyFormatter.format(
-                    quote.depositPerUnit || DEPOSIT_PER_UNIT,
+                      quote.depositPerUnit,
                   )}
                   /đơn vị){" "}
                   <strong>
@@ -636,7 +671,7 @@ export default function RentalCheckoutDrawer({
               disabled={
                 isPending ||
                 paymentState.hasUncertainOutcome ||
-                (!quoteIsCurrent && !isLocked)
+                (!isLocked && (!quoteIsCurrent || quoteLoading || !validItems || !customerValid || !paymentMethod || (paymentMethod === "CASH" && !collectionConfirmed)))
               }
             >
               {isLocked

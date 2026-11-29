@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using SmartPool.Application.Features.ManageServices.Commands.CheckoutRental;
 using SmartPool.Application.Features.ManageServices.Commands.ReturnRentalQuantity;
 using SmartPool.Application.Features.ManageServices.Payments;
+using SmartPool.Application.Features.ManageServices;
 using SmartPool.Domain.Entities;
 using SmartPool.Infrastructure.Persistence.DbContext;
 using SmartPool.Infrastructure.Persistence.Repositories.Services;
@@ -13,6 +14,70 @@ namespace SmartPool.IntegrationTests.ManageServices;
 
 public sealed class RentalQrPaymentIntegrationTests
 {
+    [Fact]
+    public async Task R1_registered_QR_keeps_profile_snapshot_and_owner_through_replay_and_fake_transfer()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        await using var db = fixture.Context();
+        var customer = await fixture.AddCustomerAsync(db);
+        var command = fixture.QrRequest(2);
+        command.CustomerType = "REGISTERED";
+        command.CustomerUserId = customer;
+        var operations = fixture.Operations(db);
+        var intent = await operations.CreateQrAsync(command, default);
+        Assert.Equal("QR profile", intent.CustomerName);
+        Assert.NotEqual(command.CustomerPhone, intent.CustomerPhone);
+        var profile = await db.UserProfiles.SingleAsync(x => x.UserId == customer);
+        profile.FullName = "Profile changed after QR";
+        var user = await db.Users.SingleAsync(x => x.Id == customer);
+        user.Phone = $"09{Random.Shared.Next(10000000, 99999999)}";
+        await db.SaveChangesAsync();
+        var replay = await operations.CreateQrAsync(command, default);
+        Assert.Equal(intent.Id, replay.Id);
+        Assert.Equal(intent.CustomerName, replay.CustomerName);
+        command.CustomerUserId = Guid.NewGuid();
+        await Assert.ThrowsAsync<ServiceConflictException>(() => operations.CreateQrAsync(command, default));
+        command.CustomerUserId = customer;
+        await operations.ApplyTransferAsync(fixture.Transfer(intent.TransactionRef, intent.TotalToCollect), default);
+        var issued = await operations.CreateQrAsync(command, default);
+        Assert.Equal(RentalPaymentPolicy.Issued, issued.Status);
+        Assert.Equal(customer, (await db.Orders.AsNoTracking().SingleAsync(x => x.Id == intent.OrderId)).UserId);
+        Assert.Equal(2, await db.Rentals.CountAsync(x => x.OrderId == intent.OrderId));
+        Assert.Equal(3, await fixture.ReadStockAsync());
+        Assert.Single(await db.Payments.Where(x => x.OrderId == intent.OrderId).ToListAsync());
+    }
+
+    [Fact]
+    public async Task R1_legacy_pending_QR_replays_and_issues_without_rehashing_or_relinking()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        await using var db = fixture.Context();
+        var command = fixture.QrRequest(1);
+        var operations = fixture.Operations(db);
+        var intent = await operations.CreateQrAsync(command, default);
+        var legacyHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+            System.Text.Json.JsonSerializer.Serialize(new { Method = "TRANSFER", command.OperatorId,
+                CustomerName = command.CustomerName!.Trim(), CustomerPhone = command.CustomerPhone!.Trim(),
+                Items = command.Items.OrderBy(x => x.ProductId).Select(x => new { x.ProductId, x.Quantity, x.ExpectedUnitPrice }).ToArray() }))));
+        var stored = await db.RentalPaymentIntents.AsNoTracking().SingleAsync(x => x.Id == intent.Id);
+        var lines = System.Text.Json.Nodes.JsonNode.Parse(stored.LinesJson)!.AsArray();
+        foreach (var line in lines) line!.AsObject().Remove("CustomerInputHash");
+        var legacyLines = lines.ToJsonString();
+        await db.RentalPaymentIntents.Where(x => x.Id == intent.Id).ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.RequestHash, legacyHash).SetProperty(x => x.LinesJson, legacyLines));
+        Assert.Equal(intent.Id, (await operations.CreateQrAsync(command, default)).Id);
+        command.CustomerType = "REGISTERED";
+        command.CustomerUserId = Guid.NewGuid();
+        await Assert.ThrowsAsync<ServiceConflictException>(() => operations.CreateQrAsync(command, default));
+        command.CustomerType = null;
+        command.CustomerUserId = null;
+        await operations.ApplyTransferAsync(fixture.Transfer(intent.TransactionRef, intent.TotalToCollect), default);
+        Assert.Equal(RentalPaymentPolicy.Issued, (await operations.CreateQrAsync(command, default)).Status);
+        Assert.Null((await db.Orders.AsNoTracking().SingleAsync(x => x.Id == intent.OrderId)).UserId);
+        Assert.Equal(legacyHash, await db.RentalPaymentIntents.Where(x => x.Id == intent.Id).Select(x => x.RequestHash).SingleAsync());
+        Assert.Equal(4, await fixture.ReadStockAsync());
+    }
+
     [Fact]
     public async Task GivenDuplicateRentalEvent_WhenApplyingConcurrently_ThenItCreditsOneReceiptAndFlagsChangedPayload()
     {
@@ -194,6 +259,19 @@ public sealed class RentalQrPaymentIntegrationTests
         public Guid OperatorId { get; } = operatorId;
         public Guid ProductId { get; } = Guid.NewGuid();
         public ManualClock Clock { get; } = clock;
+        private readonly List<Guid> customerIds = [];
+        public async Task<Guid> AddCustomerAsync(SmartPoolDbContext db)
+        {
+            var user = new User { Id = Guid.NewGuid(), Username = $"r1-qr-{Guid.NewGuid():N}", PasswordHash = "test-only",
+                Email = $"{Guid.NewGuid():N}@example.test", Phone = $"09{Random.Shared.Next(10000000, 99999999)}",
+                Status = "Active", IsDeleted = false,
+                RoleId = await db.Roles.Where(x => x.Name == "CUSTOMER").Select(x => x.Id).FirstAsync() };
+            db.Users.Add(user);
+            db.UserProfiles.Add(new UserProfile { UserId = user.Id, FullName = "QR profile" });
+            await db.SaveChangesAsync();
+            customerIds.Add(user.Id);
+            return user.Id;
+        }
 
         public SmartPoolDbContext Context() => new(_options);
 
@@ -249,6 +327,8 @@ public sealed class RentalQrPaymentIntegrationTests
             await context.OrderDetails.Where(item => orderIds.Contains(item.OrderId)).ExecuteDeleteAsync();
             await context.Orders.Where(item => orderIds.Contains(item.Id)).ExecuteDeleteAsync();
             await context.Products.Where(item => item.Id == ProductId).ExecuteDeleteAsync();
+            await context.UserProfiles.Where(x => customerIds.Contains(x.UserId)).ExecuteDeleteAsync();
+            await context.Users.Where(x => customerIds.Contains(x.Id)).ExecuteDeleteAsync();
         }
     }
 }

@@ -10,6 +10,8 @@ namespace SmartPool.Application.Features.ManageServices.Commands.CheckoutRental
         public bool CollectionConfirmed { get; set; }
         public string? CustomerName { get; set; }
         public string? CustomerPhone { get; set; }
+        public string? CustomerType { get; set; }
+        public Guid? CustomerUserId { get; set; }
         [JsonIgnore]
         public Guid OperatorId { get; set; }
     }

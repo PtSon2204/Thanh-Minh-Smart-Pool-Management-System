@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using SmartPool.API.Authorization;
 using SmartPool.API.Extensions;
 using SmartPool.Application.Common.Models;
@@ -24,6 +25,22 @@ namespace SmartPool.API.Controllers
         public RentalsController(ISender sender)
         {
             _sender = sender;
+        }
+
+        [HttpGet("customers")]
+        [RequirePermission("rentals", "create")]
+        [ProducesResponseType(typeof(PagedResponse<RentalCustomerOption>), StatusCodes.Status200OK)]
+        public Task<IActionResult> SearchCustomers([FromQuery] SearchRentalCustomersQuery query, CancellationToken cancellationToken) =>
+            SendAsync(query, cancellationToken);
+
+        [HttpGet("me")]
+        [Authorize(Roles = "CUSTOMER")]
+        [ProducesResponseType(typeof(PagedResponse<AccountRentalItem>), StatusCodes.Status200OK)]
+        public Task<IActionResult> GetMyRentals([FromQuery] GetAccountRentalsQuery query, CancellationToken cancellationToken)
+        {
+            if (!User.TryGetUserId(out var userId)) return Task.FromResult<IActionResult>(Forbid());
+            query.UserId = userId;
+            return SendAsync(query, cancellationToken);
         }
 
         /// <summary>Lấy danh sách lượt thuê có phân trang và lọc.</summary>

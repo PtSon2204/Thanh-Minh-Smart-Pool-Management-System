@@ -18,6 +18,155 @@ namespace SmartPool.IntegrationTests.ManageServices;
 public sealed class RentalWorkflowIntegrationTests
 {
     [Fact]
+    public async Task R1_checkout_rejects_settlement_request_ids_and_missing_payment_receipts()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        await using var db = fixture.Context();
+        var operations = fixture.Operations(db);
+        var checkout = fixture.Request(1);
+        var issued = await operations.CheckoutRentalAsync(checkout, default);
+        var settlement = new ReturnRentalQuantityCommand
+        {
+            RequestId = Guid.NewGuid(), OrderId = issued.OrderId, ProductId = fixture.FirstId,
+            OperatorId = fixture.ActorId, RentalIds = [issued.Rentals[0].Id], SettlementConfirmed = true
+        };
+        var returned = await operations.ReturnRentalQuantityAsync(settlement, default);
+        Assert.Equal(returned.RequestId, (await operations.ReturnRentalQuantityAsync(settlement, default)).RequestId);
+        var collision = fixture.Request(1);
+        collision.RequestId = settlement.RequestId;
+        await Assert.ThrowsAsync<ServiceConflictException>(() => operations.CheckoutRentalAsync(collision, default));
+        await db.RentalTransactions.Where(x => x.Id == checkout.RequestId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.PaymentId, (Guid?)null));
+        await Assert.ThrowsAsync<ServiceConflictException>(() => operations.CheckoutRentalAsync(checkout, default));
+        Assert.Single(await db.Orders.Where(x => x.Id == issued.OrderId).ToListAsync());
+        Assert.Equal(5, await db.Products.Where(x => x.Id == fixture.FirstId).Select(x => x.StockQuantity).SingleAsync());
+    }
+
+    [Fact]
+    public void R1_history_and_search_routes_keep_customer_and_admin_boundaries()
+    {
+        var me = typeof(SmartPool.API.Controllers.RentalsController).GetMethod("GetMyRentals")!;
+        Assert.Contains(me.GetCustomAttributes(true), x => x is Microsoft.AspNetCore.Authorization.AuthorizeAttribute a && a.Roles == "CUSTOMER");
+        Assert.DoesNotContain(me.GetCustomAttributes(true), x => x is SmartPool.API.Authorization.RequirePermissionAttribute);
+        var search = typeof(SmartPool.API.Controllers.RentalsController).GetMethod("SearchCustomers")!;
+        Assert.Contains(search.GetCustomAttributes(true), x => x is SmartPool.API.Authorization.RequirePermissionAttribute a && a.Policy == "permission:rentals:create");
+        Assert.Contains(typeof(SmartPool.API.Controllers.UsersController).GetCustomAttributes(true), x =>
+            x is Microsoft.AspNetCore.Authorization.AuthorizeAttribute a && a.Policy == SmartPool.API.Authorization.AuthorizationPolicies.AdminOnly);
+        Assert.Contains(typeof(GetAccountRentalsQuery).GetProperty(nameof(GetAccountRentalsQuery.UserId))!.GetCustomAttributes(true),
+            x => x is Microsoft.AspNetCore.Mvc.ModelBinding.BindNeverAttribute);
+        var fields = typeof(AccountRentalItem).GetProperties().Select(x => x.Name).ToArray();
+        Assert.DoesNotContain("ConfirmedByUserId", fields);
+        Assert.DoesNotContain("OutstandingRentalIds", fields);
+        Assert.DoesNotContain("Transactions", fields);
+    }
+
+    [Fact]
+    public async Task R1_registered_cash_uses_snapshot_replays_after_profile_change_and_filters_history()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        await using var db = fixture.Context();
+        var firstCustomer = await fixture.AddCustomerAsync(db, "Registered QA", null);
+        var secondCustomer = await fixture.AddCustomerAsync(db, "Registered QA", null);
+        var request = fixture.Request(3);
+        request.CustomerType = "REGISTERED";
+        request.CustomerUserId = firstCustomer;
+        var operations = fixture.Operations(db);
+        var result = await operations.CheckoutRentalAsync(request, default);
+        var order = await db.Orders.AsNoTracking().SingleAsync(x => x.Id == result.OrderId);
+        Assert.Equal(firstCustomer, order.UserId);
+        Assert.Equal("Registered QA", order.CustomerName);
+        Assert.Equal(request.CustomerPhone, order.CustomerPhone);
+        Assert.Null((await db.Users.SingleAsync(x => x.Id == firstCustomer)).Phone);
+        var profile = await db.UserProfiles.SingleAsync(x => x.UserId == firstCustomer);
+        profile.FullName = "New profile name";
+        await db.SaveChangesAsync();
+        var replay = await operations.CheckoutRentalAsync(request, default);
+        Assert.Equal(result.OrderId, replay.OrderId);
+        request.CustomerUserId = secondCustomer;
+        await Assert.ThrowsAsync<ServiceConflictException>(() => operations.CheckoutRentalAsync(request, default));
+        request.CustomerUserId = firstCustomer;
+        await operations.ReturnRentalQuantityAsync(new ReturnRentalQuantityCommand
+        {
+            RequestId = Guid.NewGuid(), OrderId = result.OrderId, ProductId = fixture.FirstId, OperatorId = fixture.ActorId,
+            RentalIds = [result.Rentals[0].Id], DamagedRentalIds = [result.Rentals[1].Id],
+            Reason = "Partial resolution", SettlementConfirmed = true
+        }, default);
+        var otherRequest = fixture.Request(1);
+        otherRequest.CustomerType = "REGISTERED";
+        otherRequest.CustomerUserId = secondCustomer;
+        var other = await operations.CheckoutRentalAsync(otherRequest, default);
+        await operations.CheckoutRentalAsync(fixture.Request(1), default);
+        var history = await operations.GetAccountRentalsAsync(new() { UserId = firstCustomer }, default);
+        var item = Assert.Single(history.Items);
+        Assert.Equal(result.OrderId, item.OrderId);
+        Assert.Equal((3, 1, 1, 1, 0), (item.Quantity, item.OutstandingQuantity, item.ReturnedQuantity, item.DamagedQuantity, item.LostQuantity));
+        Assert.Equal((30000m, 60000m), (item.RentalFeeTotal, item.DepositAmount));
+        Assert.Equal(other.OrderId, Assert.Single((await operations.GetAccountRentalsAsync(new() { UserId = secondCustomer }, default)).Items).OrderId);
+        Assert.Equal(3, await db.Orders.CountAsync(x => db.OrderDetails.Any(d => d.OrderId == x.Id && d.ItemId == fixture.FirstId)));
+    }
+
+    [Fact]
+    public async Task R1_customer_validation_and_search_exclude_ineligible_accounts_without_profile_writes()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        await using var db = fixture.Context();
+        var customer = await fixture.AddCustomerAsync(db, "R1-search-eligible", null);
+        var locked = await fixture.AddCustomerAsync(db, "R1-search-locked", null);
+        (await db.Users.SingleAsync(x => x.Id == locked)).Status = "LOCKED";
+        await db.SaveChangesAsync();
+        var operations = fixture.Operations(db);
+        var options = await operations.SearchRentalCustomersAsync(new() { SearchTerm = "R1-search" }, default);
+        Assert.Equal(customer, Assert.Single(options.Items).Id);
+        var request = fixture.Request(1);
+        request.CustomerUserId = customer;
+        await Assert.ThrowsAsync<ValidationException>(() => operations.CheckoutRentalAsync(request, default));
+        request.CustomerType = "REGISTERED";
+        request.CustomerUserId = locked;
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => operations.CheckoutRentalAsync(request, default));
+        request.CustomerUserId = customer;
+        request.CustomerPhone = null;
+        await Assert.ThrowsAsync<ValidationException>(() => operations.CheckoutRentalAsync(request, default));
+        Assert.Equal(5, await db.Products.Where(x => x.Id == fixture.FirstId).Select(x => x.StockQuantity).SingleAsync());
+        var missingProfile = await fixture.AddCustomerAsync(db, "", null);
+        request.CustomerUserId = missingProfile;
+        request.CustomerName = "Missing field supplied";
+        request.CustomerPhone = "0901234567";
+        var completed = await operations.CheckoutRentalAsync(request, default);
+        Assert.Equal("Missing field supplied", (await db.Orders.AsNoTracking().SingleAsync(x => x.Id == completed.OrderId)).CustomerName);
+        Assert.Equal("", (await db.UserProfiles.SingleAsync(x => x.UserId == missingProfile)).FullName);
+        Assert.Null((await db.Users.SingleAsync(x => x.Id == missingProfile)).Phone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task R1_legacy_cash_replays_without_rehashing_or_linking_ownership(bool manual)
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        await using var db = fixture.Context();
+        var request = fixture.Request(1);
+        var operations = fixture.Operations(db);
+        var result = await operations.CheckoutRentalAsync(request, default);
+        var oldHash = Hash(new { Operation = "Collection", request.OperatorId, CustomerName = request.CustomerName!.Trim(), CustomerPhone = request.CustomerPhone!.Trim(), request.CollectionConfirmed,
+            Items = request.Items.OrderBy(x => x.ProductId).Select(x => new { x.ProductId, x.Quantity, x.ExpectedUnitPrice }).ToArray() });
+        var expected = manual ? oldHash : Hash(new { Method = "CASH", PayloadHash = oldHash });
+        var legacyResult = System.Text.Json.JsonSerializer.Serialize(result);
+        await db.RentalTransactions.Where(x => x.Id == request.RequestId).ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.RequestHash, expected).SetProperty(x => x.ResultJson, legacyResult));
+        if (manual) await db.Payments.Where(x => x.OrderId == result.OrderId).ExecuteUpdateAsync(s => s.SetProperty(x => x.PaymentMethod, "MANUAL"));
+        Assert.Equal(result.OrderId, (await operations.CheckoutRentalAsync(request, default)).OrderId);
+        request.CustomerType = "REGISTERED";
+        request.CustomerUserId = Guid.NewGuid();
+        await Assert.ThrowsAsync<ServiceConflictException>(() => operations.CheckoutRentalAsync(request, default));
+        Assert.Null((await db.Orders.AsNoTracking().SingleAsync(x => x.Id == result.OrderId)).UserId);
+        Assert.Equal(expected, await db.RentalTransactions.Where(x => x.Id == request.RequestId).Select(x => x.RequestHash).SingleAsync());
+        Assert.Equal(4, await db.Products.Where(x => x.Id == fixture.FirstId).Select(x => x.StockQuantity).SingleAsync());
+    }
+
+    private static string Hash(object value) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(value))));
+
+    [Fact]
     public async Task QuoteCalculatesFeesAndFixedDepositsWithoutIssuingStock()
     {
         await using var fixture = await Fixture.CreateAsync();
@@ -115,6 +264,18 @@ public sealed class RentalWorkflowIntegrationTests
         public Guid ActorId { get; } = actorId;
         public Guid FirstId { get; } = Guid.NewGuid();
         public Guid SecondId { get; } = Guid.NewGuid();
+        private readonly List<Guid> customerIds = [];
+        public async Task<Guid> AddCustomerAsync(SmartPoolDbContext db, string name, string? phone)
+        {
+            var user = new User { Id = Guid.NewGuid(), Username = $"r1-{Guid.NewGuid():N}", PasswordHash = "test-only",
+                Email = $"{Guid.NewGuid():N}@example.test", Phone = phone, Status = "Active", IsDeleted = false,
+                RoleId = await db.Roles.Where(x => x.Name == "CUSTOMER").Select(x => x.Id).FirstAsync() };
+            db.Users.Add(user);
+            db.UserProfiles.Add(new UserProfile { UserId = user.Id, FullName = name });
+            await db.SaveChangesAsync();
+            customerIds.Add(user.Id);
+            return user.Id;
+        }
         public SmartPoolDbContext Context() => new(options);
         public ServiceOperations Operations(SmartPoolDbContext db) => new(db,
             new MapperConfiguration(_ => { }, NullLoggerFactory.Instance).CreateMapper(), TimeProvider.System, Options.Create(new SePayOptions()));
@@ -146,6 +307,8 @@ public sealed class RentalWorkflowIntegrationTests
             await db.OrderDetails.Where(detail => orders.Contains(detail.OrderId)).ExecuteDeleteAsync();
             await db.Orders.Where(order => orders.Contains(order.Id)).ExecuteDeleteAsync();
             await db.Products.Where(product => ids.Contains(product.Id)).ExecuteDeleteAsync();
+            await db.UserProfiles.Where(x => customerIds.Contains(x.UserId)).ExecuteDeleteAsync();
+            await db.Users.Where(x => customerIds.Contains(x.Id)).ExecuteDeleteAsync();
         }
     }
 }

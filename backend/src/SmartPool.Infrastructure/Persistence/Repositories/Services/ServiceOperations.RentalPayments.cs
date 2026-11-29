@@ -11,27 +11,31 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Services;
 
 public sealed partial class ServiceOperations
 {
-    private sealed record RentalQrLine(Guid ProductId, string Name, int Quantity, decimal UnitPrice);
+    private sealed record RentalQrLine(Guid ProductId, string Name, int Quantity, decimal UnitPrice, string? CustomerInputHash = null);
 
     public async Task<RentalPaymentStatusResponse> CreateQrAsync(CreateRentalQrCommand command, CancellationToken cancellationToken)
     {
-        await new CheckoutRentalValidator().ValidateAndThrowAsync(new CheckoutRentalCommand
+        var checkout = new CheckoutRentalCommand
         {
             RequestId = command.RequestId, OperatorId = command.OperatorId, CustomerName = command.CustomerName,
-            CustomerPhone = command.CustomerPhone, Items = command.Items, CollectionConfirmed = true
-        }, cancellationToken);
-        var hash = RentalRequestHash(new
-        {
-            Method = "TRANSFER", command.OperatorId, CustomerName = command.CustomerName!.Trim(),
-            CustomerPhone = command.CustomerPhone!.Trim(),
-            Items = command.Items.OrderBy(item => item.ProductId).Select(item => new { item.ProductId, item.Quantity, item.ExpectedUnitPrice }).ToArray()
-        });
+            CustomerPhone = command.CustomerPhone, Items = command.Items, CollectionConfirmed = true,
+            CustomerType = command.CustomerType, CustomerUserId = command.CustomerUserId
+        };
+        await new CreateRentalQrValidator().ValidateAndThrowAsync(command, cancellationToken);
+        var inputHash = CustomerRentalInputHash(checkout, "TRANSFER");
         await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
         await LockRentalRequestAsync(command.RequestId, cancellationToken);
         var existing = await _context.RentalPaymentIntents.AsNoTracking().SingleOrDefaultAsync(item => item.Id == command.RequestId, cancellationToken);
         if (existing is not null)
         {
-            if (existing.RequestHash != hash || existing.InitiatedByUserId != command.OperatorId)
+            var orderSnapshot = await _context.Orders.AsNoTracking().SingleAsync(x => x.Id == existing.OrderId, cancellationToken);
+            var storedInput = ReadRentalPaymentLines(existing).FirstOrDefault()?.CustomerInputHash;
+            var matches = storedInput is not null
+                ? storedInput == inputHash && existing.RequestHash == CustomerRentalHash(inputHash,
+                    new(orderSnapshot.UserId, orderSnapshot.CustomerName ?? "", orderSnapshot.CustomerPhone ?? ""))
+                : checkout.CustomerUserId is null && orderSnapshot.UserId is null && (checkout.CustomerType is null or "WALK_IN") &&
+                    existing.RequestHash == LegacyRentalQrHash(checkout);
+            if (!matches || orderSnapshot.UserId != command.CustomerUserId || existing.InitiatedByUserId != command.OperatorId)
                 throw new ServiceConflictException("Mã yêu cầu đã được dùng với thông tin khác. Hãy tiếp tục giao dịch đã tạo.");
             var replay = await BuildRentalPaymentStatusAsync(existing, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -39,6 +43,8 @@ public sealed partial class ServiceOperations
         }
         if (await _context.RentalTransactions.AnyAsync(item => item.Id == command.RequestId, cancellationToken))
             throw new ServiceConflictException("Mã yêu cầu đã thuộc một giao dịch cho thuê khác.");
+        var customer = await ResolveRentalCustomerAsync(checkout, cancellationToken);
+        var hash = CustomerRentalHash(inputHash, customer);
 
         var lines = new List<RentalQrLine>();
         var now = _clock.GetUtcNow().UtcDateTime;
@@ -50,7 +56,7 @@ public sealed partial class ServiceOperations
             EnsureRentalAvailability(product, item.Quantity);
             if (product.Price != item.ExpectedUnitPrice)
                 throw new ServiceConflictException("Giá thuê đã thay đổi. Hãy lấy báo giá mới.");
-            lines.Add(new(product.Id, product.Name, item.Quantity, product.Price));
+            lines.Add(new(product.Id, product.Name, item.Quantity, product.Price, inputHash));
         }
         var fee = lines.Sum(line => line.UnitPrice * line.Quantity);
         var deposit = lines.Sum(line => line.Quantity) * RentalDepositPerUnit;
@@ -65,8 +71,8 @@ public sealed partial class ServiceOperations
             reference = $"RN{Guid.NewGuid():N}"[..8].ToUpperInvariant();
         var order = new Order
         {
-            Id = Guid.NewGuid(), UserId = null, EmployeeId = employeeExists ? command.OperatorId : null,
-            CustomerName = command.CustomerName!.Trim(), CustomerPhone = command.CustomerPhone!.Trim(),
+            Id = Guid.NewGuid(), UserId = customer.UserId, EmployeeId = employeeExists ? command.OperatorId : null,
+            CustomerName = customer.Name, CustomerPhone = customer.Phone,
             TotalAmount = fee, FinalAmount = fee, DiscountAmount = 0, Status = "RentalPending", IsDeleted = false,
             CreatedAt = now, UpdatedAt = now
         };

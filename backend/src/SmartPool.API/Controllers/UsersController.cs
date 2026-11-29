@@ -9,6 +9,8 @@ using SmartPool.Application.Features.ManageUsers.Commands.ChangeUserStatus;
 using SmartPool.Application.Features.ManageUsers.Commands.UpdateUser;
 using SmartPool.Application.Features.ManageUsers.Queries.GetUserById;
 using SmartPool.Application.Features.ManageUsers.Queries.GetUsers;
+using SmartPool.Application.Features.ManageServices;
+using FluentValidation;
 
 namespace SmartPool.API.Controllers;
 
@@ -22,6 +24,16 @@ public sealed class UsersController : ControllerBase
     public UsersController(ISender sender)
     {
         _sender = sender;
+    }
+
+    [HttpGet("{id:guid}/rentals")]
+    [ProducesResponseType(typeof(PagedResponse<AccountRentalItem>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetUserRentals(Guid id, [FromQuery] GetAccountRentalsQuery query, CancellationToken cancellationToken)
+    {
+        query.UserId = id;
+        try { return Ok(await _sender.Send(query, cancellationToken)); }
+        catch (KeyNotFoundException exception) { return NotFound(new { message = exception.Message }); }
+        catch (ValidationException exception) { return BadRequest(new { message = "Dữ liệu không hợp lệ.", errors = exception.Errors.Select(x => x.ErrorMessage) }); }
     }
 
     /// <summary>Admin tạo tài khoản; hệ thống tự sinh mật khẩu và gửi riêng qua email người dùng.</summary>
