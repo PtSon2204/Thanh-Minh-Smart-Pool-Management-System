@@ -5,6 +5,7 @@ const BASE = '/api/users'
 const userService = {
   getAll: (params) => apiClient.get(BASE, { params }).then((response) => response.data),
   getById: (id) => apiClient.get(`${BASE}/${id}`).then((response) => response.data),
+  getRentals: (id, params, signal) => apiClient.get(`${BASE}/${id}/rentals`, { params, signal }).then((response) => response.data),
   getClassContact: (userId, classId, signal) => apiClient.get(`${BASE}/${userId}/class-contact`, {
     params: { classId }, signal,
   }).then((response) => response.data),
