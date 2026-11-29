@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -25,24 +25,38 @@ public sealed class BroadcastRegressionTests
         // The production worker enumerates this same stable set. Put the healthy
         // destination last to reproduce the worst case without relying on GUID order.
         var healthy = state.Active()[^1].CameraId!.Value;
-        var delivered = new TaskCompletionSource<double>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Stopwatch? clock = null;
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allSlowEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseSlow = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var slowGroups = new ConcurrentDictionary<string, byte>();
+        var slowCompleted = 0;
         var notifications = new Mock<INotificationService>();
         notifications.Setup(x => x.SendToGroupAsync(It.IsAny<string>(), "camera_analysis", It.IsAny<object>(), It.IsAny<CancellationToken>()))
             .Returns(async (string group, string name, object payload, CancellationToken ct) => {
-                if (group == $"camera-analysis_{healthy:N}") delivered.TrySetResult(clock?.Elapsed.TotalMilliseconds ?? 0);
-                else await Task.Delay(5000, ct);
+                if (group == $"camera-analysis_{healthy:N}") delivered.TrySetResult();
+                else {
+                    if (slowGroups.TryAdd(group, 0) && slowGroups.Count == 7) allSlowEntered.TrySetResult();
+                    // Keep all seven sends blocked even after their timeout tokens
+                    // cancel. A serial broadcaster cannot deliver the healthy frame.
+                    await releaseSlow.Task;
+                    Interlocked.Increment(ref slowCompleted);
+                }
             });
         using var services = new ServiceCollection().AddSingleton(notifications.Object).BuildServiceProvider();
         using var worker = new CameraAnalysisBroadcastWorker(state, services.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<CameraAnalysisBroadcastWorker>.Instance);
         try
         {
-            clock = Stopwatch.StartNew();
             await worker.StartAsync(default);
-            var latency = await delivered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.True(latency < 1000, $"Healthy camera waited {latency:F0} ms; frontend overlay expires at 1000 ms.");
+            // Test ordering, not OS/JIT startup latency on a shared CI runner.
+            // The deadline only guards a deadlock; it does not release slow sends.
+            await Task.WhenAll(delivered.Task, allSlowEntered.Task).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(7, slowGroups.Count);
+            Assert.Equal(0, Volatile.Read(ref slowCompleted));
         }
-        finally { await worker.StopAsync(default).WaitAsync(TimeSpan.FromSeconds(3)); }
+        finally {
+            releaseSlow.TrySetResult();
+            await worker.StopAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
+        }
     }
 }
