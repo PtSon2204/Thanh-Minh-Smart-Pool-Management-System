@@ -70,8 +70,7 @@ public sealed partial class StaffOperations
         employee.UpdatedAt = OnboardingNow;
         if (employee.User.Role is not null &&
             (string.Equals(employee.User.Role.Name, "SALES", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(employee.User.Role.Name, "LIFEGUARD", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(employee.User.Role.Name, "COACH", StringComparison.OrdinalIgnoreCase)))
+             string.Equals(employee.User.Role.Name, "LIFEGUARD", StringComparison.OrdinalIgnoreCase)))
         {
             if (request.Status == "Inactive" || reactivating)
             {

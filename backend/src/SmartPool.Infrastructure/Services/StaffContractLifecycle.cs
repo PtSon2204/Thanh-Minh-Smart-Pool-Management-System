@@ -14,8 +14,7 @@ public sealed class StaffContractLifecycle(SmartPoolDbContext context,
             .Where(item => item.Status == "Working" || item.Status == "Inactive" && item.ContractInactiveSinceUtc != null)
             .Where(item => item.User.Role != null && item.User.Role.IsDeleted != true &&
                 (EF.Functions.ILike(item.User.Role.Name, "SALES") ||
-                 EF.Functions.ILike(item.User.Role.Name, "LIFEGUARD") ||
-                 EF.Functions.ILike(item.User.Role.Name, "COACH")))
+                  EF.Functions.ILike(item.User.Role.Name, "LIFEGUARD")))
             .Select(item => item.UserId).ToListAsync(cancellationToken);
         foreach (var employeeId in employees)
             await SynchronizeEmployeeAsync(employeeId, cancellationToken);

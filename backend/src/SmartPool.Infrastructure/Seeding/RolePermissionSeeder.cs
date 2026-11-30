@@ -78,12 +78,10 @@ public static class RolePermissionSeeder
             ["COACH"] = new(StringComparer.Ordinal)
             {
                 ["profiles"]         = ["read", "update"],
-                ["staff_schedule"]   = ["read"],
                 ["swim_classes"]     = ["read", "create", "update"],
                 ["class_sessions"]   = ["create", "update"],
                 ["class_registrations"] = ["read", "update"],
                 ["class_attendances"] = ["read", "update"],
-                ["attendance"]       = ["read", "update"],
             },
 
             ["CUSTOMER"] = new(StringComparer.Ordinal)
@@ -150,6 +148,12 @@ public static class RolePermissionSeeder
                 changed = true;
             }
             changed = current.Remove("salaries") || changed;
+            if (roleName == "COACH")
+            {
+                // Coach is a Customer capability, not staff employment.
+                foreach (var module in new[] { "staff", "shifts", "staff_schedule", "staff_tasks", "attendance" })
+                    changed = current.Remove(module) || changed;
+            }
             if (roleName == "CUSTOMER" && current.TryGetValue("class_attendances", out var customerAttendance))
                 changed = customerAttendance.Remove("create") || changed;
             if (roleName == "ADMIN")

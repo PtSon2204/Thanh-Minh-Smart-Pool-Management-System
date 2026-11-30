@@ -50,6 +50,5 @@ public sealed class StaffContractAccessPolicy(SmartPoolDbContext context, TimePr
 
     private static bool IsStaffRole(string role) =>
         role.Equals("SALES", StringComparison.OrdinalIgnoreCase) ||
-        role.Equals("LIFEGUARD", StringComparison.OrdinalIgnoreCase) ||
-        role.Equals("COACH", StringComparison.OrdinalIgnoreCase);
+        role.Equals("LIFEGUARD", StringComparison.OrdinalIgnoreCase);
 }
