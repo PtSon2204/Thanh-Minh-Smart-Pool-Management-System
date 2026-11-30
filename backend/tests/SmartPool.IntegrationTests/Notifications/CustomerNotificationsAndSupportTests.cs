@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SmartPool.API.Controllers;
 using SmartPool.API.Extensions;
@@ -499,6 +501,9 @@ public sealed class CustomerNotificationsAndSupportTests
             });
             builder.Services.AddApplicationServices(builder.Configuration);
             builder.Services.AddInfrastructureServices(builder.Configuration);
+            // API tests own email delivery; background workers must not drain shared test outboxes.
+            // The reminder test invokes its worker explicitly.
+            builder.Services.RemoveAll<IHostedService>();
             builder.Services.AddSingleton(spy);
             builder.Services.AddScoped<IEmailService>(sp => sp.GetRequiredService<CapturingEmailService>());
             builder.Services.AddSingleton<IEmailHistoryStore, EmailHistoryStore>();
