@@ -14,6 +14,7 @@ using SmartPool.Application.Features.ManageStaffs.Queries.GetShifts;
 using SmartPool.Application.Features.ManageStaffs.Queries.GetStaffOptions;
 using SmartPool.Application.Features.ManageStaffs.Queries.GetStaffs;
 using SmartPool.Application.Features.ManageStaffs.Queries.GetStaffEdit;
+using SmartPool.Application.Features.ManageStaffs.LeaveRequests;
 using SmartPool.Application.Features.Notifications.Queries.GetNotifications;
 
 namespace SmartPool.Application.Interfaces.Repositories
@@ -43,5 +44,9 @@ public interface IStaffOperations
     Task<RecordAttendanceResponse> RecordAttendanceAsync(RecordAttendanceCommand request, CancellationToken cancellationToken);
     Task<RecordAttendanceResponse> CorrectAttendanceAsync(ManualAttendanceCorrectionCommand request, CancellationToken cancellationToken);
     Task<PagedResponse<GetAttendanceHistoryResponse>> GetAttendanceHistoryAsync(GetAttendanceHistoryQuery query, CancellationToken cancellationToken);
+    Task<StaffLeaveRequestResponse> SubmitStaffLeaveRequestAsync(SubmitStaffLeaveRequestCommand request, CancellationToken cancellationToken);
+    Task<PagedResponse<StaffLeaveRequestResponse>> ListMyStaffLeaveRequestsAsync(ListMyStaffLeaveRequestsQuery request, CancellationToken cancellationToken);
+    Task<PagedResponse<StaffLeaveRequestResponse>> ListStaffLeaveRequestsAsync(ListStaffLeaveRequestsQuery request, CancellationToken cancellationToken);
+    Task<StaffLeaveRequestResponse> DecideStaffLeaveRequestAsync(DecideStaffLeaveRequestCommand request, CancellationToken cancellationToken);
 }
 }

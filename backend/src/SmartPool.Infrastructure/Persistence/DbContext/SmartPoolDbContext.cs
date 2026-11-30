@@ -43,6 +43,7 @@ public class SmartPoolDbContext : EfDbContext
     public virtual DbSet<Employee> Employees { get; set; } //1
     public DbSet<StaffScheduleChange> StaffScheduleChanges { get; set; }  //5
     public DbSet<StaffScheduleDelivery> StaffScheduleDeliveries { get; set; }  //6 
+    public DbSet<StaffLeaveRequest> StaffLeaveRequests { get; set; }
     public virtual DbSet<EmployeeShift> EmployeeShifts { get; set; } //7
     public virtual DbSet<AttendanceLog> AttendanceLogs { get; set; } //8
     public virtual DbSet<EntryLog> EntryLogs { get; set; }  //9
@@ -87,6 +88,7 @@ public class SmartPoolDbContext : EfDbContext
         var scheduling = new StaffScheduleChangeConfiguration();
         modelBuilder.ApplyConfiguration<StaffScheduleChange>(scheduling);
         modelBuilder.ApplyConfiguration<StaffScheduleDelivery>(scheduling);
+        modelBuilder.ApplyConfiguration(new StaffLeaveRequestConfiguration());
         modelBuilder.ApplyConfiguration(new EmployeeShiftConfiguration());
         modelBuilder.ApplyConfiguration(new AttendanceLogConfiguration());
         modelBuilder.ApplyConfiguration(new EntryLogConfiguration());

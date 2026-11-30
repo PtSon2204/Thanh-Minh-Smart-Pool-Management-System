@@ -612,6 +612,34 @@ namespace SmartPool.Infrastructure.Migrations
                     b.ToTable("daily_inspections", "smart_pool");
                 });
 
+            modelBuilder.Entity("SmartPool.Domain.Entities.StaffLeaveRequest", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uuid")
+                        .HasColumnName("id").HasDefaultValueSql("uuid_generate_v4()");
+                    b.Property<DateTime>("CreatedAtUtc").ValueGeneratedOnAdd().HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc").HasDefaultValueSql("now()");
+                    b.Property<Guid?>("DecisionActorId").HasColumnType("uuid").HasColumnName("decision_actor_id");
+                    b.Property<DateTime?>("DecisionAtUtc").HasColumnType("timestamp with time zone").HasColumnName("decision_at_utc");
+                    b.Property<Guid>("EmployeeId").HasColumnType("uuid").HasColumnName("employee_id");
+                    b.Property<string>("EmployeeShiftIdsJson").IsRequired().HasColumnType("jsonb").HasColumnName("employee_shift_ids_json");
+                    b.Property<string>("Reason").IsRequired().HasMaxLength(2000).HasColumnType("character varying(2000)").HasColumnName("reason");
+                    b.Property<DateOnly>("RequestedDate").HasColumnType("date").HasColumnName("requested_date");
+                    b.Property<string>("Scope").IsRequired().HasMaxLength(16).HasColumnType("character varying(16)").HasColumnName("scope");
+                    b.Property<string>("Status").IsRequired().ValueGeneratedOnAdd().HasMaxLength(16)
+                        .HasColumnType("character varying(16)").HasDefaultValue("Pending").HasColumnName("status");
+                    b.HasKey("Id").HasName("staff_leave_requests_pkey");
+                    b.HasIndex("EmployeeId", "CreatedAtUtc");
+                    b.HasIndex("Status", "RequestedDate");
+                    b.ToTable("staff_leave_requests", "smart_pool", t =>
+                    {
+                        t.HasCheckConstraint("ck_staff_leave_requests_decision", "(status = 'Pending' AND decision_actor_id IS NULL AND decision_at_utc IS NULL) OR (status <> 'Pending' AND decision_actor_id IS NOT NULL AND decision_at_utc IS NOT NULL)");
+                        t.HasCheckConstraint("ck_staff_leave_requests_reason", "btrim(reason) <> ''");
+                        t.HasCheckConstraint("ck_staff_leave_requests_scope", "scope IN ('Shift','Day')");
+                        t.HasCheckConstraint("ck_staff_leave_requests_shift_ids", "jsonb_typeof(employee_shift_ids_json) = 'array' AND jsonb_array_length(employee_shift_ids_json) > 0");
+                        t.HasCheckConstraint("ck_staff_leave_requests_status", "status IN ('Pending','Approved','Rejected')");
+                    });
+                });
+
             modelBuilder.Entity("SmartPool.Domain.Entities.Employee", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -667,6 +695,13 @@ namespace SmartPool.Infrastructure.Migrations
 
             modelBuilder.Entity("SmartPool.Domain.Entities.EmployeeShift", b =>
                 {
+                    b.Property<string>("CancellationReason").HasMaxLength(2000).HasColumnType("character varying(2000)").HasColumnName("cancellation_reason");
+                    b.Property<Guid?>("CancelledBy").HasColumnType("uuid").HasColumnName("cancelled_by");
+                    b.Property<DateTime?>("CancelledAtUtc").HasColumnType("timestamp with time zone").HasColumnName("cancelled_at_utc");
+                    b.Property<Guid?>("StaffLeaveRequestId").HasColumnType("uuid").HasColumnName("staff_leave_request_id");
+                    b.Property<bool>("RefillClosed").ValueGeneratedOnAdd().HasColumnType("boolean").HasColumnName("refill_closed").HasDefaultValue(false);
+                    b.HasIndex("CancelledBy");
+                    b.HasIndex("StaffLeaveRequestId");
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
@@ -1266,7 +1301,7 @@ namespace SmartPool.Infrastructure.Migrations
                         .HasColumnType("date")
                         .HasColumnName("next_occurrence_date");
 
-                    b.Property<Guid>("PreferredEmployeeId")
+                    b.Property<Guid?>("PreferredEmployeeId")
                         .HasColumnType("uuid")
                         .HasColumnName("preferred_employee_id");
 
@@ -3170,8 +3205,21 @@ namespace SmartPool.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("SmartPool.Domain.Entities.StaffLeaveRequest", b =>
+                {
+                    b.HasOne("SmartPool.Domain.Entities.User", null).WithMany()
+                        .HasForeignKey("DecisionActorId").OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("staff_leave_requests_decision_actor_id_fkey");
+                    b.HasOne("SmartPool.Domain.Entities.Employee", "Employee").WithMany()
+                        .HasForeignKey("EmployeeId").IsRequired()
+                        .OnDelete(DeleteBehavior.Restrict).HasConstraintName("staff_leave_requests_employee_id_fkey");
+                    b.Navigation("Employee");
+                });
+
             modelBuilder.Entity("SmartPool.Domain.Entities.EmployeeShift", b =>
                 {
+                    b.HasOne("SmartPool.Domain.Entities.User", null).WithMany().HasForeignKey("CancelledBy").OnDelete(DeleteBehavior.Restrict);
+                    b.HasOne("SmartPool.Domain.Entities.StaffLeaveRequest", null).WithMany().HasForeignKey("StaffLeaveRequestId").OnDelete(DeleteBehavior.Restrict);
                     b.HasOne("SmartPool.Domain.Entities.Employee", "Employee")
                         .WithMany("EmployeeShifts")
                         .HasForeignKey("EmployeeId")
@@ -3332,7 +3380,6 @@ namespace SmartPool.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("PreferredEmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("pool_duty_measurement_recurrences_employee_id_fkey");
 
                     b.HasOne("SmartPool.Domain.Entities.Shift", null)
