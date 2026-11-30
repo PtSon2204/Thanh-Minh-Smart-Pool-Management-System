@@ -102,10 +102,11 @@ public sealed partial class SwimClassOperations
                 item.RegisteredAt,
                 item.ConfirmedAt,
                 item.CancelledAt,
-                item.Status == "PendingApproval" ||
-                (item.Status == "Confirmed" &&
-                 !item.Class.Sessions.Any(session =>
-                    session.Status == "Scheduled" && session.StartsAt <= now)),
+                item.Class.Status == "Active" &&
+                (item.Status == "PendingApproval" ||
+                 (item.Status == "Confirmed" &&
+                  !item.Class.Sessions.Any(session =>
+                      session.Status == "Scheduled" && session.StartsAt <= now))),
                 item.ReviewedAt,
                 item.ReviewNote,
                 item.CancelReason,

@@ -22,7 +22,7 @@ export default function SwimClassRegistrationActions({ swimClass, userId, now, r
   const rejected = registration?.registrationStatus === 'Rejected'
   const cancelled = registration?.registrationStatus === 'Cancelled'
   const canViewAttendance = ['Active', 'Inactive', 'Completed'].includes(swimClass.status)
-  const canSelfCancel = confirmed && !(swimClass.sessions || []).some(session =>
+  const canSelfCancel = swimClass.status === 'Active' && confirmed && !(swimClass.sessions || []).some(session =>
     session.status === 'Scheduled' && Date.parse(session.startsAt) <= now)
 
   function openAttendance() {
@@ -80,13 +80,13 @@ export default function SwimClassRegistrationActions({ swimClass, userId, now, r
             {canSelfCancel && <Button danger icon={<StopOutlined />} loading={cancelRegistration.isPending}
               onClick={confirmCancel}>Hủy đăng ký</Button>}
           </div>}
-          {!canSelfCancel && <p>Đã qua hạn tự hủy; vui lòng liên hệ Coach.</p>}
+          {!canSelfCancel && swimClass.status === 'Active' && <p>Đã qua hạn tự hủy; vui lòng liên hệ Coach.</p>}
         </>
         : pending ? <>
           <Alert type="info" showIcon title="Yêu cầu đang chờ Coach duyệt"
             description="Yêu cầu chưa giữ chỗ trong lớp. Bạn có thể rút yêu cầu khi chưa được duyệt." />
-          <Button danger icon={<StopOutlined />} loading={cancelRegistration.isPending}
-            onClick={confirmCancel}>Rút yêu cầu</Button>
+          {swimClass.status === 'Active' && <Button danger icon={<StopOutlined />} loading={cancelRegistration.isPending}
+            onClick={confirmCancel}>Rút yêu cầu</Button>}
         </> : (cancelled || rejected) ? <>
           <Alert type="warning" showIcon title={rejected ? 'Yêu cầu đã bị từ chối' : 'Đăng ký trước đã bị hủy'}
             description={rejected && registration.reviewNote

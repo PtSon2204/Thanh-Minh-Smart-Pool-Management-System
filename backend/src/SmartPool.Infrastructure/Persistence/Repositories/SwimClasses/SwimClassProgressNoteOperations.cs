@@ -14,11 +14,13 @@ public sealed partial class SwimClassOperations
 
         var session = await context.ClassSessions.AsNoTracking()
             .Where(item => item.Id == request.SessionId && item.ClassId == request.ClassId)
-            .Select(item => new { item.CoachUserId, item.EndsAt, item.Status })
+            .Select(item => new { item.CoachUserId, item.EndsAt, item.Status, ClassStatus = item.Class.Status })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new KeyNotFoundException("Không tìm thấy buổi học của lớp.");
         if (session.CoachUserId != coachUserId)
             throw new UnauthorizedAccessException("Chỉ Coach phụ trách buổi được ghi nhận xét.");
+        if (session.ClassStatus != "Active")
+            throw new SwimClassStateConflictException("Lớp không còn hoạt động, không thể ghi nhận xét.");
         if (session.Status != "Scheduled" || timeProvider.GetUtcNow().UtcDateTime < session.EndsAt)
             throw new SwimClassStateConflictException("Chỉ ghi nhận xét sau khi buổi học kết thúc.");
 

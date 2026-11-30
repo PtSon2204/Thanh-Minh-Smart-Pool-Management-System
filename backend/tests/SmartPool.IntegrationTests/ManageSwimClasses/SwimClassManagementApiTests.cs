@@ -13,6 +13,7 @@ using SmartPool.Application.Features.ManageSwimClasses.Commands.ReviewClassRegis
 using SmartPool.Application.Features.ManageSwimClasses.Commands.CancelMyClassRegistration;
 using SmartPool.Application.Features.ManageSwimClasses.Queries.GetSwimClasses;
 using SmartPool.Application.Features.ManageSwimClasses.Queries.GetSwimClassById;
+using SmartPool.Application.Features.ManageSwimClasses.Queries.GetMySwimClasses;
 
 namespace SmartPool.IntegrationTests.ManageSwimClasses;
 
@@ -369,6 +370,49 @@ public sealed class SwimClassManagementApiTests
         await using var db = f.CreateDb();
         Assert.Equal("Cancelled", await db.ClassRegistrations.Where(r => r.ClassId == created.Id)
             .Select(r => r.Status).SingleAsync());
+    }
+
+    [Fact]
+    public async Task InactiveClassRejectsRegistrationChanges()
+    {
+        await using var f = await SwimClassFixture.CreateAsync();
+        var created = await f.CreateClassAsync();
+        await f.AddSessionAsync(created.Id);
+        Assert.Equal(HttpStatusCode.OK,
+            (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/activate", null)).StatusCode);
+        await f.OpenRegistrationNowAsync(created.Id);
+        f.Use(f.Student);
+        var register = await f.Client.PostAsync($"/api/swim-classes/{created.Id}/registrations", null);
+        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
+        var registration = (await register.Content.ReadFromJsonAsync<RegisterForSwimClassResponse>())!;
+
+        f.Use(f.Owner);
+        await using var db = f.CreateDb();
+        var version = await db.ClassRegistrations.Where(item => item.Id == registration.RegistrationId)
+            .Select(item => item.UpdatedAt).SingleAsync();
+        Assert.Equal(HttpStatusCode.OK, (await f.Client.PatchAsJsonAsync(
+            $"/api/swim-classes/{created.Id}/registrations/{registration.RegistrationId}/review",
+            new { decision = "Accepted", expectedUpdatedAt = Version(version) })).StatusCode);
+        var detail = await f.Client.GetFromJsonAsync<SwimClassDetailResponse>($"/api/swim-classes/{created.Id}");
+        Assert.Equal(HttpStatusCode.OK, (await f.Client.PatchAsJsonAsync(
+            $"/api/swim-classes/{created.Id}/deactivate",
+            new { reason = "Pool closed", expectedUpdatedAt = Version(detail!.UpdatedAt) })).StatusCode);
+
+        var confirmedVersion = await db.ClassRegistrations.AsNoTracking()
+            .Where(item => item.Id == registration.RegistrationId)
+            .Select(item => item.UpdatedAt).SingleAsync();
+        Assert.Equal(HttpStatusCode.Conflict, (await f.Client.PatchAsJsonAsync(
+            $"/api/swim-classes/{created.Id}/registrations/{registration.RegistrationId}/cancel",
+            new { reason = "Pool closed", expectedUpdatedAt = Version(confirmedVersion) })).StatusCode);
+        f.Use(f.Student);
+        Assert.Equal(HttpStatusCode.Conflict, (await f.Client.PatchAsync(
+            $"/api/swim-classes/{created.Id}/registrations/me/cancel", null)).StatusCode);
+        var mine = await f.Client.GetFromJsonAsync<PagedResponse<MySwimClassItem>>(
+            "/api/swim-classes/registrations/me");
+        Assert.False(Assert.Single(mine!.Items).CanSelfCancel);
+        Assert.Equal("Confirmed", await db.ClassRegistrations.AsNoTracking()
+            .Where(item => item.Id == registration.RegistrationId)
+            .Select(item => item.Status).SingleAsync());
     }
 
     [Fact, Trait("TestCaseId", "SC-SESSION-04")]

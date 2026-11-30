@@ -79,7 +79,7 @@ export default function CoachSessionAttendancesView() {
   const isSessionOngoing = Boolean(
     endsAt && Date.parse(endsAt) >= now,
   );
-  const canEditNote = Boolean(selected?.attendanceId && endsAt &&
+  const canEditNote = Boolean(classStatus === "Active" && selected?.attendanceId && endsAt &&
     Date.parse(endsAt) <= now && session?.status !== "Cancelled");
 
   useEffect(() => {
@@ -283,14 +283,14 @@ export default function CoachSessionAttendancesView() {
               <div className="class-attendance-actions">
                 <Button
                   icon={<CameraOutlined />}
-                  disabled={classStatus === "Completed"}
+                  disabled={classStatus !== "Active"}
                   onClick={() => choose(item, "attendance")}
                 >
                   Điểm danh / sửa
                 </Button>
                 <Button
                   icon={<EditOutlined />}
-                  disabled={!item.attendanceId || !endsAt ||
+                  disabled={classStatus !== "Active" || !item.attendanceId || !endsAt ||
                     Date.parse(endsAt) > now || session?.status === "Cancelled"}
                   onClick={() => choose(item, "note")}
                 >
@@ -335,7 +335,7 @@ export default function CoachSessionAttendancesView() {
             <Button
               danger
               loading={record.isPending}
-              disabled={isSessionOngoing || classStatus === "Completed"}
+              disabled={isSessionOngoing || classStatus !== "Active"}
               onClick={() => save("Absent")}
             >
               Đánh dấu vắng
@@ -343,7 +343,7 @@ export default function CoachSessionAttendancesView() {
             <Button
               type="primary"
               loading={record.isPending}
-              disabled={classStatus === "Completed"}
+              disabled={classStatus !== "Active"}
               onClick={() => save("Verified")}
             >
               Xác nhận có mặt

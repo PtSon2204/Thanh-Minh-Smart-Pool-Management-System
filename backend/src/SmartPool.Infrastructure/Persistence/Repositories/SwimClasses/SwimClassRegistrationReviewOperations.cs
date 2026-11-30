@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SmartPool.Application.Features.ManageSwimClasses;
 using SmartPool.Application.Features.ManageSwimClasses.Commands.ReviewClassRegistration;
 using SmartPool.Domain.Entities;
 
@@ -17,6 +18,8 @@ public sealed partial class SwimClassOperations
             item => item.Id == request.ClassId, cancellationToken)
             ?? throw new KeyNotFoundException("Không tìm thấy lớp dạy bơi.");
         EnsureClassOwner(swimClass, coachUserId);
+        if (swimClass.Status != "Active")
+            throw new SwimClassStateConflictException("Lớp không còn hoạt động, không thể duyệt đăng ký.");
 
         var registration = await context.ClassRegistrations.SingleOrDefaultAsync(
             item => item.Id == request.RegistrationId && item.ClassId == request.ClassId,

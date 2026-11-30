@@ -13,9 +13,13 @@ public sealed partial class SwimClassOperations
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await LockClassAsync(classId, cancellationToken);
 
-        if (await context.SwimClasses.AsNoTracking().AnyAsync(item =>
-                item.Id == classId && item.Status == "Completed", cancellationToken))
-            throw new SwimClassStateConflictException("Lớp đã kết thúc, không thể hủy đăng ký.");
+        var swimClass = await context.SwimClasses.AsNoTracking()
+            .Where(item => item.Id == classId)
+            .Select(item => new { item.Status, item.CreatedByUserId, item.Name })
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new KeyNotFoundException("Không tìm thấy lớp dạy bơi.");
+        if (swimClass.Status != "Active")
+            throw new SwimClassStateConflictException("Lớp không còn hoạt động, không thể hủy đăng ký.");
 
         var registration = await context.ClassRegistrations.SingleOrDefaultAsync(
             item => item.ClassId == classId && item.CustomerUserId == customerUserId,
@@ -44,10 +48,6 @@ public sealed partial class SwimClassOperations
         registration.CancelledByUserId = customerUserId;
         registration.CancelReason = wasPending ? "Customer đã rút yêu cầu tham gia lớp." : null;
         registration.UpdatedAt = NextVersionTimestamp(now, registration.UpdatedAt);
-        var swimClass = await context.SwimClasses.AsNoTracking()
-            .Where(item => item.Id == classId)
-            .Select(item => new { item.CreatedByUserId, item.Name })
-            .SingleAsync(cancellationToken);
         var notification = new Notification
         {
             Id = Guid.NewGuid(), UserId = swimClass.CreatedByUserId,

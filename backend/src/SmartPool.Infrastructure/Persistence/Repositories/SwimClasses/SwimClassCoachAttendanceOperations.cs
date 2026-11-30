@@ -47,6 +47,8 @@ public sealed partial class SwimClassOperations
             var now = timeProvider.GetUtcNow().UtcDateTime;
             if (session.Class.Status != "Active" || session.Status != "Scheduled")
                 throw new SwimClassStateConflictException("Lớp hoặc buổi học không còn cho phép điểm danh.");
+            if (now < session.StartsAt)
+                throw new SwimClassStateConflictException("Chỉ được điểm danh khi buổi học đã bắt đầu.");
             if (request.Status == "Absent" && now <= session.EndsAt)
                 throw new SwimClassStateConflictException("Chỉ đánh dấu vắng sau khi buổi học kết thúc.");
             var registration = await context.ClassRegistrations.AsNoTracking()
