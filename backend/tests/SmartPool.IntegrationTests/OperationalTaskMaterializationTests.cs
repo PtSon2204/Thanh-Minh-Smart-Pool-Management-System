@@ -12,7 +12,9 @@ public sealed class OperationalTaskMaterializationTests
     [Fact]
     public async Task Ensure_week_generates_daily_tasks_and_preserves_cancelled_tasks_and_assignments()
     {
-        await using var fixture = await StaffWorkPatternTestFixture.CreateAsync();
+        // Keep this week away from real-time API workers and date-based fixtures.
+        await using var fixture = await StaffWorkPatternTestFixture.CreateAsync(
+            new DateTimeOffset(2093, 3, 2, 0, 0, 0, TimeSpan.Zero));
         var context = fixture.Context;
         var now = fixture.Clock.GetUtcNow().UtcDateTime;
         var monday = fixture.Today.AddDays(28);

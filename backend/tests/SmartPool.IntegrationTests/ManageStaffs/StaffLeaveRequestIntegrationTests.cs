@@ -71,6 +71,9 @@ public sealed class StaffLeaveRequestIntegrationTests
             var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
             while (!waiting && DateTimeOffset.UtcNow < deadline)
             {
+                if (approval.IsCompleted) await approval;
+                // pg_stat_activity is cached within this open transaction. Refresh each observation.
+                await patternWriter.Context.Database.ExecuteSqlRawAsync("SELECT pg_stat_clear_snapshot()", timeout.Token);
                 waiting = await patternWriter.Context.Database.SqlQuery<int>($"""
                     SELECT count(*)::int AS "Value" FROM pg_stat_activity WHERE pid = {pid}
                     AND wait_event_type = 'Lock' AND query LIKE '%employees%UPDATE%'
