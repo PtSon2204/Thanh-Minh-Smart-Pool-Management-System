@@ -58,23 +58,11 @@ public sealed class TicketOrderOperations(SmartPoolDbContext db) : ITicketOrderO
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<List<OrderDetail>> GetOrderDetailsByOrderIdAsync(Guid orderId, CancellationToken cancellationToken)
-    {
-        return await db.OrderDetails.Where(d => d.OrderId == orderId).ToListAsync(cancellationToken);
-    }
-
     public async Task<List<OrderDetail>> GetTicketOrderDetailsByOrderIdsAsync(IEnumerable<Guid> orderIds, CancellationToken cancellationToken)
     {
         var idList = orderIds.ToList();
         return await db.OrderDetails.AsNoTracking()
             .Where(d => idList.Contains(d.OrderId) && d.ItemType.ToUpper() == "TICKET")
-            .ToListAsync(cancellationToken);
-    }
-
-    public async Task<List<OrderDetail>> GetTicketOrderDetailsByOrderIdAsync(Guid orderId, CancellationToken cancellationToken)
-    {
-        return await db.OrderDetails.AsNoTracking()
-            .Where(d => d.OrderId == orderId && d.ItemType.ToUpper() == "TICKET")
             .ToListAsync(cancellationToken);
     }
 

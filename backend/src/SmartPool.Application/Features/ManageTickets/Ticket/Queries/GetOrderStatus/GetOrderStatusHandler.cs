@@ -70,7 +70,7 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Queries.GetOrderSt
                 RemainingAmount = remainingAmount
             };
 
-            var details = await _ticketOrderOperations.GetTicketOrderDetailsByOrderIdAsync(order.Id, cancellationToken);
+            var details = await _ticketOrderOperations.GetTicketOrderDetailsByOrderIdsAsync([order.Id], cancellationToken);
             foreach (var detail in details)
             {
                 var type = await _ticketTypeOperations.GetByIdAsync(detail.ItemId, cancellationToken);
