@@ -10,6 +10,47 @@ namespace SmartPool.IntegrationTests;
 public sealed class OperationalTaskExecutionIntegrationTests
 {
     [Fact]
+    public async Task Generated_measurement_supports_scheduled_pre_shift_time_without_relaxing_submission_guards()
+    {
+        await using var fixture = await StaffWorkPatternTestFixture.CreateAsync();
+        var context = fixture.Context;
+        var monday = new DateOnly(2092, 3, 3);
+        monday = monday.AddDays(-((int)monday.DayOfWeek + 6) % 7);
+        var user = await context.Users.SingleAsync(item => item.Id == fixture.EmployeeId);
+        user.RoleId = await context.Roles.Where(item => item.Name == "LIFEGUARD").Select(item => item.Id).FirstAsync();
+        await context.SaveChangesAsync();
+        await fixture.AddAssignmentAsync(monday, FixedShifts.Morning.Id);
+        var operations = new WaterQualityOperations(context, fixture.Clock);
+        var request = new EnsureOperationalTaskWeekCommand(monday) { ActorId = fixture.AdminId };
+        var prepared = await operations.EnsureOperationalTaskWeekAsync(request, default);
+        var measurement = Assert.Single(prepared.Tasks, item => item.DutyDate == monday && item.TaskType == PoolDutyTaskTypes.Measurement);
+        var checklist = Assert.Single(prepared.Tasks, item => item.DutyDate == monday && item.TaskType == PoolDutyTaskTypes.EquipmentChecklist &&
+            item.ShiftId == FixedShifts.Morning.Id);
+        Assert.Contains(await operations.GetOperationalTaskAssigneesAsync(checklist.Id, default),
+            item => item.EmployeeId == fixture.EmployeeId && item.ShiftId == FixedShifts.Morning.Id);
+        var authorization = new OperationalTaskExecutionAuthorization(false, true, false, measurement.Revision, fixture.EmployeeId);
+        var scheduled = measurement.ScheduledAtUtc!.Value;
+        fixture.Clock.Now = new DateTimeOffset(scheduled.AddSeconds(-1));
+        await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => operations.CreateWaterQualityLogAsync(
+            CreateLog(measurement.Id, fixture.EmployeeId, fixture.Clock.Now.UtcDateTime, "WithinLimits"), default, authorization));
+        fixture.Clock.Now = new DateTimeOffset(monday.ToDateTime(FixedShifts.Morning.EndTime), TimeSpan.FromHours(7));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => operations.CreateWaterQualityLogAsync(
+            CreateLog(measurement.Id, fixture.EmployeeId, fixture.Clock.Now.UtcDateTime, "WithinLimits"), default, authorization));
+        fixture.Clock.Now = new DateTimeOffset(scheduled);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => operations.CreateWaterQualityLogAsync(
+            CreateLog(measurement.Id, fixture.EmployeeId, scheduled, "WithinLimits"), default,
+            authorization with { ExpectedTaskRevision = measurement.Revision - 1 }));
+        var log = CreateLog(measurement.Id, fixture.EmployeeId, scheduled, "WithinLimits");
+        await operations.CreateWaterQualityLogAsync(log, default, authorization);
+        var repeated = await operations.EnsureOperationalTaskWeekAsync(request, default);
+        var saved = Assert.Single(repeated.Tasks, item => item.Id == measurement.Id);
+        Assert.Equal("Completed", saved.Status);
+        Assert.Equal(log.Id, saved.WaterQualityLogId);
+        Assert.Equal(fixture.EmployeeId, saved.AssignedEmployeeId);
+        Assert.Equal(1, await context.WaterQualityLogs.CountAsync(item => item.OperationalTaskId == measurement.Id));
+    }
+
+    [Fact]
     public async Task Confirmed_admin_completes_unassigned_measurement_and_records_actor_audit()
     {
         await using var fixture = await StaffWorkPatternTestFixture.CreateAsync();

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   LeftOutlined,
   ReloadOutlined,
@@ -24,7 +25,11 @@ import {
   useCancelSchedule,
   useScheduleEmployees,
   useStaffSchedulePage,
+  invalidateStaffScheduling,
 } from "../../../features/staff/hooks/useStaffs";
+import staffService from "../../../features/staff/services/staffService";
+import LeaveRequests from "../../../features/staff/components/LeaveRequests";
+import TaskChanges from "../../../features/staff/components/TaskChanges";
 import { useActiveShifts } from "../../../features/staff/hooks/useShifts";
 import AssignmentModal from "../../../features/staff/schedule/AssignmentModal";
 import ScheduleBoard from "../../../features/staff/schedule/ScheduleBoard";
@@ -46,6 +51,7 @@ import "../../../features/staff/styles/staffSchedule.css";
 
 export default function StaffSchedulePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const session = useAuthStore((state) => state.session);
   const role = session?.role?.toUpperCase();
   const isAdmin = role === "ADMIN";
@@ -60,6 +66,22 @@ export default function StaffSchedulePage() {
   const [replacementAssignment, setReplacementAssignment] = useState(null);
   const [replacementBusy, setReplacementBusy] = useState(false);
   const [replacementUncertain, setReplacementUncertain] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelError, setCancelError] = useState("");
+  const [pendingLeave, setPendingLeave] = useState(false);
+  const [checkingLeave, setCheckingLeave] = useState(false);
+  const [resultChanges, setResultChanges] = useState(null);
+  const contextualAssign = useMutation({ mutationFn: staffService.assignShift, retry: false,
+    onSuccess: async (result) => { setModalContext(null); setResultChanges(result.taskChanges); message.success("Đã bổ sung nhân viên."); await invalidateStaffScheduling(queryClient); },
+    onError: async (error) => {
+      if (!error.response) {
+        setModalContext(null);
+        message.warning("Chưa xác định kết quả phân ca. Hãy kiểm tra lịch trước khi thử lại.");
+        await invalidateStaffScheduling(queryClient);
+      } else message.error(error.response.data?.message || "Không thể phân ca.");
+    },
+  });
   const [saveState, setSaveState] = useState("ready");
   const [saveErrors, setSaveErrors] = useState([]);
   const isSaving = saveState === "saving";
@@ -105,6 +127,7 @@ export default function StaffSchedulePage() {
   const actionsDisabled =
     isSaving ||
     cancellation.isPending ||
+    contextualAssign.isPending ||
     replacementBusy ||
     replacementUncertain ||
     Boolean(replacementAssignment);
@@ -387,46 +410,26 @@ export default function StaffSchedulePage() {
     }
   };
 
-  const confirmCancellation = (assignment) => {
+  const confirmCancellation = async (assignment) => {
     if (!isAdmin || assignment.status !== "Scheduled" || actionsDisabled)
       return;
-    Modal.confirm({
-      title: "Hủy phân công đã lưu?",
-      content: `Nhân viên: ${assignment.employeeName || "Nhân viên"} · Ca: ${assignment.shiftName || "Ca làm việc"} · Ngày làm: ${formatDate(assignment.workDate)}`,
-      okText: "Hủy phân công",
-      cancelText: "Giữ lại",
-      okButtonProps: { danger: true },
-      autoFocusButton: "cancel",
-      onOk: async () => {
-        try {
-          await cancellation.mutateAsync(assignment.id);
-          await schedule.refetch();
-          message.success("Đã hủy phân công.");
-        } catch (error) {
-          if (error?.response?.status === 409) {
-            message.error(
-              "Không thể hủy vì lịch đã thay đổi. Đang làm mới lịch.",
-            );
-            await schedule.refetch();
-            return;
-          }
-          if (!error?.response) {
-            message.warning(
-              "Chưa xác định được kết quả hủy. Đang làm mới lịch; không gửi lại tự động.",
-            );
-            await schedule.refetch();
-            return;
-          }
-          message.error(
-            error.response.data?.message || "Không thể hủy phân công.",
-          );
-        }
-      },
-    });
+    setCancelTarget(assignment); setCancelReason(""); setCancelError(""); setPendingLeave(false); setCheckingLeave(true);
+    try {
+      let pageIndex = 1; let total = 0; let found = false;
+      do {
+        const page = await staffService.getLeaveRequests({ status: "Pending", employeeId: assignment.employeeId, date: assignment.workDate, pageIndex, pageSize: 100 });
+        found ||= (page.items || []).some((item) => item.employeeShiftIds?.includes(assignment.id));
+        total = page.totalCount || 0; pageIndex += 1;
+      } while (!found && (pageIndex - 1) * 100 < total);
+      setPendingLeave(found);
+    } catch { setCancelError("Không thể kiểm tra đơn Nghỉ/Bận. Hãy kiểm tra danh sách đơn trước khi hủy ca."); }
+    finally { setCheckingLeave(false); }
   };
 
   const completeReplacement = async (result) => {
     setReplacementAssignment(null);
+    setResultChanges(result.taskChanges);
+    await invalidateStaffScheduling(queryClient);
     message.success(`Đã thay ca cho ${result.replacementEmployeeName}.`);
     try {
       await Promise.all([schedule.refetch(), roster.refetch()]);
@@ -474,7 +477,16 @@ export default function StaffSchedulePage() {
         }
         action={
           isAdmin ? (
-            <div className="staff-schedule-header-actions">
+            <div className="staff-schedule-header-actions staff-schedule-assignment-action">
+              {assignmentUnavailableReason && (
+                <span
+                  id="staff-schedule-assignment-hint"
+                  className="staff-schedule-assignment-hint"
+                  role="status"
+                >
+                  {assignmentUnavailableReason}
+                </span>
+              )}
               <Button
                 type="primary"
                 onClick={() =>
@@ -489,15 +501,6 @@ export default function StaffSchedulePage() {
               >
                 Phân ca
               </Button>
-              {assignmentUnavailableReason && (
-                <span
-                  id="staff-schedule-assignment-hint"
-                  className="staff-schedule-assignment-hint"
-                  role="status"
-                >
-                  {assignmentUnavailableReason}
-                </span>
-              )}
             </div>
           ) : null
         }
@@ -575,6 +578,7 @@ export default function StaffSchedulePage() {
           </div>
         )}
       </section>
+      {resultChanges && <TaskChanges changes={resultChanges} />}
       {draftsDirty && isAdmin && (
         <section className="staff-draft-controls">
           <span>
@@ -662,7 +666,7 @@ export default function StaffSchedulePage() {
               onAdd={setModalContext}
               onRemove={removeDraft}
               onCancel={confirmCancellation}
-              cancelId={cancellation.isPending ? cancellation.variables : null}
+              cancelId={cancellation.isPending ? cancellation.variables?.id : null}
               actionsDisabled={actionsDisabled}
               draftsLocked={draftsLocked}
               canAssign={canAssign}
@@ -682,7 +686,11 @@ export default function StaffSchedulePage() {
               onAttendance={openAttendance}
               onCancel={confirmCancellation}
               onReplace={openReplacement}
-              cancelId={cancellation.isPending ? cancellation.variables : null}
+              onRefill={(assignment) => {
+                if (draftsDirty) return message.warning("Hãy lưu hoặc hủy bản nháp trước khi bổ sung nhân viên.");
+                setModalContext({ cancelledSource: assignment });
+              }}
+              cancelId={cancellation.isPending ? cancellation.variables?.id : null}
               replaceId={replacementBusy ? replacementAssignment?.id : null}
               actionsDisabled={actionsDisabled}
               draftsLocked={draftsLocked}
@@ -692,6 +700,7 @@ export default function StaffSchedulePage() {
             />
           )}
       </section>
+      {canRead && <LeaveRequests admin={isAdmin} assignments={visibleItems} employees={roster.data || []} sessionUserId={session?.id} />}
       {roster.isError && (
         <Alert
           className="staff-schedule-alert"
@@ -722,8 +731,30 @@ export default function StaffSchedulePage() {
           onWeekChange={changeWeek}
           onClose={() => setModalContext(null)}
           onConfirm={addDrafts}
+          onContextConfirm={(payload) => contextualAssign.mutate(payload)}
         />
       )}
+      <Modal open={Boolean(cancelTarget)} title="Hủy phân công đã lưu?" okText="Hủy phân công" cancelText="Giữ lại" okButtonProps={{ danger: true, disabled: !cancelReason.trim() || checkingLeave }} confirmLoading={cancellation.isPending}
+        onCancel={() => { if (!cancellation.isPending) setCancelTarget(null); }} onOk={async () => {
+          if (!cancelReason.trim() || cancellation.isPending) return;
+          try {
+            const result = await cancellation.mutateAsync({ id: cancelTarget.id, reason: cancelReason.trim() });
+            setResultChanges(result.taskChanges); setCancelTarget(null); message.success("Đã hủy phân công.");
+          } catch (error) {
+            if (!error.response) {
+              setCancelTarget(null);
+              message.warning("Chưa xác định kết quả hủy. Hãy kiểm tra lịch trước khi thử lại.");
+            } else setCancelError(error.response.data?.message || "Không thể hủy phân công.");
+            await schedule.refetch();
+          }
+        }}>
+        <p>{cancelTarget?.employeeName} · {cancelTarget?.shiftName} · {cancelTarget && formatDate(cancelTarget.workDate)}</p>
+        {checkingLeave && <Spin size="small" tip="Đang kiểm tra đơn Nghỉ/Bận..." />}
+        {pendingLeave && <Alert type="warning" showIcon message="Ca này có đơn Nghỉ/Bận chờ duyệt." description="Hãy xử lý đơn thay vì hủy ca riêng. Nếu cần thay người, dùng Thay ca trước khi duyệt đơn." />}
+        {cancelError && <Alert type="warning" showIcon message={cancelError} />}
+        <label htmlFor="staff-cancellation-reason">Lý do hủy ca</label>
+        <Input.TextArea id="staff-cancellation-reason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} maxLength={2000} showCount rows={3} />
+      </Modal>
       {isAdmin && replacementAssignment && (
         <StaffShiftReplacementModal
           assignment={replacementAssignment}

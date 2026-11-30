@@ -14,7 +14,7 @@ public sealed class PoolDutyMeasurementRecurrence
 
     public Guid ShiftId { get; set; }
 
-    public Guid PreferredEmployeeId { get; set; }
+    public Guid? PreferredEmployeeId { get; set; }
 
     public bool IsActive { get; set; } = true;
 

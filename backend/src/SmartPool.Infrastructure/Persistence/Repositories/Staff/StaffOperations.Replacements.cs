@@ -5,6 +5,7 @@ using SmartPool.Application.Common.Time;
 using SmartPool.Application.Features.ManageStaffs.Onboarding;
 using SmartPool.Application.Features.ManageStaffs.WorkPatterns;
 using SmartPool.Domain.Entities;
+using SmartPool.Infrastructure.Persistence.Repositories.WaterQuality;
 
 namespace SmartPool.Infrastructure.Persistence.Repositories.Staff;
 
@@ -68,9 +69,11 @@ public sealed partial class StaffOperations
             }
         }
         await LockEmployeesAsync([sourceReference.EmployeeId, request.ReplacementEmployeeId], cancellationToken);
-        await LockShiftAsync(sourceReference.ShiftId, cancellationToken);
         var from = sourceReference.WorkDate.AddDays(-1);
         var through = sourceReference.WorkDate.AddDays(1);
+        var taskOperations = new WaterQualityOperations(context, timeProvider);
+        await taskOperations.LockScheduleTaskRangeAsync(from, through,
+            [sourceReference.EmployeeId, request.ReplacementEmployeeId], cancellationToken);
         await context.Database.ExecuteSqlInterpolatedAsync($"""
             SELECT id FROM smart_pool.employee_shifts
             WHERE employee_id IN ({sourceReference.EmployeeId}, {request.ReplacementEmployeeId})
@@ -88,6 +91,7 @@ public sealed partial class StaffOperations
             .Include(item => item.Employee).ThenInclude(item => item.User).ThenInclude(item => item.UserProfile)
             .SingleOrDefaultAsync(item => item.Id == request.SourceAssignmentId, cancellationToken)
             ?? throw new StaffOnboardingException("ASSIGNMENT_NOT_FOUND", 404);
+        await context.Entry(source).ReloadAsync(cancellationToken);
         if (source.EmployeeId != sourceReference.EmployeeId || source.WorkDate != sourceReference.WorkDate ||
             source.ShiftId != sourceReference.ShiftId)
             throw new StaffOnboardingException("STALE_PREVIEW");
@@ -105,6 +109,8 @@ public sealed partial class StaffOperations
         var duties = await context.PoolDutySchedules.Include(item => item.Shift)
             .Where(item => employeeIds.Contains(item.AssignedEmployeeId ?? Guid.Empty) && item.DutyDate >= from && item.DutyDate <= through)
             .OrderBy(item => item.AssignedEmployeeId).ThenBy(item => item.Id).ToListAsync(cancellationToken);
+        foreach (var assignment in assignments) await context.Entry(assignment).ReloadAsync(cancellationToken);
+        foreach (var duty in duties) await context.Entry(duty).ReloadAsync(cancellationToken);
         var sourceExceptions = await AppliedExceptions
             .Where(item => item.EmployeeId == sourceOwnerId && item.WorkDate == source.WorkDate)
             .OrderBy(item => item.AppliedVersion).ToListAsync(cancellationToken);
@@ -123,6 +129,15 @@ public sealed partial class StaffOperations
 
         var plan = BuildStaffShiftReplacementPlan(request, source, sourceEmployee, target, assignments, duties,
             sourceExceptions, targetHasLeave, sourceVersion);
+        var replacement = plan.ExistingTargetAssignment ?? new EmployeeShift
+        {
+            Id = Guid.ParseExact(ScheduleHash(new { source.Id, request.ReplacementEmployeeId })[..32], "N"),
+            EmployeeId = request.ReplacementEmployeeId, Employee = target!, ShiftId = source.ShiftId,
+            Shift = source.Shift, WorkDate = source.WorkDate, Status = "Scheduled"
+        };
+        var taskPlan = plan.CanConfirm
+            ? await taskOperations.PlanScheduleTaskChangeAsync([source], replacement, false, cancellationToken) : null;
+        if (taskPlan is not null) plan = plan with { Result = plan.Result with { TaskChanges = taskPlan.Result } };
         var stateHash = ScheduleHash(new
         {
             SourceEligible = sourceEmployee.Status == "Working" && sourceEmployee.User.IsDeleted != true &&
@@ -141,9 +156,9 @@ public sealed partial class StaffOperations
                 item.Shift.StartTime, item.Shift.EndTime, item.Shift.IsActive }),
             Duties = duties.Select(item => new { item.Id, item.AssignedEmployeeId, item.DutyDate, item.ShiftId, item.Status,
                 item.TaskType, item.EmployeeShiftId, item.WaterQualityLogId, item.TriggerWaterQualityLogId,
-                item.UpdatedAt, StartTime = item.Shift != null ? item.Shift.StartTime : (TimeOnly?)null,
+                item.UpdatedAt, item.Revision, item.DailyInspectionId, StartTime = item.Shift != null ? item.Shift.StartTime : (TimeOnly?)null,
                 EndTime = item.Shift != null ? item.Shift.EndTime : (TimeOnly?)null }),
-            plan.Result.ConflictCode, plan.Result.Status, ResultDuties = plan.Result.Duties
+            plan.Result.ConflictCode, plan.Result.Status, ResultDuties = plan.Result.Duties, plan.Result.TaskChanges
         });
 
         if (request.Action == StaffShiftReplacementAction.Preview)
@@ -163,7 +178,7 @@ public sealed partial class StaffOperations
         ValidateSchedulePreview(request.PreviewToken, "Replace", sourceOwnerId, request.ActorId, proposalHash, stateHash);
         if (!plan.CanConfirm) throw new StaffOnboardingException(plan.Result.ConflictCode ?? "REPLACEMENT_BLOCKED", 409);
 
-        var completed = ApplyStaffShiftReplacement(request, plan, proposalHash);
+        var completed = await ApplyStaffShiftReplacementAsync(request, plan, replacement, taskOperations, taskPlan!, proposalHash, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return completed;
@@ -181,7 +196,8 @@ public sealed partial class StaffOperations
         var exactTarget = targetAssignments.SingleOrDefault(item => item.WorkDate == source.WorkDate && item.ShiftId == source.ShiftId);
         var sourceDuties = allDuties.Where(item => item.AssignedEmployeeId == source.EmployeeId &&
             (item.EmployeeShiftId == source.Id || (item.TaskType is null && item.DutyDate == source.WorkDate &&
-                item.ShiftId == source.ShiftId))).ToList();
+                item.ShiftId == source.ShiftId)) && (!WaterQualityOperations.IsRecurringTask(item) ||
+                WaterQualityOperations.IsOpenRecurringTask(item))).ToList();
         var targetDuties = allDuties.Where(item => item.AssignedEmployeeId == targetId && item.Status != "Cancelled").ToList();
         string? code = null;
         string? message = null;
@@ -196,6 +212,9 @@ public sealed partial class StaffOperations
             !string.Equals(target.User.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase) || target.Status != "Working" ||
             !IsEligibleEmploymentRole(target.User.Role?.Name))
             (code, message) = ("replacement_unavailable", "Nhân viên thay thế không đủ điều kiện nhận ca.");
+        else if (string.IsNullOrWhiteSpace(sourceEmployee.User.Role?.Name) ||
+            !string.Equals(sourceEmployee.User.Role.Name, target.User.Role?.Name, StringComparison.OrdinalIgnoreCase))
+            (code, message) = ("replacement_role_mismatch", "Nhân viên thay thế phải có cùng vai trò với nhân viên hiện tại.");
         else if (source.Shift.IsActive != true)
             (code, message) = ("shift_unavailable", "Ca làm việc không còn hoạt động.");
         else if (source.WorkDate < today || (source.WorkDate == today && now >= StaffAttendanceTiming.Interval(source.WorkDate, source.Shift).Start))
@@ -211,9 +230,11 @@ public sealed partial class StaffOperations
             Overlaps(source.WorkDate, source.Shift, item.WorkDate, item.Shift)))
             (code, message) = ("destination_overlap", "Nhân viên thay thế có ca bị trùng giờ.");
         else if (targetDuties.Any(item => !sourceDuties.Any(sourceDuty => sourceDuty.Id == item.Id) && item.Shift is not null &&
+            !(WaterQualityOperations.IsRecurringTask(item) && item.DutyDate == source.WorkDate && item.ShiftId == source.ShiftId) &&
             Overlaps(source.WorkDate, source.Shift, item.DutyDate, item.Shift)))
             (code, message) = ("destination_duty_overlap", "Nhân viên thay thế có ca trực bị trùng giờ.");
-        else if (sourceDuties.Any(item => item.Status != "Scheduled" || item.WaterQualityLogId is not null))
+        else if (sourceDuties.Any(item => !WaterQualityOperations.IsRecurringTask(item) &&
+            (item.Status != "Scheduled" || item.WaterQualityLogId is not null)))
             (code, message) = ("duty_unavailable", "Ca trực đã bắt đầu, hoàn tất hoặc có kết quả đo chất lượng nước.");
 
         var ready = code is null;
@@ -225,8 +246,9 @@ public sealed partial class StaffOperations
         return new(result, source, target, exactTarget, sourceDuties, ready, sourceVersion);
     }
 
-    private StaffShiftReplacementResult ApplyStaffShiftReplacement(ReplaceStaffShiftCommand request,
-        StaffShiftReplacementPlan plan, string proposalHash)
+    private async Task<StaffShiftReplacementResult> ApplyStaffShiftReplacementAsync(ReplaceStaffShiftCommand request,
+        StaffShiftReplacementPlan plan, EmployeeShift replacement, WaterQualityOperations taskOperations,
+        WaterQualityOperations.ScheduleTaskPlan taskPlan, string proposalHash, CancellationToken cancellationToken)
     {
         var target = plan.Target!;
         var change = new StaffScheduleChange
@@ -238,21 +260,17 @@ public sealed partial class StaffOperations
             CreatedAtUtc = OnboardingNow, OperationId = request.OperationId, ProposalHash = proposalHash
         };
         context.StaffScheduleChanges.Add(change);
-        plan.Source.Status = "Cancelled";
-        plan.Source.UpdatedAt = OnboardingNow;
+        await CancelLockedAssignmentAsync(plan.Source, request.Reason, request.ActorId, null, cancellationToken);
+        plan.Source.RefillClosed = true;
 
-        var replacement = plan.ExistingTargetAssignment;
-        if (replacement is null)
+        if (plan.ExistingTargetAssignment is null)
         {
-            replacement = new EmployeeShift
-            {
-                Id = Guid.NewGuid(), EmployeeId = target.UserId, ShiftId = plan.Source.ShiftId,
-                Shift = plan.Source.Shift, WorkDate = plan.Source.WorkDate, Status = "Scheduled",
-                ScheduleChangeId = change.Id, CreatedAt = OnboardingNow, UpdatedAt = OnboardingNow
-            };
+            replacement.ScheduleChangeId = change.Id;
+            replacement.CreatedAt = OnboardingNow;
+            replacement.UpdatedAt = OnboardingNow;
             context.EmployeeShifts.Add(replacement);
         }
-        foreach (var duty in plan.Duties)
+        foreach (var duty in plan.Duties.Where(x => !WaterQualityOperations.IsRecurringTask(x)))
         {
             duty.AssignedEmployeeId = target.UserId;
             duty.EmployeeShiftId = replacement.Id;
@@ -262,6 +280,7 @@ public sealed partial class StaffOperations
             duty.UpdatedBy = request.ActorId;
             duty.UpdatedAt = OnboardingNow;
         }
+        await taskOperations.ApplyScheduleTaskChangeAsync(taskPlan, request.ActorId, cancellationToken);
 
         var completed = plan.Result with
         {

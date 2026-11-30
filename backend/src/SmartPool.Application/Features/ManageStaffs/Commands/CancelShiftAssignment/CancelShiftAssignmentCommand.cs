@@ -7,5 +7,7 @@ namespace SmartPool.Application.Features.ManageStaffs.Commands.CancelShiftAssign
     {
         [JsonIgnore]
         public Guid Id { get; set; }
+        public string? Reason { get; set; }
+        [JsonIgnore] public Guid? ActorId { get; set; }
     }
 }

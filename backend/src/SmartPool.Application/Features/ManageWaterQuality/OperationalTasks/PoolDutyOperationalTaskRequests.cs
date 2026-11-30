@@ -30,14 +30,14 @@ public sealed record GetOperationalTaskWeekConfigurationQuery(DateOnly WeekStart
 
 public sealed record EnsureChecklistTasksCommand(DateOnly Date) : IRequest<int>;
 
-public sealed record EnsureOperationalTaskWeekCommand(DateOnly WeekStart, int StartDayOfWeek, TimeOnly ScheduledTime,
-    Guid ShiftId, Guid PreferredEmployeeId) : IRequest<EnsureOperationalTaskWeekResultDto>
+public sealed record EnsureOperationalTaskWeekCommand(DateOnly WeekStart) : IRequest<EnsureOperationalTaskWeekResultDto>
 {
     [JsonIgnore] public Guid ActorId { get; set; }
 }
 
-public sealed record EnsureOperationalTaskWeekResultDto(int CreatedCount, int ExistingCount, int UnassignedCount,
-    OperationalTaskWeekConfigurationDto Configuration);
+public sealed record EnsureOperationalTaskWeekResultDto(DateOnly WeekStart, int CreatedCount, int ExistingCount,
+    int AssignedCount, int UnassignedCount, IReadOnlyList<PoolDutyScheduleDto> Tasks,
+    IReadOnlyList<OperationalTaskStaffingWarningDto> Warnings);
 
 public sealed record OperationalTaskExecutionAuthorization(bool IsAdmin, bool IsLifeguard,
     bool AdminExecutionConfirmed, long? ExpectedTaskRevision, Guid? ExpectedAssigneeId);

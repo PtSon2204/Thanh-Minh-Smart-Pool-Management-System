@@ -119,10 +119,10 @@ export default function RentalBankTransferQr({
       </div>
       {showBankDetails && (
         <dl className="bank-transfer-details">
-          <div>
+          {/* <div>
             <dt>Ngân hàng</dt>
             <dd>{bankId}</dd>
-          </div>
+          </div> */}
           <div>
             <dt>Số tài khoản</dt>
             <dd>{accountNumber}</dd>

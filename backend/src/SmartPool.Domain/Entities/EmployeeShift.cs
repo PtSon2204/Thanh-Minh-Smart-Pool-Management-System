@@ -31,6 +31,12 @@ public partial class EmployeeShift
 
     public DateTime? UpdatedAt { get; set; }
 
+    public string? CancellationReason { get; set; }
+    public Guid? CancelledBy { get; set; }
+    public DateTime? CancelledAtUtc { get; set; }
+    public Guid? StaffLeaveRequestId { get; set; }
+    public bool RefillClosed { get; set; }
+
     public virtual Employee Employee { get; set; } = null!;
 
     public virtual Shift Shift { get; set; } = null!;
