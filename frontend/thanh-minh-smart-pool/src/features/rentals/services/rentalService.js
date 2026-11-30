@@ -11,6 +11,9 @@ const rentalService = {
       .then((response) => response.data),
   quote: (data) =>
     apiClient.post(`${BASE}/quote`, data).then((response) => response.data),
+  searchCustomers: (params, signal) =>
+    apiClient.get(`${BASE}/customers`, { params, signal }).then((response) => response.data),
+  getMyRentals: (params, signal) => apiClient.get(`${BASE}/me`, { params, signal }).then((response) => response.data),
   checkout: (data) =>
     apiClient.post(BASE, data).then((response) => response.data),
   createQrPayment: (data) =>

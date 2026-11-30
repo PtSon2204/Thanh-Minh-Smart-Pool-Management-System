@@ -1,6 +1,7 @@
 import { Alert, Avatar, Button, Descriptions, Drawer, Space, Spin, Tag } from 'antd'
 import { USER_ROLES, USER_ROLE_COLORS, getUserError, getUserStatusDisplay } from "../utils/userManagement"
 import { useUserDetail } from '../hooks/useUsers'
+import AccountRentalHistory from "../../rentals/components/AccountRentalHistory";
 
 function formatDate(value) {
   return value ? new Date(value).toLocaleDateString('vi-VN') : '—'
@@ -49,6 +50,7 @@ export default function UserDetailsDrawer({ userId, onClose, onRevokeCoach }) {
       {user.isCoach && onRevokeCoach && <Button danger style={{ marginTop: 20 }} onClick={() => onRevokeCoach(user)}>
         Thu hồi quyền Coach
       </Button>}
+      {user.role?.toUpperCase() === "CUSTOMER" && <AccountRentalHistory accountId={user.id} audience="admin" active={Boolean(userId && !detail.isPending)} />}
     </>}
   </Drawer>
 }

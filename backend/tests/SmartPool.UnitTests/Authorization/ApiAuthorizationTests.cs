@@ -29,6 +29,12 @@ public sealed class ApiAuthorizationTests
         nameof(NotificationsController.GetMine), nameof(NotificationsController.MarkMineAsRead)
     ];
 
+    // The leave-request actions live in a partial controller file that ships separately, so use names.
+    private static readonly string[] OwnStaffLeaveActions =
+    [
+        "SubmitLeaveRequest", "GetMyLeaveRequests"
+    ];
+
     [Theory]
     [InlineData(true, "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "ADMIN", AuthorizationPolicies.AdminOnly, true)]
     [InlineData(true, "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "admin", AuthorizationPolicies.AdminOnly, true)]
@@ -160,6 +166,20 @@ public sealed class ApiAuthorizationTests
         {
             if (action.Controller == typeof(NotificationsController) && OwnNotificationActions.Contains(action.Method.Name))
                 continue;
+            if (action.Controller == typeof(RentalsController) && action.Method.Name == nameof(RentalsController.GetMyRentals))
+            {
+                // Customer self-service endpoint scoped by the authenticated claim instead of an operational permission.
+                var roles = action.Method.GetCustomAttributes<AuthorizeAttribute>()
+                    .SelectMany(attribute => (attribute.Roles ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries));
+                Assert.Contains("CUSTOMER", roles);
+                continue;
+            }
+            if (action.Controller == typeof(StaffsController) && OwnStaffLeaveActions.Contains(action.Method.Name))
+            {
+                // Employee self-service endpoints scoped by the authenticated claim instead of an operational permission.
+                Assert.NotEmpty(action.Method.GetCustomAttributes<AuthorizeAttribute>());
+                continue;
+            }
             var policies = action.Method.GetCustomAttributes<AuthorizeAttribute>().Select(attribute => attribute.Policy);
             Assert.True(policies.Any(policy => policy?.StartsWith("permission:", StringComparison.Ordinal) == true ||
                 policy == AuthorizationPolicies.AdminOnly), $"{action.Controller.Name}.{action.Method.Name} must require an operational permission.");

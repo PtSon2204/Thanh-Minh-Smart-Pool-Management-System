@@ -263,6 +263,10 @@
     padding: var(--space-3);
   }
 
+  .rental-checkout-items table {
+    min-inline-size: 0;
+  }
+
   .rental-quote-preview {
     padding: var(--space-3);
   }

@@ -5,11 +5,16 @@ import { UserOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import profileService from '../../features/profiles/services/profileService';
+import { useAuthStore } from '../../features/auth/store/authStore';
+import { hasSessionRole } from '../../features/auth/utils/sessionRoles';
+import AccountRentalHistory from '../../features/rentals/components/AccountRentalHistory';
 import './ProfilePage.css';
 
 const ProfilePage = () => {
   const [form] = Form.useForm();
   const queryClient = useQueryClient();
+  const session = useAuthStore((state) => state.session);
+  const isCustomer = hasSessionRole(session, 'CUSTOMER');
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -244,6 +249,7 @@ const ProfilePage = () => {
           </div>
 
         </Form>
+        {isCustomer && session?.id && <AccountRentalHistory accountId={session.id} audience="customer" />}
       </div>
     </div>
   );
