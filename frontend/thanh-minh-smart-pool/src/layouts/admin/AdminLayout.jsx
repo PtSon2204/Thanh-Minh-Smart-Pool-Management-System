@@ -372,7 +372,7 @@ export default function AdminLayout() {
       key: "grp-operations",
       label: "Vận hành bể bơi",
       children: [
-        {
+        (isAdmin || role === "SALES" || isLifeguard) && {
           key: "staff",
           icon: <TeamOutlined />,
           label: isAdmin ? "Quản lý nhân viên" : "Lịch làm việc và chấm công",

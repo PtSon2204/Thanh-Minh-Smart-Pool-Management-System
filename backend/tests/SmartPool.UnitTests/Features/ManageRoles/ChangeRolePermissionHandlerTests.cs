@@ -143,6 +143,36 @@ public sealed class ChangeRolePermissionHandlerTests
         h.AssertUpdatedOnce();
     }
 
+    [Theory]
+    [InlineData("staff")]
+    [InlineData("shifts")]
+    [InlineData("staff_schedule")]
+    [InlineData("staff_tasks")]
+    [InlineData("attendance")]
+    public async Task Handle_CoachStaffPermission_CannotBeGranted(string module)
+    {
+        var h = new Harness();
+        h.Role.Name = "COACH";
+
+        AssertConflict(await h.Handle(module, "read", true),
+            "Coach không thuộc nhân viên nên không được cấp quyền Staff.");
+        Assert.Null(h.Role.Permissions);
+    }
+
+    [Fact]
+    public async Task Handle_CoachLegacyStaffPermission_CanBeRemoved()
+    {
+        var h = new Harness();
+        h.Role.Name = "COACH";
+        h.Role.Permissions = "{\"staff_schedule\":[\"read\"],\"swim_classes\":[\"read\"]}";
+
+        var response = Assert.IsType<RolePermissionResponse>(
+            Assert.IsType<OkObjectResult>(await h.Handle("staff_schedule", "read", false)).Value);
+
+        Assert.Null(response.Permissions!["staff_schedule"]);
+        Assert.Equal(new[] { "read" }, Actions(response, "swim_classes"));
+    }
+
     private static string[] Actions(RolePermissionResponse response, string module) =>
         Assert.IsType<JsonArray>(response.Permissions![module]).Select(value => value!.GetValue<string>()).ToArray();
 

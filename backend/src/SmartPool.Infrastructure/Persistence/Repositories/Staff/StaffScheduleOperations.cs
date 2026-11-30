@@ -157,7 +157,10 @@ public sealed partial class StaffOperations
     private async Task<EmployeeShift?> GetAssignmentAsync(Guid id, CancellationToken cancellationToken) => await context.EmployeeShifts.AsNoTracking().Include(item => item.Shift).FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
     private IQueryable<Employee> EligibleEmployees() => context.Employees.Where(item =>
         item.Status == "Working" && item.User.IsDeleted != true && item.User.Status != null &&
-        EF.Functions.ILike(item.User.Status, "ACTIVE"));
+        EF.Functions.ILike(item.User.Status, "ACTIVE") && item.User.Role != null && item.User.Role.IsDeleted != true &&
+        (EF.Functions.ILike(item.User.Role.Name, "SALES") ||
+         EF.Functions.ILike(item.User.Role.Name, "LIFEGUARD") ||
+         EF.Functions.ILike(item.User.Role.Name, "ADMIN")));
     private async Task LockEmployeesAsync(IEnumerable<Guid> employeeIds, CancellationToken cancellationToken)
     {
         foreach (var employeeId in employeeIds.Distinct().Order())

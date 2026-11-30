@@ -41,6 +41,10 @@ public sealed class ChangeRolePermissionHandler(IRolePermissionOperations roles)
             throw new RolePermissionConflictException("Chỉ có thể chỉnh quyền của LIFEGUARD, SALES, COACH hoặc CUSTOMER.");
 
         JsonObject permissions;
+        if (enabled && string.Equals(role.Name, "COACH", StringComparison.OrdinalIgnoreCase) &&
+            module is "staff" or "shifts" or "staff_schedule" or "staff_tasks" or "attendance")
+            throw new RolePermissionConflictException("Coach không thuộc nhân viên nên không được cấp quyền Staff.");
+
         try
         {
             permissions = string.IsNullOrWhiteSpace(role.Permissions)
