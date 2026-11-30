@@ -222,27 +222,16 @@ public class CheckoutOnlineHandlerTests
         harness.TicketOrderOperations.Verify(r => r.CreateOrderAsync(It.IsAny<Order>(), It.IsAny<IEnumerable<OrderDetail>>(), It.IsAny<Payment>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact(DisplayName = "UTCID10 (B) - Vé tháng nhưng hồ sơ không tồn tại -> Chặn tạo đơn")]
-    public async Task MonthlyTicket_WithoutProfile_ThrowsInvalidOperationException()
+    [Fact(DisplayName = "UTCID10 (N) - Vé tháng không cần kiểm tra hồ sơ vẫn cho phép tạo đơn")]
+    public async Task MonthlyTicket_WithoutProfile_Succeeds()
     {
         var harness = new Harness(userProfileMissing: true);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Checkout(harness.Command()));
+        var response = await harness.Checkout(harness.Command());
 
-        Assert.Equal("Vui lòng cập nhật họ và tên trong hồ sơ cá nhân để mua vé tháng.", error.Message);
-        harness.TicketOrderOperations.Verify(r => r.CreateOrderAsync(It.IsAny<Order>(), It.IsAny<IEnumerable<OrderDetail>>(), It.IsAny<Payment>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact(DisplayName = "UTCID11 (B) - Vé tháng với họ tên chỉ có khoảng trắng -> Chặn tạo đơn")]
-    public async Task MonthlyTicket_WithWhitespaceFullName_ThrowsInvalidOperationException()
-    {
-        var profile = new UserProfile { UserId = Guid.NewGuid(), FullName = "   " };
-        var harness = new Harness(userProfile: profile);
-
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Checkout(harness.Command()));
-
-        Assert.Equal("Vui lòng cập nhật họ và tên trong hồ sơ cá nhân để mua vé tháng.", error.Message);
-        harness.TicketOrderOperations.Verify(r => r.CreateOrderAsync(It.IsAny<Order>(), It.IsAny<IEnumerable<OrderDetail>>(), It.IsAny<Payment>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.True(response.Success);
+        Assert.Equal("PENDING", response.Status);
+        harness.TicketOrderOperations.Verify(r => r.CreateOrderAsync(It.IsAny<Order>(), It.IsAny<IEnumerable<OrderDetail>>(), It.IsAny<Payment>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact(DisplayName = "UTCID12 (N) - Vé tháng với họ tên hợp lệ -> Cho phép tạo đơn")]
@@ -258,8 +247,8 @@ public class CheckoutOnlineHandlerTests
         harness.TicketOrderOperations.Verify(r => r.CreateOrderAsync(It.IsAny<Order>(), It.IsAny<IEnumerable<OrderDetail>>(), It.IsAny<Payment>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact(DisplayName = "UTCID13 (B) - Giỏ hỗn hợp vé lượt + vé tháng khi thiếu họ tên -> Chặn tạo đơn, không ghi database")]
-    public async Task MixedTickets_WithoutFullName_ThrowsBeforeCreatingOrder()
+    [Fact(DisplayName = "UTCID13 (N) - Giỏ hỗn hợp vé lượt + vé tháng không cần check họ tên -> Tạo đúng 1 đơn chung")]
+    public async Task MixedTickets_WithoutFullName_CreatesSingleOrder()
     {
         var monthlyType = CreateTicketType("Vé tháng", 300_000m);
         var singleType = new TicketTypeEntity
@@ -281,10 +270,12 @@ public class CheckoutOnlineHandlerTests
             ]
         };
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Checkout(command));
+        var response = await harness.Checkout(command);
 
-        Assert.Equal("Vui lòng cập nhật họ và tên trong hồ sơ cá nhân để mua vé tháng.", error.Message);
-        harness.TicketOrderOperations.Verify(r => r.CreateOrderAsync(It.IsAny<Order>(), It.IsAny<IEnumerable<OrderDetail>>(), It.IsAny<Payment>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.True(response.Success);
+        Assert.Equal("PENDING", response.Status);
+        Assert.Equal(400_000m, response.FinalAmount);
+        harness.TicketOrderOperations.Verify(r => r.CreateOrderAsync(It.IsAny<Order>(), It.IsAny<IEnumerable<OrderDetail>>(), It.IsAny<Payment>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact(DisplayName = "UTCID14 (N) - Giỏ hỗn hợp vé lượt + vé tháng có họ tên hợp lệ -> Tạo đúng 1 đơn chung")]
