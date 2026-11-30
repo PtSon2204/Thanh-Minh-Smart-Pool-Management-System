@@ -55,7 +55,7 @@ export default function StaffSchedulePage() {
   const session = useAuthStore((state) => state.session);
   const role = session?.role?.toUpperCase();
   const isAdmin = role === "ADMIN";
-  const canRead = isAdmin || ["LIFEGUARD", "SALES", "COACH"].includes(role);
+  const canRead = isAdmin || ["LIFEGUARD", "SALES"].includes(role);
   const [monday, setMonday] = useState(() => mondayFor(vietnamToday()));
   const [view, setView] = useState(() =>
     isAdmin ? "Theo nhân viên" : "Theo ca",

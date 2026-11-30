@@ -29,7 +29,9 @@ public sealed class EquipmentOperations(SmartPoolDbContext db) : IEquipmentOpera
 
     public async Task<List<Equipment>> GetAllActiveAsync(CancellationToken cancellationToken)
     {
-        return await db.Equipments.AsNoTracking().Where(x => x.IsDeleted != true).ToListAsync(cancellationToken);
+        return await db.Equipments.AsNoTracking()
+            .Where(x => x.IsDeleted != true && x.Status == EquipmentStatuses.Active)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task AddAsync(Equipment equipment, CancellationToken cancellationToken)

@@ -78,6 +78,8 @@ public sealed partial class StaffOperations
             await context.Entry(employee.User).ReloadAsync(cancellationToken);
         }
         var isConfirm = request.Action is WorkPatternAction.Confirm or WorkPatternAction.ExceptionConfirm or WorkPatternAction.RenewalConfirm;
+        if (!IsEligibleEmploymentRole(employee.User.Role?.Name))
+            throw new StaffOnboardingException("EMPLOYEE_REQUIRED", 403);
         var previewKind = isRenewal ? "Renewal" : isException ? request.Kind! : "Pattern";
         var proposalHash = isRenewal ? ScheduleHash(new
         {
@@ -403,7 +405,7 @@ public sealed partial class StaffOperations
     {
         var employee = state.Employee;
         if (employee.ManualAccessEnabled && employee.Status == "Working") return;
-        if (!new[] { "SALES", "LIFEGUARD", "COACH" }.Contains(employee.User.Role?.Name, StringComparer.OrdinalIgnoreCase)) return;
+        if (!new[] { "SALES", "LIFEGUARD" }.Contains(employee.User.Role?.Name, StringComparer.OrdinalIgnoreCase)) return;
         var active = state.Today >= request.EffectiveFrom && state.Today >= request.Contract!.StartDate && state.Today <= request.Contract.EndDate;
         if (employee.Status == "Working" && !active)
         {

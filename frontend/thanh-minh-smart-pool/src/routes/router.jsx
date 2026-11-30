@@ -152,7 +152,7 @@ const router = createBrowserRouter([{ element: <SessionBoundary />, children: [
 
   {
     element: (
-      <ProtectedRoute allowedRoles={["ADMIN", "LIFEGUARD", "SALES", "COACH"]} />
+      <ProtectedRoute allowedRoles={["ADMIN", "LIFEGUARD", "SALES"]} />
     ),
     children: [
       {

@@ -437,8 +437,7 @@ public sealed class UserOperations : IUserOperations
 
     private static bool IsStaffRole(string roleName) =>
         roleName.Equals("SALES", StringComparison.OrdinalIgnoreCase) ||
-        roleName.Equals("LIFEGUARD", StringComparison.OrdinalIgnoreCase) ||
-        roleName.Equals("COACH", StringComparison.OrdinalIgnoreCase);
+        roleName.Equals("LIFEGUARD", StringComparison.OrdinalIgnoreCase);
 
     private async Task<bool> IsLastActiveAdminAsync(CancellationToken cancellationToken) =>
         await _context.Users.CountAsync(item => item.IsDeleted != true && item.Role != null &&

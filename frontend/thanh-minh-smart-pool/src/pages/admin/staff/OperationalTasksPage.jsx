@@ -870,7 +870,6 @@ export default function OperationalTasksPage() {
 
       <div className="staff-operational-feedback">
         {isAdmin && weekConfiguration.isError && <Alert type="error" showIcon message="Không tải được tóm tắt tuần." action={<Button size="small" onClick={() => weekConfiguration.refetch()}>Thử lại</Button>} />}
-        {isAdmin && weekConfiguration.data && <Typography.Paragraph className="staff-operational-summary" type="secondary">Tuần này: {weekConfiguration.data.existingCount} công việc, {weekConfiguration.data.missingCount} còn thiếu, {weekConfiguration.data.unassignedCount} chưa phân công.</Typography.Paragraph>}
         {ensureWeek.isError && <Alert type="error" showIcon message="Không thể chuẩn bị tuần." description={ensureWeek.error?.response?.data?.message || "Vui lòng thử lại."} />}
         {weekPreparationResult?.weekStart === weekStartKey && <Alert type="success" showIcon message="Đã chuẩn bị tuần" description={`Tạo ${weekPreparationResult.createdCount}, đã có ${weekPreparationResult.existingCount}, mới phân công ${weekPreparationResult.assignedCount}, chưa phân công ${weekPreparationResult.unassignedCount}.`} />}
         {isAdmin && unassignedByDate.length > 0 && <Alert

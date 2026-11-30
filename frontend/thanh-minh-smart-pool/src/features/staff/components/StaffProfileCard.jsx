@@ -57,7 +57,7 @@ export default function StaffProfileCard({
   const actions = [
     { key: "view", icon: <EyeOutlined />, label: "Xem hồ sơ" },
     { key: "edit", icon: <EditOutlined />, label: "Sửa hồ sơ nhân viên" },
-    ...(["SALES", "LIFEGUARD", "COACH"].includes(staff.roleName?.toUpperCase()) ? [{ key: "reset", icon: <KeyOutlined />, label: "Đặt lại mật khẩu" }] : []),
+    ...(["SALES", "LIFEGUARD"].includes(staff.roleName?.toUpperCase()) ? [{ key: "reset", icon: <KeyOutlined />, label: "Đặt lại mật khẩu" }] : []),
   ];
 
   const handleAction = ({ key }) => {
