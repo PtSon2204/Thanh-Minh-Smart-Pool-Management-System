@@ -27,6 +27,7 @@ export default function SwimClassCancelModal({ swimClass, session, onClose, onRe
       message.success(isSession ? 'Đã hủy buổi học.' : 'Đã ngừng hoạt động lớp.')
       form.resetFields()
       onClose()
+      onReload?.()
     } catch (requestError) {
       applyClassServerErrors(form, requestError)
       setError(classServerMessage(requestError, `Không thể ${isSession ? 'hủy buổi' : 'ngừng lớp'}. Vui lòng thử lại.`))

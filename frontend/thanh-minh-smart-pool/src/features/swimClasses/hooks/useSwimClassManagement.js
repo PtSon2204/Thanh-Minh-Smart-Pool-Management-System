@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { swimClassService } from '../services/swimClassService'
 import { useAuthStore } from '../../auth/store/authStore'
+import { invalidateClassQueries } from './classQueryRefresh'
 
 export function useSwimClassCoaches(enabled) {
   const session = useAuthStore(state => state.session)
@@ -13,19 +14,18 @@ export function useSwimClassCoaches(enabled) {
 }
 
 export function useCreateSwimClass() {
-  return useMutation({ mutationFn: swimClassService.createClass })
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: swimClassService.createClass,
+    onSuccess: () => invalidateClassQueries(queryClient),
+  })
 }
 
 export function useUpdateSwimClass() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ classId, payload }) => swimClassService.updateClass(classId, payload),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['swim-classes'] }),
-        queryClient.invalidateQueries({ queryKey: ['swim-class-detail'] }),
-      ])
-    },
+    onSuccess: () => invalidateClassQueries(queryClient),
   })
 }
 
@@ -33,12 +33,7 @@ export function useUpdateClassSession() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ classId, sessionId, payload }) => swimClassService.updateSession(classId, sessionId, payload),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['swim-classes'] }),
-        queryClient.invalidateQueries({ queryKey: ['swim-class-detail'] }),
-      ])
-    },
+    onSuccess: () => invalidateClassQueries(queryClient),
   })
 }
 
@@ -46,14 +41,7 @@ function useInvalidateStoppedClass(mutationFn) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn,
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['swim-classes'] }),
-        queryClient.invalidateQueries({ queryKey: ['swim-class-detail'] }),
-        queryClient.invalidateQueries({ queryKey: ['my-swim-classes'] }),
-        queryClient.invalidateQueries({ queryKey: ['my-class-registration'] }),
-      ])
-    },
+    onSuccess: () => invalidateClassQueries(queryClient),
   })
 }
 
@@ -71,10 +59,7 @@ export function useCreateClassSessions() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ classId, sessions }) => swimClassService.createSessions(classId, sessions),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['swim-classes'] })
-      void queryClient.invalidateQueries({ queryKey: ['swim-class-detail'] })
-    },
+    onSuccess: () => invalidateClassQueries(queryClient),
   })
 }
 
@@ -82,9 +67,6 @@ export function useActivateSwimClass() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: swimClassService.activate,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['swim-classes'] })
-      void queryClient.invalidateQueries({ queryKey: ['swim-class-detail'] })
-    },
+    onSuccess: () => invalidateClassQueries(queryClient),
   })
 }

@@ -56,7 +56,7 @@ export default function ClassSessionsEditor({ form, onFinish, pending, coaches, 
         </>}
       </Form.List>
       <div className="swim-class-time-note"><ClockCircleOutlined /> Giờ Việt Nam (UTC+7). Mỗi buổi phải nằm trọn trong một ca mở cửa: {CLASS_HOURS_LABEL}. Các buổi trùng nhau không thể lưu.</div>
-      <div className="swim-class-actions"><Button type="primary" htmlType="submit" size="large" icon={<SaveOutlined />} loading={pending}>Thêm vào bản nháp</Button></div>
+      <div className="swim-class-actions"><Button type="primary" htmlType="submit" size="large" icon={<SaveOutlined />} loading={pending}>Lưu buổi học</Button></div>
     </Form>
   </Card>
 }

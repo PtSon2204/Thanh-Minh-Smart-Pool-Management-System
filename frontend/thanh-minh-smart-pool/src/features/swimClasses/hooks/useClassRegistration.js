@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { swimClassService } from '../services/swimClassService'
 import userService from '../../users/services/userService'
+import { classLiveQueryOptions, invalidateClassQueries } from './classQueryRefresh'
 
 export const classRegistrationKey = (userId, classId) => ['my-class-registration', userId, classId]
 
 export function useMyClassRegistration(classId, userId) {
   return useQuery({
+    ...classLiveQueryOptions,
     queryKey: classRegistrationKey(userId, classId),
     enabled: Boolean(classId && userId),
     queryFn: async ({ signal }) => {
@@ -16,7 +18,6 @@ export function useMyClassRegistration(classId, userId) {
         throw error
       }
     },
-    refetchOnWindowFocus: true,
     retry: (attempt, error) => ![401, 403].includes(error?.response?.status) && attempt < 2,
   })
 }
@@ -31,14 +32,7 @@ export function useRegisterForClass(classId) {
 }
 
 async function refreshRegistrationViews(queryClient) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: ['my-class-registration'] }),
-    queryClient.invalidateQueries({ queryKey: ['my-swim-classes'] }),
-    queryClient.invalidateQueries({ queryKey: ['class-registrations'] }),
-    queryClient.invalidateQueries({ queryKey: ['swim-class-detail'] }),
-    queryClient.invalidateQueries({ queryKey: ['swim-classes'] }),
-    queryClient.invalidateQueries({ queryKey: ['my-class-attendances'] }),
-  ])
+  await invalidateClassQueries(queryClient)
 }
 
 export function useResubmitClassRegistration() {
@@ -61,6 +55,7 @@ export function useCancelMyClassRegistration() {
 
 export function useClassRegistrations(classId, params, enabled) {
   return useQuery({
+    ...classLiveQueryOptions,
     queryKey: ['class-registrations', classId, params],
     queryFn: ({ signal }) => swimClassService.getClassRegistrations(classId, params, signal),
     enabled: Boolean(classId && enabled),

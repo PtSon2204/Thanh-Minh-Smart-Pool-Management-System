@@ -26,6 +26,7 @@ import {
   useUpdateClassProgressNote,
 } from "../hooks/useClassAttendances";
 import { swimClassService } from "../services/swimClassService";
+import { classLiveQueryOptions } from "../hooks/classQueryRefresh";
 import { attendanceStatus } from "../utils/classAttendance";
 import { formatVietnamTime } from "../utils/classSchedule";
 import { classServerMessage } from "../utils/classDisplay";
@@ -65,6 +66,7 @@ export default function CoachSessionAttendancesView() {
   const record = useRecordClassAttendance(classId, sessionId);
   const updateNote = useUpdateClassProgressNote(classId, sessionId);
   const classDetail = useQuery({
+    ...classLiveQueryOptions,
     queryKey: ["swim-class-detail", classId],
     queryFn: ({ signal }) => swimClassService.getClassById(classId, undefined, signal),
     enabled: Boolean(classId),

@@ -35,6 +35,7 @@ export default function SwimClassSessionEditModal({ classId, session, onClose, o
       })
       onClose()
       message.success('Đã cập nhật buổi học.')
+      onReload?.()
     } catch (requestError) {
       applyClassServerErrors(form, requestError)
       setConflicts(requestError?.response?.data?.conflicts || [])
