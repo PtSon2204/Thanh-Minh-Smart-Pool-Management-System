@@ -12,6 +12,7 @@ import SwimClassStatusTag from './SwimClassStatusTag'
 import SwimClassDetailSummary from './SwimClassDetailSummary'
 import SwimClassSessionSchedule from './SwimClassSessionSchedule'
 import SwimClassDraftActions from './SwimClassDraftActions'
+import ClassDraftSchedulePage from './ClassDraftSchedulePage'
 import SwimClassEditModal from './SwimClassEditModal'
 import SwimClassSessionEditModal from './SwimClassSessionEditModal'
 import SwimClassCancelModal from './SwimClassCancelModal'
@@ -51,6 +52,15 @@ export default function SwimClassDetailView() {
   const canOpenCoachView = role === 'CUSTOMER' && hasSessionRole(session, 'COACH') && swimClass?.createdByUserId === session?.id
   const notFound = detail.error?.response?.status === 404
   const forbidden = detail.error?.response?.status === 403
+
+  if (isOwner && swimClass.status === 'Draft' && !detail.isError) {
+    return <>
+      <ClassDraftSchedulePage draft={swimClass} onReload={() => detail.refetch()}
+        onEditClass={() => setEditingClass(true)} viewHref="/coach/classes" viewLabel="Danh sách lớp" />
+      {editingClass && <SwimClassEditModal swimClass={swimClass} open
+        onClose={() => setEditingClass(false)} onReload={() => detail.refetch()} />}
+    </>
+  }
 
   return <ConfigProvider theme={{ token: { colorPrimary: '#0077b6', colorInfo: '#0077b6', borderRadius: 8 } }}>
     <div className={`swim-class-detail-page${role === 'CUSTOMER' ? ' swim-class-detail-page--customer' : ' swim-class-detail-page--coach'}`}>
