@@ -13,5 +13,9 @@ namespace SmartPool.Application.Features.ManageStaffs.Commands.CancelShiftAssign
         public string Status { get; set; } = string.Empty;
         public DateTime? CheckInTime { get; set; }
         public DateTime? CheckOutTime { get; set; }
+        public string? CancellationReason { get; set; }
+        public Guid? CancelledBy { get; set; }
+        public DateTime? CancelledAtUtc { get; set; }
+        public StaffScheduleTaskChanges? TaskChanges { get; set; }
     }
 }

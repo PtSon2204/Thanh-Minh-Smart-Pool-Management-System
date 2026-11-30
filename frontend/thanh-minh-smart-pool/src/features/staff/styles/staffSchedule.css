@@ -453,6 +453,15 @@
   gap: var(--space-3);
 }
 
+.staff-schedule-assignment-action {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.staff-schedule-assignment-action .ant-btn {
+  flex-shrink: 0;
+}
+
 .staff-schedule-filters > .service-search-control {
   min-width: 0;
 }

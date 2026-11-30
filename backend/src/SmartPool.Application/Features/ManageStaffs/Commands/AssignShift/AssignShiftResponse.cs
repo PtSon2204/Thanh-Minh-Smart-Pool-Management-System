@@ -13,5 +13,6 @@ namespace SmartPool.Application.Features.ManageStaffs.Commands.AssignShift
         public string Status { get; set; } = string.Empty;
         public DateTime? CheckInTime { get; set; }
         public DateTime? CheckOutTime { get; set; }
+        public StaffScheduleTaskChanges? TaskChanges { get; set; }
     }
 }

@@ -30,6 +30,8 @@ public sealed class OperationalTaskPersistenceTests
         Assert.True(task.FindProperty(nameof(PoolDutySchedule.LastExecutionAssigneeId))!.IsNullable);
         Assert.True(task.FindProperty(nameof(PoolDutySchedule.LastExecutionWasAdminOverride))!.IsNullable);
         Assert.True(task.FindProperty(nameof(PoolDutySchedule.DailyInspectionId))!.IsNullable);
+        Assert.True(model.FindEntityType(typeof(PoolDutyMeasurementRecurrence))!
+            .FindProperty(nameof(PoolDutyMeasurementRecurrence.PreferredEmployeeId))!.IsNullable);
     }
 
     [Fact]
@@ -45,6 +47,17 @@ public sealed class OperationalTaskPersistenceTests
         Assert.Equal("pool_duty_task_executions", Assert.Single(operations.OfType<CreateTableOperation>()).Name);
         Assert.All(operations, operation => Assert.True(
             operation is AddColumnOperation or CreateTableOperation or CreateIndexOperation));
+    }
+
+    [Fact]
+    public void Automatic_preparation_migration_only_makes_the_old_preference_optional()
+    {
+        Migration migration = new AllowAutomaticWeeklyTaskAssignment();
+        var column = Assert.IsType<AlterColumnOperation>(Assert.Single(migration.UpOperations));
+        Assert.Equal("preferred_employee_id", column.Name);
+        Assert.Equal("pool_duty_measurement_recurrences", column.Table);
+        Assert.True(column.IsNullable);
+        Assert.False(column.OldColumn.IsNullable);
     }
 
     [Fact]

@@ -57,9 +57,14 @@ public sealed partial class WaterQualityOperations
                 throw new InvalidOperationException("Công việc đã thay đổi hoặc Admin chưa xác nhận. Hãy làm mới và xác nhận lại.");
         }
         else if (!authorization.IsLifeguard || !task.AssignedEmployeeId.HasValue ||
-                 task.AssignedEmployeeId != log.InspectedBy || !task.EmployeeShiftId.HasValue)
+                  task.AssignedEmployeeId != log.InspectedBy || !task.EmployeeShiftId.HasValue)
         {
             throw new UnauthorizedAccessException("Chỉ nhân viên được phân công mới có thể nộp kết quả công việc.");
+        }
+        else if ((authorization.ExpectedTaskRevision.HasValue && task.Revision != authorization.ExpectedTaskRevision.Value) ||
+                 (authorization.ExpectedAssigneeId.HasValue && task.AssignedEmployeeId != authorization.ExpectedAssigneeId))
+        {
+            throw new InvalidOperationException("Công việc đã thay đổi. Hãy làm mới và xác nhận lại.");
         }
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
@@ -70,7 +75,10 @@ public sealed partial class WaterQualityOperations
             throw new ValidationException("Chưa đến giờ thực hiện công việc đo.");
         if (!authorization.IsAdmin)
         {
-            var activeAssignment = await FindEligibleShiftsAsync(now, task.AssignedEmployeeId, task.ShiftId, cancellationToken);
+            var assignmentTime = task.TaskType == PoolDutyTaskTypes.Measurement &&
+                task.ScheduledAtUtc.HasValue && now >= task.ScheduledAtUtc.Value && now < TaskPerformanceTime(task, now)
+                ? TaskPerformanceTime(task, now) : now;
+            var activeAssignment = await FindEligibleShiftsAsync(assignmentTime, task.AssignedEmployeeId, task.ShiftId, cancellationToken);
             if (!activeAssignment.Any(item => item.Id == task.EmployeeShiftId))
                 throw new UnauthorizedAccessException("Chỉ có thể nộp kết quả trong ca làm đã được phân công.");
         }
@@ -193,7 +201,8 @@ public sealed partial class WaterQualityOperations
             .OrderByDescending(item => item.IsActive).ThenBy(item => item.NextOccurrenceDate).ThenBy(item => item.Id)
             .ToListAsync(cancellationToken);
         var shiftIds = recurrences.Select(item => item.ShiftId).Distinct().ToArray();
-        var employeeIds = recurrences.Select(item => item.PreferredEmployeeId).Distinct().ToArray();
+        var employeeIds = recurrences.Where(item => item.PreferredEmployeeId.HasValue)
+            .Select(item => item.PreferredEmployeeId!.Value).Distinct().ToArray();
         var shifts = await _context.Shifts.AsNoTracking().Where(item => shiftIds.Contains(item.Id))
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         var employees = await _context.Users.AsNoTracking().Where(item => employeeIds.Contains(item.Id))
@@ -202,7 +211,8 @@ public sealed partial class WaterQualityOperations
             .ToDictionaryAsync(item => item.Id, item => item.Name, cancellationToken);
         return recurrences.Select(item => new PoolDutyMeasurementRecurrenceDto(item.Id, item.AnchorDate,
             item.NextOccurrenceDate, item.ScheduledTime, item.ShiftId, shifts.GetValueOrDefault(item.ShiftId)?.Name ?? "Ca không còn tồn tại",
-            item.PreferredEmployeeId, employees.GetValueOrDefault(item.PreferredEmployeeId) ?? "Nhân viên không còn tồn tại",
+            item.PreferredEmployeeId, item.PreferredEmployeeId.HasValue
+                ? employees.GetValueOrDefault(item.PreferredEmployeeId.Value) ?? "Nhân viên không còn tồn tại" : "Tự động phân công",
             item.IsActive, item.CreatedAtUtc, item.UpdatedAtUtc)).ToList();
     }
 
@@ -210,13 +220,7 @@ public sealed partial class WaterQualityOperations
         DateOnly weekStart, CancellationToken cancellationToken)
     {
         var monday = WeekMonday(weekStart);
-        var configuration = await _context.PoolDutyMeasurementRecurrences.AsNoTracking()
-            .SingleOrDefaultAsync(item => item.WeekStart == monday, cancellationToken);
-        if (configuration is null) return null;
-
-        return new OperationalTaskWeekConfigurationDto(configuration.Id, monday,
-            configuration.AnchorDate.DayNumber - monday.DayNumber + 1, configuration.ScheduledTime,
-            configuration.ShiftId, configuration.PreferredEmployeeId);
+        return await ReadOperationalTaskWeekAsync(monday, cancellationToken);
     }
 
     public async Task<int> EnsureChecklistTasksAsync(DateOnly date, CancellationToken cancellationToken)
@@ -225,7 +229,7 @@ public sealed partial class WaterQualityOperations
         if (date != today)
             throw new InvalidOperationException("Chỉ có thể chuẩn bị công việc kiểm tra thiết bị cho ngày hiện tại.");
 
-        return await EnsureOperationalTasksForRangeAsync(date, date, null, false, cancellationToken);
+        return await EnsureOperationalTasksForRangeAsync(date, date, null, cancellationToken);
     }
 
     public async Task<EnsureOperationalTaskWeekResultDto> EnsureOperationalTaskWeekAsync(EnsureOperationalTaskWeekCommand command,
@@ -234,31 +238,15 @@ public sealed partial class WaterQualityOperations
         if (command.ActorId == Guid.Empty)
             throw new InvalidOperationException("Không xác định được quản trị viên tạo công việc.");
 
+        if (command.WeekStart == default)
+            throw new InvalidOperationException("Chọn tuần cần chuẩn bị.");
         var today = VietnamTimeBoundary.GetDate(_timeProvider);
-        var daysSinceMonday = ((int)command.WeekStart.DayOfWeek + 6) % 7;
-        var monday = command.WeekStart.AddDays(-daysSinceMonday);
+        var monday = WeekMonday(command.WeekStart);
         if (monday > DateOnly.MaxValue.AddDays(-6))
             throw new InvalidOperationException("Tuần đã chọn vượt quá ngày tối đa được hỗ trợ.");
         var sunday = monday.AddDays(6);
-        if (sunday < today || command.StartDayOfWeek is < 1 or > 7)
-            throw new InvalidOperationException("Chỉ có thể chuẩn bị tuần hiện tại hoặc tuần tương lai với thứ bắt đầu từ 1 đến 7.");
-
-        var anchorDate = monday.AddDays(command.StartDayOfWeek - 1);
-        if (command.ShiftId == Guid.Empty || command.PreferredEmployeeId == Guid.Empty)
-            throw new InvalidOperationException("Ngày đo đầu tiên không được ở quá khứ và cần chọn nhân viên, ca hợp lệ.");
-
-        var shift = await _context.Shifts.AsNoTracking().SingleOrDefaultAsync(item => item.Id == command.ShiftId, cancellationToken)
-            ?? throw new KeyNotFoundException("Không tìm thấy ca làm việc.");
-        if (shift.IsActive != true || shift.StartTime == shift.EndTime || !TimeIsWithinShift(command.ScheduledTime, shift))
-            throw new InvalidOperationException("Giờ đo phải nằm trong một ca đang hoạt động.");
-
-        var eligibleEmployee = await _context.Employees.AsNoTracking()
-            .Include(item => item.User).ThenInclude(item => item!.Role)
-            .SingleOrDefaultAsync(item => item.UserId == command.PreferredEmployeeId && item.Status == "Working" &&
-                item.User.IsDeleted != true && item.User.Status != null && item.User.Status.ToUpper() == "ACTIVE" &&
-                item.User.Role != null && item.User.Role.Name.ToUpper() == "LIFEGUARD", cancellationToken);
-        if (eligibleEmployee is null)
-            throw new InvalidOperationException("Chỉ có thể chọn nhân viên cứu hộ đang hoạt động.");
+        if (sunday < today)
+            throw new InvalidOperationException("Chỉ có thể chuẩn bị tuần hiện tại hoặc tuần tương lai.");
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
 
@@ -268,47 +256,34 @@ public sealed partial class WaterQualityOperations
 
         var configuration = await _context.PoolDutyMeasurementRecurrences
             .SingleOrDefaultAsync(item => item.WeekStart == monday, cancellationToken);
-        if (configuration is not null && (configuration.AnchorDate != anchorDate ||
-            configuration.ScheduledTime != command.ScheduledTime || configuration.ShiftId != command.ShiftId ||
-            configuration.PreferredEmployeeId != command.PreferredEmployeeId))
-            throw new StaffConflictException("Tuần này đã có cấu hình đo khác. Không thể thay đổi cấu hình đã chuẩn bị.");
-
         if (configuration is null)
         {
-            if (anchorDate < today)
-                throw new InvalidOperationException("Ngày đo đầu tiên không được ở quá khứ và cần chọn nhân viên, ca hợp lệ.");
-
-            var occurrenceDates = new[] { 0, 3, 6 }
-                .Where(offset => offset <= sunday.DayNumber - anchorDate.DayNumber)
-                .Select(offset => anchorDate.AddDays(offset));
-            if (!occurrenceDates.Any(date => LocalToUtc(date, command.ScheduledTime) >= now))
-                throw new InvalidOperationException("Tuần đã chọn không còn thời điểm đo nào trong tương lai.");
-
             configuration = new PoolDutyMeasurementRecurrence
             {
                 Id = Guid.NewGuid(),
                 WeekStart = monday,
-                AnchorDate = anchorDate,
-                NextOccurrenceDate = anchorDate,
-                ScheduledTime = command.ScheduledTime,
-                ShiftId = command.ShiftId,
-                PreferredEmployeeId = command.PreferredEmployeeId,
-                IsActive = true,
                 CreatedBy = command.ActorId,
-                CreatedAtUtc = now,
-                UpdatedAtUtc = now
+                CreatedAtUtc = now
             };
             _context.PoolDutyMeasurementRecurrences.Add(configuration);
         }
+        // A null preference represents automatic weekly preparation, not the legacy 0/3/6 rule.
+        configuration.AnchorDate = monday;
+        configuration.NextOccurrenceDate = monday;
+        configuration.ScheduledTime = FixedShifts.Morning.AllowedFromTime;
+        configuration.ShiftId = FixedShifts.Morning.Id;
+        configuration.PreferredEmployeeId = null;
+        configuration.IsActive = true;
+        configuration.UpdatedAtUtc = now;
 
         var materialized = await MaterializeOperationalTasksForRangeAsync(monday, sunday, command.ActorId,
             [configuration], cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return new EnsureOperationalTaskWeekResultDto(materialized.CreatedCount, materialized.ExistingCount,
-            materialized.UnassignedCount, new OperationalTaskWeekConfigurationDto(configuration.Id, monday,
-                command.StartDayOfWeek, command.ScheduledTime, command.ShiftId, command.PreferredEmployeeId));
+        var summary = await ReadOperationalTaskWeekAsync(monday, cancellationToken);
+        return new EnsureOperationalTaskWeekResultDto(monday, materialized.CreatedCount, materialized.ExistingCount,
+            materialized.AssignedCount, summary.UnassignedCount, summary.Tasks, summary.Warnings);
     }
 
     public async Task CompleteOperationalChecklistTaskAsync(DailyInspection inspection,
@@ -374,7 +349,7 @@ public sealed partial class WaterQualityOperations
             if (assignment is null || assignment.ShiftId != task.ShiftId)
                 throw new UnauthorizedAccessException("Ca làm được phân công không còn đủ điều kiện cho công việc này.");
             var interval = StaffAttendanceTiming.Interval(assignment.WorkDate, assignment.Shift);
-            if (interval.Start > task.ScheduledAtUtc.Value || interval.End < task.DueAtUtc.Value)
+            if (interval.Start > TaskPerformanceTime(task, _timeProvider.GetUtcNow().UtcDateTime) || interval.End < task.DueAtUtc.Value)
                 throw new UnauthorizedAccessException("Ca làm được phân công không bao phủ khung kiểm tra.");
         }
 
@@ -401,8 +376,7 @@ public sealed partial class WaterQualityOperations
     }
 
     private async Task<int> EnsureOperationalTasksForRangeAsync(DateOnly fromDate, DateOnly toDate,
-        Guid? actorId, bool includeMeasurements, CancellationToken cancellationToken,
-        bool createDefaultUnassignedMeasurementWhenNoRecurrence = false)
+        Guid? actorId, CancellationToken cancellationToken)
     {
         await SkipExpiredPastMeasurementTasksAsync(cancellationToken);
 
@@ -414,111 +388,15 @@ public sealed partial class WaterQualityOperations
         await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
         await _context.Database.ExecuteSqlRawAsync(
             "SELECT pg_advisory_xact_lock(hashtextextended('pool-operational-task-materializer', 0))", cancellationToken);
-        var configurations = includeMeasurements
-            ? await _context.PoolDutyMeasurementRecurrences.AsNoTracking()
-                .Where(item => item.IsActive && item.WeekStart.HasValue && item.WeekStart.Value >= WeekMonday(fromDate) &&
+        var configurations = await _context.PoolDutyMeasurementRecurrences.AsNoTracking()
+                .Where(item => item.IsActive && item.PreferredEmployeeId == null && item.WeekStart.HasValue && item.WeekStart.Value >= WeekMonday(fromDate) &&
                     item.WeekStart.Value <= WeekMonday(toDate))
-                .OrderBy(item => item.WeekStart).ToListAsync(cancellationToken)
-            : [];
-        var materialized = await MaterializeOperationalTasksForRangeAsync(fromDate, toDate, actorId,
+                .OrderBy(item => item.WeekStart).ToListAsync(cancellationToken);
+        var materialized = await MaterializeOperationalTasksForRangeAsync(effectiveFrom, toDate, actorId,
             configurations, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return materialized.CreatedCount;
-    }
-
-    private async Task<(int CreatedCount, int ExistingCount, int UnassignedCount)> MaterializeOperationalTasksForRangeAsync(
-        DateOnly fromDate, DateOnly toDate, Guid? actorId,
-        IReadOnlyCollection<PoolDutyMeasurementRecurrence> configurations, CancellationToken cancellationToken)
-    {
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-        var created = 0;
-        var existing = 0;
-        var unassigned = 0;
-        for (var date = fromDate; date <= toDate; date = date.AddDays(1))
-        {
-            foreach (var window in FixedShifts.All)
-            {
-                var windowId = window.Id == FixedShifts.Morning.Id
-                    ? PoolDutyInspectionWindows.Morning
-                    : PoolDutyInspectionWindows.Afternoon;
-                var exists = await _context.PoolDutySchedules.AnyAsync(item =>
-                    item.TaskType == PoolDutyTaskTypes.EquipmentChecklist && item.DutyDate == date &&
-                    item.InspectionWindow == windowId, cancellationToken);
-                if (exists)
-                {
-                    existing++;
-                    continue;
-                }
-
-                var scheduledAt = LocalToUtc(date, window.StartTime);
-                var eligible = await FindEligibleShiftsAsync(scheduledAt, null, null, cancellationToken);
-                _context.PoolDutySchedules.Add(new PoolDutySchedule
-                {
-                    Id = Guid.NewGuid(),
-                    TaskType = PoolDutyTaskTypes.EquipmentChecklist,
-                    DutyDate = date,
-                    InspectionWindow = windowId,
-                    ScheduledAtUtc = scheduledAt,
-                    DueAtUtc = LocalToUtc(date, window.EndTime),
-                    Status = "Unassigned",
-                    UnassignedReason = eligible.Count == 0 ? "NO_ELIGIBLE_WORK_SHIFT" : "ADMIN_ASSIGNMENT_REQUIRED",
-                    AssignmentType = "Auto",
-                    Revision = 1,
-                    CreatedBy = actorId,
-                    CreatedAt = now,
-                    UpdatedAt = now
-                });
-                created++;
-            }
-        }
-
-        foreach (var recurrence in configurations)
-        {
-            var weekEnd = recurrence.WeekStart!.Value.AddDays(6);
-            var anchor = recurrence.AnchorDate;
-            for (var date = anchor; date <= weekEnd; date = date.AddDays(3))
-            {
-                if (date < fromDate || date > toDate) continue;
-                var scheduledAt = LocalToUtc(date, recurrence.ScheduledTime);
-                var exists = await _context.PoolDutySchedules.AnyAsync(item =>
-                    item.TaskType == PoolDutyTaskTypes.Measurement && item.DutyDate == date &&
-                    item.ScheduledAtUtc == scheduledAt && item.ShiftId == recurrence.ShiftId &&
-                    (item.AssignedEmployeeId == recurrence.PreferredEmployeeId ||
-                     item.PreferredEmployeeId == recurrence.PreferredEmployeeId), cancellationToken);
-                if (exists)
-                {
-                    existing++;
-                    continue;
-                }
-
-                var eligible = await FindEligibleShiftAsync(recurrence.PreferredEmployeeId, date, scheduledAt,
-                    recurrence.ShiftId, cancellationToken);
-                _context.PoolDutySchedules.Add(new PoolDutySchedule
-                {
-                    Id = Guid.NewGuid(),
-                    TaskType = PoolDutyTaskTypes.Measurement,
-                    DutyDate = date,
-                    ShiftId = recurrence.ShiftId,
-                    PreferredEmployeeId = recurrence.PreferredEmployeeId,
-                    EmployeeShiftId = eligible?.Id,
-                    AssignedEmployeeId = eligible?.EmployeeId,
-                    MeasurementRecurrenceId = recurrence.Id,
-                    ScheduledAtUtc = scheduledAt,
-                    Status = eligible is null ? "Unassigned" : "Scheduled",
-                    UnassignedReason = eligible is null ? "NO_ELIGIBLE_WORK_SHIFT" : null,
-                    AssignmentType = "Auto",
-                    Revision = 1,
-                    CreatedBy = actorId ?? recurrence.CreatedBy,
-                    CreatedAt = now,
-                    UpdatedAt = now
-                });
-                created++;
-                if (eligible is null) unassigned++;
-            }
-        }
-
-        return (created, existing, unassigned);
     }
 
     private static DateOnly WeekMonday(DateOnly date) => date.AddDays(-((int)date.DayOfWeek + 6) % 7);
@@ -531,14 +409,14 @@ public sealed partial class WaterQualityOperations
             ?? throw new KeyNotFoundException("Không tìm thấy công việc.");
         if (task.Status is "Completed" or "Cancelled") return [];
         var atUtc = TaskPerformanceTime(task, _timeProvider.GetUtcNow().UtcDateTime);
-        var requiredShiftId = task.TaskType == PoolDutyTaskTypes.Measurement ? task.ShiftId : null;
+        var requiredShiftId = task.TaskType == PoolDutyTaskTypes.Cleaning ? null : task.ShiftId;
         var candidates = await FindEligibleShiftsAsync(atUtc, null, requiredShiftId, cancellationToken);
         if (task.TaskType == PoolDutyTaskTypes.EquipmentChecklist && task.ScheduledAtUtc.HasValue && task.DueAtUtc.HasValue)
         {
             candidates = candidates.Where(item =>
             {
                 var interval = StaffAttendanceTiming.Interval(item.WorkDate, item.Shift);
-                return interval.Start <= task.ScheduledAtUtc.Value && interval.End >= task.DueAtUtc.Value;
+                return interval.Start <= atUtc && interval.End >= task.DueAtUtc.Value;
             }).ToList();
         }
         return candidates.Select(item => new PoolDutyEligibleEmployeeDto
@@ -672,10 +550,10 @@ public sealed partial class WaterQualityOperations
         }
 
         var candidate = (await FindEligibleShiftsAsync(TaskPerformanceTime(task, _timeProvider.GetUtcNow().UtcDateTime),
-                command.EmployeeId, task.TaskType == PoolDutyTaskTypes.Measurement ? task.ShiftId : null, cancellationToken))
+                command.EmployeeId, task.TaskType == PoolDutyTaskTypes.Cleaning ? null : task.ShiftId, cancellationToken))
             .Where(item => task.TaskType != PoolDutyTaskTypes.EquipmentChecklist ||
                 (task.ScheduledAtUtc.HasValue && task.DueAtUtc.HasValue &&
-                 StaffAttendanceTiming.Interval(item.WorkDate, item.Shift).Start <= task.ScheduledAtUtc.Value &&
+                  StaffAttendanceTiming.Interval(item.WorkDate, item.Shift).Start <= TaskPerformanceTime(task, _timeProvider.GetUtcNow().UtcDateTime) &&
                  StaffAttendanceTiming.Interval(item.WorkDate, item.Shift).End >= task.DueAtUtc.Value))
             .SingleOrDefault(item => item.Id == command.EmployeeShiftId)
             ?? throw new InvalidOperationException("Nhân viên phải là cứu hộ đang làm việc và có ca hợp lệ tại giờ công việc.");
@@ -762,7 +640,7 @@ public sealed partial class WaterQualityOperations
     public async Task MaterializeDueOperationalTasksAsync(CancellationToken cancellationToken)
     {
         var today = VietnamTimeBoundary.GetDate(_timeProvider);
-        await EnsureOperationalTasksForRangeAsync(today, today, null, true, cancellationToken);
+        await EnsureOperationalTasksForRangeAsync(today, today, null, cancellationToken);
         await QueueDueOperationalTaskNoticesAsync(cancellationToken);
     }
 
@@ -1027,9 +905,15 @@ public sealed partial class WaterQualityOperations
     private static DateTime LocalToUtc(DateOnly date, TimeOnly time) =>
         TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(time, DateTimeKind.Unspecified), VietnamTimeZone);
 
-    private static DateTime TaskPerformanceTime(PoolDutySchedule task, DateTime nowUtc) =>
-        task.TaskType is PoolDutyTaskTypes.Cleaning ? nowUtc : task.ScheduledAtUtc ?? LocalToUtc(task.DutyDate,
-            task.InspectionWindow == PoolDutyInspectionWindows.Afternoon ? FixedShifts.Afternoon.StartTime : FixedShifts.Morning.StartTime);
+    private static DateTime TaskPerformanceTime(PoolDutySchedule task, DateTime nowUtc)
+    {
+        if (task.TaskType is PoolDutyTaskTypes.Cleaning) return nowUtc;
+        var window = task.ShiftId.HasValue ? FixedShifts.FindById(task.ShiftId.Value) : null;
+        window ??= task.InspectionWindow == PoolDutyInspectionWindows.Afternoon ? FixedShifts.Afternoon : FixedShifts.Morning;
+        var shiftStart = LocalToUtc(task.DutyDate, window.StartTime);
+        // Scheduling precedes the working shift; eligibility still refers to the original shift.
+        return task.ScheduledAtUtc == shiftStart.AddMinutes(-30) ? shiftStart : task.ScheduledAtUtc ?? shiftStart;
+    }
 
     private static string TaskMessage(PoolDutySchedule task, string? employeeName) =>
         $"{employeeName?.Trim() ?? "Nhân viên"}, bạn được giao {(task.TaskType == PoolDutyTaskTypes.Measurement ? "đo chất lượng nước" : task.TaskType == PoolDutyTaskTypes.Cleaning ? "xử lý chất lượng nước" : "kiểm tra thiết bị")} ngày {task.DutyDate:dd/MM/yyyy}.";

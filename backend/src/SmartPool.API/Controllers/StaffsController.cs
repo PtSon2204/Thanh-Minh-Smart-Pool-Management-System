@@ -137,6 +137,11 @@ namespace SmartPool.API.Controllers
         [ProducesResponseType(typeof(AssignShiftResponse), StatusCodes.Status201Created)]
         public async Task<IActionResult> AssignShift([FromBody] AssignShiftCommand command, CancellationToken cancellationToken)
         {
+            if (command.CancelledAssignmentId.HasValue)
+            {
+                if (!User.HasRole(RoleEnum.ADMIN) || !TryGetUserId(out var actorId)) return Forbid();
+                command.ActorId = actorId;
+            }
             return await SendAsync(command, cancellationToken, StatusCodes.Status201Created);
         }
 
@@ -152,11 +157,12 @@ namespace SmartPool.API.Controllers
 
         /// <summary>Hủy phân công ca làm việc.</summary>
         [HttpDelete("schedule/{id:guid}")]
-        [RequirePermission("staff_schedule", "delete")]
+        [Authorize(Policy = AuthorizationPolicies.AdminOnly), RequirePermission("staff_schedule", "delete")]
         [ProducesResponseType(typeof(CancelShiftAssignmentResponse), StatusCodes.Status200OK)]
-        public async Task<IActionResult> CancelShift(Guid id, CancellationToken cancellationToken)
+        public async Task<IActionResult> CancelShift(Guid id, CancellationToken cancellationToken, [FromQuery] string? reason = null)
         {
-            return await SendAsync(new CancelShiftAssignmentCommand { Id = id }, cancellationToken);
+            if (!User.HasRole(RoleEnum.ADMIN) || !TryGetUserId(out var actorId)) return Forbid();
+            return await SendAsync(new CancelShiftAssignmentCommand { Id = id, Reason = reason, ActorId = actorId }, cancellationToken);
         }
 
         /// <summary>Ghi nhận giờ vào ca.</summary>

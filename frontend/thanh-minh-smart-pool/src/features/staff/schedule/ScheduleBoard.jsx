@@ -17,6 +17,7 @@ function AssignmentTag({
   isAdmin,
   onCancel,
   onReplace,
+  onRefill,
   cancelPending,
   replacePending,
   actionsDisabled,
@@ -70,6 +71,9 @@ function AssignmentTag({
           </Button>
         </Space>
       )}
+      {!pending && isAdmin && assignment.status === "Cancelled" && assignment.workDate >= vietnamToday() && (
+        <Button type="link" size="small" disabled={actionsDisabled || assignment.refillClosed} onClick={() => onRefill(assignment)}>{assignment.refillClosed ? "Đã khóa bổ sung" : "Bổ sung nhân viên"}</Button>
+      )}
     </div>
   );
 }
@@ -84,6 +88,7 @@ function ShiftCard({
   onAttendance,
   onCancel,
   onReplace,
+  onRefill,
   cancelId,
   replaceId,
   actionsDisabled,
@@ -140,6 +145,7 @@ function ShiftCard({
             isAdmin={isAdmin}
             onCancel={onCancel}
             onReplace={onReplace}
+            onRefill={onRefill}
             cancelPending={cancelId === assignment.id}
             replacePending={replaceId === assignment.id}
             actionsDisabled={actionsDisabled}
@@ -182,6 +188,7 @@ export default function ScheduleBoard({
   onAttendance,
   onCancel,
   onReplace,
+  onRefill,
   cancelId,
   replaceId,
   actionsDisabled,
@@ -236,6 +243,7 @@ export default function ScheduleBoard({
                     isAdmin={isAdmin}
                     key={group.shift.shiftId}
                     onAdd={(shift) => onAdd({ ...shift, workDate })}
+                    onRefill={onRefill}
                     onRemove={onRemove}
                     onAttendance={onAttendance}
                     onCancel={onCancel}
