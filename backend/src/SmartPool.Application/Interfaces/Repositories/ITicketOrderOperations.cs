@@ -13,9 +13,7 @@ public interface ITicketOrderOperations
     Task SaveChangesAsync(CancellationToken cancellationToken);
 
     // OrderDetails
-    Task<List<OrderDetail>> GetOrderDetailsByOrderIdAsync(Guid orderId, CancellationToken cancellationToken);
     Task<List<OrderDetail>> GetTicketOrderDetailsByOrderIdsAsync(IEnumerable<Guid> orderIds, CancellationToken cancellationToken);
-    Task<List<OrderDetail>> GetTicketOrderDetailsByOrderIdAsync(Guid orderId, CancellationToken cancellationToken);
 
     // Payments
     Task<Payment?> GetPaymentByTransactionRefAsync(string transactionRef, CancellationToken cancellationToken);

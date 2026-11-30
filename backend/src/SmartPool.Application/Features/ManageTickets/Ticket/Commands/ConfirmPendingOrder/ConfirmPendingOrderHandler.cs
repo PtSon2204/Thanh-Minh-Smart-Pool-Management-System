@@ -172,6 +172,22 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
                 });
             }
 
+            var completedPayments = await _ticketOrderOperations.GetCompletedPaymentsByOrderIdAsync(
+                order.Id, pendingPayment.Id, cancellationToken);
+            decimal totalPaid = completedPayments.Sum(p => p.Amount) + request.ActualAmount;
+
+            if (totalPaid < order.FinalAmount)
+            {
+                // Persist incoming receipt for reconciliation/cumulative payment, keep order PENDING without issuing tickets.
+                await _ticketOrderOperations.SaveIncomingPaymentAsync(bankPayment, cancellationToken);
+                return new(new ConfirmPendingOrderResponse
+                {
+                    Success = false,
+                    OrderId = order.Id,
+                    Message = $"Underpayment. Expected: {order.FinalAmount}, Total received so far: {totalPaid}, Remaining: {order.FinalAmount - totalPaid}"
+                });
+            }
+
             pendingPayment.Status = PaymentStatusEnum.COMPLETED.ToString();
             pendingPayment.PaymentTime = now;
 
@@ -185,7 +201,7 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
                 Message = "Confirmed and tickets generated."
             };
 
-            var orderDetails = await _ticketOrderOperations.GetOrderDetailsByOrderIdAsync(order.Id, cancellationToken);
+            var orderDetails = await _ticketOrderOperations.GetTicketOrderDetailsByOrderIdsAsync([order.Id], cancellationToken);
 
             DateTime issueDate = _timeProvider.GetUtcNow().UtcDateTime;
             var tickets = new List<Domain.Entities.Ticket>();
