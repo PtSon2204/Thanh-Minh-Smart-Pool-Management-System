@@ -25,8 +25,10 @@ public sealed class StaffLeaveRequestIntegrationTests
     {
         await using var f = await StaffWorkPatternTestFixture.CreateAsync();
         var now = f.Clock.GetUtcNow().UtcDateTime;
-        var pending = new StaffLeaveRequest { Id = Guid.NewGuid(), EmployeeId = f.EmployeeId, Scope = "Day", RequestedDate = f.Today.AddDays(1), Reason = "Test pending", Status = "Pending", CreatedAtUtc = now.AddMinutes(-2) };
-        var approved = new StaffLeaveRequest { Id = Guid.NewGuid(), EmployeeId = f.EmployeeId, Scope = "Day", RequestedDate = f.Today.AddDays(2), Reason = "Test approved", Status = "Approved", CreatedAtUtc = now };
+        var pendingShift = await f.AddAssignmentAsync(f.Today.AddDays(1), f.MorningShiftId);
+        var approvedShift = await f.AddAssignmentAsync(f.Today.AddDays(2), f.MorningShiftId);
+        var pending = new StaffLeaveRequest { Id = Guid.NewGuid(), EmployeeId = f.EmployeeId, Scope = "Day", RequestedDate = f.Today.AddDays(1), EmployeeShiftIdsJson = System.Text.Json.JsonSerializer.Serialize(new[] { pendingShift.Id }), Reason = "Test pending", Status = "Pending", CreatedAtUtc = now.AddMinutes(-2) };
+        var approved = new StaffLeaveRequest { Id = Guid.NewGuid(), EmployeeId = f.EmployeeId, Scope = "Day", RequestedDate = f.Today.AddDays(2), EmployeeShiftIdsJson = System.Text.Json.JsonSerializer.Serialize(new[] { approvedShift.Id }), Reason = "Test approved", Status = "Approved", CreatedAtUtc = now, DecisionActorId = f.AdminId, DecisionAtUtc = now };
         f.Context.StaffLeaveRequests.AddRange(pending, approved);
         await f.Context.SaveChangesAsync();
         try
