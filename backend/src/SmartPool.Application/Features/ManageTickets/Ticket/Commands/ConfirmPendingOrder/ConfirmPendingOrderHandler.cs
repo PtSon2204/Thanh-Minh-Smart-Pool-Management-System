@@ -5,6 +5,7 @@ using SmartPool.Domain.Entities;
 using SmartPool.Domain.Enums;
 using SmartPool.Application.Features.ManageTickets.Ticket.DTOs;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SmartPool.Application.Features.Notifications.Models;
 using SmartPool.Application.Features.Notifications.Services;
@@ -23,6 +24,7 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
         private readonly IEmailService? _emailService;
         private readonly IEmailHistoryStore? _historyStore;
         private readonly ILogger<ConfirmPendingOrderHandler>? _logger;
+        private readonly IServiceScopeFactory? _scopeFactory;
 
         public ConfirmPendingOrderHandler(
             ITicketTypeOperations ticketTypeOperations,
@@ -33,7 +35,8 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
             IUserOperations? userOperations = null,
             IEmailService? emailService = null,
             IEmailHistoryStore? historyStore = null,
-            ILogger<ConfirmPendingOrderHandler>? logger = null)
+            ILogger<ConfirmPendingOrderHandler>? logger = null,
+            IServiceScopeFactory? scopeFactory = null)
         {
             _ticketTypeOperations = ticketTypeOperations;
             _ticketOrderOperations = ticketOrderOperations;
@@ -44,6 +47,7 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
             _emailService = emailService;
             _historyStore = historyStore;
             _logger = logger;
+            _scopeFactory = scopeFactory;
         }
 
         public async Task<ConfirmPendingOrderResponse> Handle(ConfirmPendingOrderCommand request, CancellationToken cancellationToken)
@@ -57,25 +61,63 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
                 return new ConfirmPendingOrderResponse { Success = false, Message = "TransactionRef not found." };
             }
 
-            return await _orderPayments.ExecuteLockedAsync(pendingPayment.OrderId,
-                (order, token) => ConfirmLockedAsync(request, order, token), cancellationToken);
+            Order? committedOrder = null;
+            IReadOnlyList<Domain.Entities.Ticket>? issuedTickets = null;
+            Dictionary<Guid, Domain.Entities.TicketType>? ticketTypes = null;
+
+            var response = await _orderPayments.ExecuteLockedAsync(pendingPayment.OrderId,
+                async (order, token) =>
+                {
+                    var locked = await ConfirmLockedAsync(request, order, token);
+                    committedOrder = locked.Order;
+                    issuedTickets = locked.Tickets;
+                    ticketTypes = locked.TicketTypes;
+                    return locked.Response;
+                }, cancellationToken);
+
+            if (committedOrder != null && issuedTickets is { Count: > 0 })
+            {
+                // Dispatch after transaction commit so slow/failing SMTP never blocks the SePay webhook.
+                if (_scopeFactory != null)
+                {
+                    _ = Task.Run(() => SendConfirmationEmailInBackgroundAsync(
+                        _scopeFactory, committedOrder, issuedTickets, ticketTypes));
+                }
+                else
+                {
+                    await TrySendConfirmationEmailAsync(
+                        committedOrder, issuedTickets, ticketTypes,
+                        _userOperations, _emailService, _historyStore, _logger, cancellationToken);
+                }
+            }
+
+            return response;
         }
 
-        private async Task<ConfirmPendingOrderResponse> ConfirmLockedAsync(ConfirmPendingOrderCommand request,
+        private sealed record LockedConfirmOutcome(
+            ConfirmPendingOrderResponse Response,
+            Order? Order = null,
+            IReadOnlyList<Domain.Entities.Ticket>? TicketsList = null,
+            Dictionary<Guid, Domain.Entities.TicketType>? TicketTypes = null)
+        {
+            public IReadOnlyList<Domain.Entities.Ticket> Tickets => TicketsList ?? [];
+        }
+
+        private async Task<LockedConfirmOutcome> ConfirmLockedAsync(ConfirmPendingOrderCommand request,
             Order? order, CancellationToken cancellationToken)
         {
             if (order == null)
             {
-                return new ConfirmPendingOrderResponse { Success = false, Message = "Order not found." };
+                return new(new ConfirmPendingOrderResponse { Success = false, Message = "Order not found." });
             }
 
             // Re-read after acquiring the lock; expiry or another webhook may have run in between.
             var pendingPayment = await _ticketOrderOperations.GetPaymentByOrderAndRefAsync(
                 order.Id, request.TransactionRef, cancellationToken);
             if (pendingPayment == null)
-                return new ConfirmPendingOrderResponse { Success = false, Message = "TransactionRef not found." };
+                return new(new ConfirmPendingOrderResponse { Success = false, Message = "TransactionRef not found." });
             if (request.ActualAmount < 0 || (request.ActualAmount == 0 && order.FinalAmount > 0))
-                return new ConfirmPendingOrderResponse { Success = false, Message = "Invalid incoming amount." };
+                return new(new ConfirmPendingOrderResponse { Success = false, Message = "Invalid incoming amount." });
 
             var now = _timeProvider.GetUtcNow().UtcDateTime;
             var expired = OnlineOrderPaymentPolicy.TryExpire(order, pendingPayment, now);
@@ -89,12 +131,12 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
                 if (duplicate != null)
                 {
                     if (expired) await _ticketOrderOperations.SaveChangesAsync(cancellationToken);
-                    return new ConfirmPendingOrderResponse
+                    return new(new ConfirmPendingOrderResponse
                     {
                         Success = true,
                         Message = "Already processed (idempotent).",
                         OrderId = order.Id
-                    };
+                    });
                 }
             }
 
@@ -120,33 +162,30 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
             {
                 // Persist additional/late receipts for reconciliation, without issuing tickets again.
                 await _ticketOrderOperations.SaveIncomingPaymentAsync(bankPayment, cancellationToken);
-                return new ConfirmPendingOrderResponse
+                return new(new ConfirmPendingOrderResponse
                 {
                     Success = true,
                     OrderId = order.Id,
                     Message = order.Status == "CANCELLED"
                         ? "Order cancelled. Incoming payment recorded for reconciliation; no tickets issued."
                         : "Order already completed. Incoming payment recorded."
-                };
+                });
             }
 
             var completedPayments = await _ticketOrderOperations.GetCompletedPaymentsByOrderIdAsync(
                 order.Id, pendingPayment.Id, cancellationToken);
-
             decimal totalPaid = completedPayments.Sum(p => p.Amount) + request.ActualAmount;
 
             if (totalPaid < order.FinalAmount)
             {
-                order.Status = "PARTIAL";
-                order.UpdatedAt = now;
-                await _ticketOrderOperations.UpdateOrderWithPaymentAsync(order, bankPayment, cancellationToken);
-
-                return new ConfirmPendingOrderResponse
+                // Persist incoming receipt for reconciliation/cumulative payment, keep order PENDING without issuing tickets.
+                await _ticketOrderOperations.SaveIncomingPaymentAsync(bankPayment, cancellationToken);
+                return new(new ConfirmPendingOrderResponse
                 {
-                    Success = true,
+                    Success = false,
                     OrderId = order.Id,
                     Message = $"Underpayment. Expected: {order.FinalAmount}, Total received so far: {totalPaid}, Remaining: {order.FinalAmount - totalPaid}"
-                };
+                });
             }
 
             pendingPayment.Status = PaymentStatusEnum.COMPLETED.ToString();
@@ -162,7 +201,7 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
                 Message = "Confirmed and tickets generated."
             };
 
-            var orderDetails = await _ticketOrderOperations.GetOrderDetailsByOrderIdAsync(order.Id, cancellationToken);
+            var orderDetails = await _ticketOrderOperations.GetTicketOrderDetailsByOrderIdsAsync([order.Id], cancellationToken);
 
             DateTime issueDate = _timeProvider.GetUtcNow().UtcDateTime;
             var tickets = new List<Domain.Entities.Ticket>();
@@ -213,19 +252,44 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
 
             _memoryCache.Set($"OrderTickets_{order.Id}", response.Tickets, TimeSpan.FromMinutes(10));
 
-            // Gửi email xác nhận kèm mã vé cho khách hàng (non-blocking / fault-tolerant)
-            await TrySendConfirmationEmailAsync(order, tickets, ticketTypesMap, cancellationToken);
+            return new(response, order, tickets, ticketTypesMap);
+        }
 
-            return response;
+        private async Task SendConfirmationEmailInBackgroundAsync(
+            IServiceScopeFactory scopeFactory,
+            Order order,
+            IReadOnlyList<Domain.Entities.Ticket> tickets,
+            Dictionary<Guid, Domain.Entities.TicketType>? ticketTypes)
+        {
+            try
+            {
+                using var scope = scopeFactory.CreateScope();
+                var userOperations = scope.ServiceProvider.GetService<IUserOperations>();
+                var emailService = scope.ServiceProvider.GetService<IEmailService>();
+                var historyStore = scope.ServiceProvider.GetService<IEmailHistoryStore>();
+                var logger = scope.ServiceProvider.GetService<ILogger<ConfirmPendingOrderHandler>>() ?? _logger;
+
+                await TrySendConfirmationEmailAsync(
+                    order, tickets, ticketTypes ?? [],
+                    userOperations, emailService, historyStore, logger, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "Lỗi gửi email nền cho đơn hàng {OrderId}: {Message}", order.Id, ex.Message);
+            }
         }
 
         private async Task TrySendConfirmationEmailAsync(
             Order order,
             IReadOnlyList<Domain.Entities.Ticket> tickets,
-            Dictionary<Guid, Domain.Entities.TicketType> ticketTypes,
+            Dictionary<Guid, Domain.Entities.TicketType>? ticketTypes,
+            IUserOperations? userOperations,
+            IEmailService? emailService,
+            IEmailHistoryStore? historyStore,
+            ILogger<ConfirmPendingOrderHandler>? logger,
             CancellationToken cancellationToken)
         {
-            if (_emailService == null || _userOperations == null || tickets.Count == 0)
+            if (emailService == null || userOperations == null || tickets.Count == 0)
             {
                 return;
             }
@@ -235,11 +299,11 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
                 User? user = null;
                 if (order.UserId.HasValue)
                 {
-                    user = await _userOperations.GetByIdAsync(order.UserId.Value, cancellationToken);
+                    user = await userOperations.GetByIdAsync(order.UserId.Value, cancellationToken);
                 }
                 else if (!string.IsNullOrWhiteSpace(order.CustomerPhone))
                 {
-                    user = await _userOperations.GetByPhoneOrUsernameAsync(order.CustomerPhone, cancellationToken);
+                    user = await userOperations.GetByPhoneOrUsernameAsync(order.CustomerPhone, cancellationToken);
                 }
 
                 if (user == null || string.IsNullOrWhiteSpace(user.Email))
@@ -250,7 +314,8 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
                 var emailTickets = new List<TicketEmailItemDto>();
                 foreach (var ticket in tickets)
                 {
-                    ticketTypes.TryGetValue(ticket.TicketTypeId, out var tt);
+                    Domain.Entities.TicketType? tt = null;
+                    ticketTypes?.TryGetValue(ticket.TicketTypeId, out tt);
                     var isVeLuot = string.Equals(tt?.TicketCategory, nameof(TicketCategoryEnum.VE_LUOT), StringComparison.OrdinalIgnoreCase);
 
                     string details = isVeLuot
@@ -288,11 +353,11 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
                     order.UpdatedAt ?? _timeProvider.GetUtcNow().UtcDateTime,
                     emailTickets);
 
-                await _emailService.SendAsync(user.Email, subject, htmlBody, cancellationToken);
+                await emailService.SendAsync(user.Email, subject, htmlBody, cancellationToken);
 
-                if (_historyStore != null)
+                if (historyStore != null)
                 {
-                    await _historyStore.AddLogAsync(new EmailHistoryItem
+                    await historyStore.AddLogAsync(new EmailHistoryItem
                     {
                         Recipient = user.Email,
                         RecipientName = recipientName,
@@ -306,7 +371,7 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPe
             }
             catch (Exception ex)
             {
-                _logger?.LogWarning(ex, "Không thể gửi email xác nhận vé cho đơn hàng {OrderId}. Lỗi: {Message}", order.Id, ex.Message);
+                logger?.LogWarning(ex, "Không thể gửi email xác nhận vé cho đơn hàng {OrderId}. Lỗi: {Message}", order.Id, ex.Message);
             }
         }
 

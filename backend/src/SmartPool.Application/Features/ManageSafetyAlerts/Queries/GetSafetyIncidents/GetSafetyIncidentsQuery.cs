@@ -5,7 +5,6 @@ namespace SmartPool.Application.Features.ManageSafetyAlerts.Queries.GetSafetyInc
 public sealed record GetSafetyIncidentsQuery : IRequest<GetSafetyIncidentsResult>
 {
     public string? Search { get; init; }
-    public string? Zone { get; init; }
     public string? SeverityLevel { get; init; }
     public string? Status { get; init; }
     public string? SourceType { get; init; }

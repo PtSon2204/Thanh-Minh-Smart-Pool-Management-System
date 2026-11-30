@@ -259,6 +259,33 @@ public sealed partial class SwimClassOperations
                 session.UpdatedAt))
             .ToListAsync(cancellationToken);
 
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var scheduledSessions = sessions.Where(session => session.Status == "Scheduled").ToList();
+        var canComplete = false;
+        if (role == "COACH" && swimClass.CreatedByUserId == userId &&
+            swimClass.Status == "Active" && scheduledSessions.Count > 0 &&
+            scheduledSessions.All(session => session.EndsAt < now))
+        {
+            var hasPendingRegistrations = await context.ClassRegistrations.AsNoTracking().AnyAsync(item =>
+                item.ClassId == classId && item.Status == "PendingApproval", cancellationToken);
+            if (!hasPendingRegistrations)
+            {
+                var registrations = await context.ClassRegistrations.AsNoTracking()
+                    .Where(item => item.ClassId == classId && item.Status == "Confirmed")
+                    .Select(item => new { item.Id, item.ConfirmedAt })
+                    .ToListAsync(cancellationToken);
+                var attendances = await context.ClassAttendances.AsNoTracking()
+                    .Where(item => item.Session.ClassId == classId &&
+                        (item.Status == "Verified" || item.Status == "Absent" || item.Status == "Approved"))
+                    .Select(item => new { item.SessionId, item.RegistrationId })
+                    .ToListAsync(cancellationToken);
+                var marked = attendances.Select(item => (item.SessionId, item.RegistrationId)).ToHashSet();
+                canComplete = scheduledSessions.All(session => registrations.All(registration =>
+                    (registration.ConfirmedAt is not null && registration.ConfirmedAt > session.EndsAt) ||
+                    marked.Contains((session.Id, registration.Id))));
+            }
+        }
+
         return new SwimClassDetailResponse(
             swimClass.Id,
             swimClass.Name,
@@ -276,7 +303,8 @@ public sealed partial class SwimClassOperations
             swimClass.UpdatedAt,
             sessions,
             swimClass.InactiveReason,
-            swimClass.InactivatedAt);
+            swimClass.InactivatedAt,
+            canComplete);
     }
 
     private IQueryable<SwimClass> VisibleTo(

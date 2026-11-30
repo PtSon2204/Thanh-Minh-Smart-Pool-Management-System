@@ -40,18 +40,27 @@ function QrImage({ url }) {
   )
 }
 
-export default function OnlineTicketPaymentModal({ payment, onClose, onFinish, onReturnToCart }) {
+export default function OnlineTicketPaymentModal({
+  payment,
+  onClose,
+  onFinish,
+  onReturnToCart,
+  completedSubTitle = 'Vé đã được phát hành và lưu vào thẻ của bạn.',
+  completedExtra,
+  expiredExtra,
+  maskClosable = true,
+}) {
   const { open, order, loading, error, secondsLeft, refresh, refreshing } = payment
   const [downloading, setDownloading] = useState(false)
   const completed = order?.status === 'COMPLETED'
   const cancelled = order?.status === 'CANCELLED'
-  const waiting = order?.status === 'PENDING' || order?.status === 'PARTIAL'
+  const waiting = order?.status === 'PENDING'
   const canPay = waiting && secondsLeft > 0 && !error
   const bank = import.meta.env.VITE_VIETQR_BANK_ID || '970422'
   const account = import.meta.env.VITE_VIETQR_ACCOUNT_NO || '1508200456788'
   const accountName = import.meta.env.VITE_VIETQR_ACCOUNT_NAME || 'PHAM THE SON'
   const bankDisplay = BANK_NAMES[String(bank).toUpperCase()] || bank
-  const parameters = new URLSearchParams({ amount: String(order?.remainingAmount ?? 0), addInfo: order?.transactionRef ?? '' })
+  const parameters = new URLSearchParams({ amount: String(order?.finalAmount ?? 0), addInfo: order?.transactionRef ?? '' })
   const qrUrl = canPay && order?.transactionRef
     ? `https://img.vietqr.io/image/${encodeURIComponent(bank)}-${encodeURIComponent(account)}-qr_only.png?${parameters}`
     : ''
@@ -86,6 +95,7 @@ export default function OnlineTicketPaymentModal({ payment, onClose, onFinish, o
   return (
     <Modal open={open} onCancel={onClose} footer={null} title={null} centered
       width={760} className="online-ticket-payment-modal" destroyOnHidden
+      maskClosable={maskClosable}
       styles={{ body: { padding: 0 } }}>
       {loading && !order ? (
         <div className="online-payment-loading"><Spin size="large" /><p>Đang tải thông tin đơn hàng...</p></div>
@@ -103,7 +113,7 @@ export default function OnlineTicketPaymentModal({ payment, onClose, onFinish, o
               {order.items?.map((item) => (
                 <div className="online-payment-item" key={item.ticketTypeId}>
                   <div><strong>{item.name}</strong><span>{item.quantity} × {currency(item.unitPrice)}</span></div>
-                  <strong>{currency(item.lineTotal)}</strong>
+                  <strong>{currency(item.lineTotal ?? item.quantity * item.unitPrice)}</strong>
                 </div>
               ))}
             </div>
@@ -111,24 +121,18 @@ export default function OnlineTicketPaymentModal({ payment, onClose, onFinish, o
               <div><span>Tạm tính</span><strong>{currency(order.subtotal)}</strong></div>
               {order.discountAmount > 0 && <div className="online-payment-discount"><span>Giảm giá đã áp dụng</span><strong>− {currency(order.discountAmount)}</strong></div>}
               <div className="online-payment-total"><span>Tổng thanh toán</span><strong>{currency(order.finalAmount)}</strong></div>
-              {order.paidAmount > 0 && <div><span>Đã nhận</span><strong>{currency(order.paidAmount)}</strong></div>}
-              {order.status === 'PARTIAL' && <div className="online-payment-remaining"><span>Còn thiếu</span><strong>{currency(order.remainingAmount)}</strong></div>}
             </div>
-            {order.status === 'PARTIAL' && !cancelled && <Alert type="warning" showIcon title="Đã nhận một phần thanh toán"
-              description="Mã QR đã cập nhật phần còn thiếu. Vui lòng hoàn tất trong thời gian còn lại." />}
             <p className="online-payment-order-note">Thông tin và giá tiền được xác nhận theo đơn hàng đã tạo.</p>
           </section>
           <section className="online-payment-transfer" aria-label="Thanh toán bằng mã QR">
             {completed ? (
               <Result status="success" icon={<CheckCircleOutlined />} title="Thanh toán thành công!"
-                subTitle="Vé đã được phát hành và lưu vào thẻ của bạn."
-                extra={<Button type="primary" size="middle" onClick={onFinish}>Xem thẻ của tôi</Button>} />
+                subTitle={completedSubTitle}
+                extra={completedExtra ?? <Button type="primary" size="middle" onClick={onFinish}>Xem thẻ của tôi</Button>} />
             ) : cancelled ? (
               <Result status="warning" title="Đơn hàng đã hết hạn"
-                subTitle={order.paidAmount > 0
-                  ? 'Đơn chưa được thanh toán đủ trong 5 phút nên đã tự hủy. Khoản tiền đã nhận được giữ lại để đối soát.'
-                  : 'Đơn chưa được thanh toán trong 5 phút nên đã tự hủy. Vui lòng tạo đơn mới để tiếp tục.'}
-                extra={<Button type="primary" size="middle" onClick={onReturnToCart}>Quay lại giỏ hàng</Button>} />
+                subTitle="Đơn chưa được thanh toán trong 5 phút nên đã tự hủy. Vui lòng tạo đơn mới để tiếp tục."
+                extra={expiredExtra ?? <Button type="primary" size="middle" onClick={onReturnToCart}>Quay lại giỏ hàng</Button>} />
             ) : (
               <>
                 <h3>Quét mã QR để thanh toán</h3>
@@ -179,7 +183,7 @@ export default function OnlineTicketPaymentModal({ payment, onClose, onFinish, o
                     <strong role="timer" aria-label="Thời gian thanh toán còn lại">{countdown}</strong>
                   </div>
                 </div>
-                <p className="online-payment-deadline-note">Đơn hàng tự hủy nếu chưa thanh toán đủ trong 5 phút.</p>
+                <p className="online-payment-deadline-note">Đơn hàng tự hủy nếu chưa thanh toán trong 5 phút.</p>
               </>
             )}
           </section>

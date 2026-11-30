@@ -15,13 +15,35 @@ public sealed class MonitoringRepository(SmartPoolDbContext db) : IMonitoringRep
         x.Id, x.CamId, x.Cam == null ? null : x.Cam.Name, x.Cam == null ? null : x.Cam.Location,
         x.TrackId, x.RiskEpisode, x.SeverityLevel.ToUpper(), x.Status.ToUpper(), x.ImageUrl, x.SnapshotStatus,
         x.IncidentId, x.VerifiedBy, x.VerifiedAt, x.CreatedAt, x.Box)
-        { ObservedAt = DateTime.SpecifyKind(x.WarningTime, DateTimeKind.Utc) };
+        { ObservedAt = DateTime.SpecifyKind(x.WarningTime, DateTimeKind.Utc),
+            HandledByName = x.Verifier == null ? null :
+                x.Verifier.UserProfile != null && x.Verifier.UserProfile.FullName.Trim() != ""
+                    ? x.Verifier.UserProfile.FullName : x.Verifier.Username };
+
+    public async Task<AlertFilterOptions> FiltersAsync(CancellationToken ct)
+    {
+        var query = Visible();
+        var areas = await query.Where(x => x.Cam != null && x.Cam.Location != null && x.Cam.Location != "")
+            .Select(x => x.Cam!.Location!).Distinct().OrderBy(x => x).ToArrayAsync(ct);
+        var severities = await query.Select(x => x.SeverityLevel.ToUpper()).Distinct().OrderBy(x => x).ToArrayAsync(ct);
+        var statuses = await query.Select(x => x.Status.ToUpper()).Distinct().OrderBy(x => x).ToArrayAsync(ct);
+        var cameras = await query.Where(x => x.Cam != null).Select(x => new { x.Cam!.Id, x.Cam.Name })
+            .Distinct().OrderBy(x => x.Name).ThenBy(x => x.Id).ToArrayAsync(ct);
+        // The UI presents calendar dates in Vietnam; filter bounds are sent as UTC instants.
+        var dates = await query.Select(x => x.WarningTime.AddHours(7).Date).Distinct().OrderByDescending(x => x).ToArrayAsync(ct);
+        return new(areas, severities, statuses, cameras.Select(x => new AlertCameraOption(x.Id, x.Name)).ToArray(),
+            dates.Select(x => x.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)).ToArray());
+    }
 
     public async Task<PagedResponse<AlertDto>> ListAsync(GetAlertsQuery request, Guid userId, bool admin, CancellationToken ct)
     {
         var query = Visible();
         if (request.CameraId.HasValue) query = query.Where(x => x.CamId == request.CameraId);
         if (request.Status != null) query = query.Where(x => x.Status.ToUpper() == request.Status);
+        if (request.Area != null) query = query.Where(x => x.Cam != null && x.Cam.Location == request.Area);
+        if (request.Severity != null) query = query.Where(x => x.SeverityLevel.ToUpper() == request.Severity);
+        if (request.FromTime is { } from) query = query.Where(x => x.WarningTime >= from.UtcDateTime);
+        if (request.ToTime is { } to) query = query.Where(x => x.WarningTime <= to.UtcDateTime);
         return new() { Items = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
             .Skip((request.Page - 1) * request.PageSize).Take(request.PageSize).Select(Projection).ToListAsync(ct),
             TotalCount = await query.CountAsync(ct), PageIndex = request.Page, PageSize = request.PageSize };
@@ -34,11 +56,33 @@ public sealed class MonitoringRepository(SmartPoolDbContext db) : IMonitoringRep
         db.Warnings.AsNoTracking().Where(x => x.RiskEpisode != null && x.RiskEpisode.StartsWith(prefix))
             .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).FirstOrDefaultAsync(ct);
 
+    public async Task<T> WithCameraEpisodeAsync<T>(Guid cameraId, string episodePrefix,
+        Func<IMonitoringWriteSession, CancellationToken, Task<T>> change, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await LockAsync($"camera:{cameraId:N}", ct);
+        // Identity wins over geometry and time: a person can move away from the
+        // original snapshot and remain in the same episode beyond the cooldown.
+        // Include handled rows so the lifecycle decision can enforce ACK/cancel.
+        var current = await db.Warnings
+            .Where(x => x.CamId == cameraId && x.RiskEpisode != null && x.RiskEpisode.StartsWith(episodePrefix))
+            .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).FirstOrDefaultAsync(ct);
+        // Nearby or overlapping boxes may belong to different swimmers. Never
+        // suppress a distinct track/episode using the position of a snapshot.
+        var result = await change(new WriteSession(db, current), ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return result;
+    }
+
     public async Task<T> WithAlertAsync<T>(Guid id, Func<IMonitoringWriteSession, CancellationToken, Task<T>> change, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var episode = await db.Warnings.AsNoTracking().Where(x => x.Id == id).Select(x => x.RiskEpisode).SingleOrDefaultAsync(ct);
-        if (episode?.LastIndexOf(':') is int separator && separator > 0) await LockAsync(episode[..(separator + 1)], ct);
+        var target = await db.Warnings.AsNoTracking().Where(x => x.Id == id)
+            .Select(x => new { x.CamId, x.RiskEpisode }).SingleOrDefaultAsync(ct);
+        // Serialize against WithCameraEpisodeAsync (which locks by cameraId) before locking the row.
+        if (target?.CamId is Guid cameraId) await LockAsync($"camera:{cameraId:N}", ct);
+        if (target?.RiskEpisode?.LastIndexOf(':') is int separator && separator > 0) await LockAsync(target.RiskEpisode[..(separator + 1)], ct);
         var warning = await db.Warnings.FromSqlInterpolated($"SELECT * FROM smart_pool.warnings WHERE id = {id} FOR UPDATE")
             .SingleOrDefaultAsync(ct) ?? throw new KeyNotFoundException();
         await db.Entry(warning).ReloadAsync(ct);

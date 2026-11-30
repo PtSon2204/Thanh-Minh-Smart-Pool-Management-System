@@ -60,6 +60,11 @@ public sealed class CreateSwimClassValidatorTests
         AssertError(Request(start: date, end: date), "RegistrationEndAt", "Thời gian kết thúc đăng ký phải sau thời gian bắt đầu.");
     }
 
+    [Fact]
+    public void Validate_RegistrationStartInPast_HasError() =>
+        AssertError(Request(start: DateTimeOffset.UtcNow.AddMinutes(-1)),
+            "RegistrationStartAt", "Thời gian bắt đầu đăng ký phải trong tương lai.");
+
     private void AssertError(CreateSwimClassCommand command, string property, string message)
     {
         ValidationResult result = _validator.Validate(command);
@@ -70,7 +75,7 @@ public sealed class CreateSwimClassValidatorTests
         decimal fee = 100000m, DateTimeOffset? start = null, DateTimeOffset? end = null) => new()
     {
         Name = name, Capacity = capacity, Fee = fee,
-        RegistrationStartAt = start ?? new DateTimeOffset(2026, 11, 20, 6, 0, 0, TimeSpan.FromHours(7)),
-        RegistrationEndAt = end ?? new DateTimeOffset(2026, 11, 21, 18, 0, 0, TimeSpan.FromHours(7))
+        RegistrationStartAt = start ?? DateTimeOffset.UtcNow.AddDays(1),
+        RegistrationEndAt = end ?? DateTimeOffset.UtcNow.AddDays(2)
     };
 }

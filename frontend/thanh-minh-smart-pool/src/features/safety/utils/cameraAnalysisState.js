@@ -4,6 +4,10 @@ export const MAX_OVERLAY_AGE_MS = 1000
 // không nhận được bất kỳ dữ liệu phân tích nào trong 10s mới xuống "chờ dữ liệu".
 export const MONITORING_STALE_MS = 10000
 
+export function isMonitoringFresh(lastGoodAt, now) {
+  return Number.isFinite(lastGoodAt) && now - lastGoodAt < MONITORING_STALE_MS
+}
+
 export function cameraAnalysisAge(data, now) {
   if (!data || !Number.isFinite(data.receivedAt)) return Infinity
   const age = now - data.receivedAt + Date.parse(data.serverTime) - Date.parse(data.observedAt)
@@ -13,7 +17,8 @@ export function cameraAnalysisAge(data, now) {
 export function metadataRejectionReason(current, incoming) {
   if (!current || !incoming) return null
   if (current.state === 'Connected' && !Number.isFinite(Date.parse(incoming.observedAt))) return 'empty-response'
-  if (current.trackingSession && incoming.trackingSession && current.trackingSession !== incoming.trackingSession) {
+  const changedSession = current.trackingSession && incoming.trackingSession && current.trackingSession !== incoming.trackingSession
+  if (changedSession) {
     const before = Date.parse(current.observedAt), next = Date.parse(incoming.observedAt)
     if (Number.isFinite(before) && Number.isFinite(next) && next < before) return 'older-session'
     if (Number.isFinite(before) && Number.isFinite(next) && next === before) {
@@ -21,7 +26,9 @@ export function metadataRejectionReason(current, incoming) {
       if (!(Number.isFinite(incomingProcessed) && Number.isFinite(currentProcessed) && incomingProcessed > currentProcessed)) return 'older-session'
     }
   }
-  if (Number.isInteger(current.rtpTimestamp) && Number.isInteger(incoming.rtpTimestamp)
+  // RTP clocks restart independently for a new source/worker session. Freshness
+  // across sessions is established above; RTP order only applies within one.
+  if (!changedSession && Number.isInteger(current.rtpTimestamp) && Number.isInteger(incoming.rtpTimestamp)
     && ((incoming.rtpTimestamp - current.rtpTimestamp) | 0) <= 0) return 'older-rtp'
   const before = Date.parse(current.processedAt), next = Date.parse(incoming.processedAt)
   return Number.isFinite(before) && Number.isFinite(next) && next < before ? 'older-processedAt' : null

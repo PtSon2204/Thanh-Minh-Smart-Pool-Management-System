@@ -16,10 +16,10 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Queries.GetOrderSt
         public List<OnlineOrderItemDto> Items { get; set; } = [];
         public List<TicketInfo> Tickets { get; set; } = new List<TicketInfo>();
 
-        /// <summary>Tổng số tiền đã nhận được từ các giao dịch chuyển khoản (dùng cho trường hợp PARTIAL).</summary>
+        /// <summary>Tổng số tiền đã nhận được từ các giao dịch chuyển khoản.</summary>
         public decimal PaidAmount { get; set; }
 
-        /// <summary>Số tiền còn thiếu (= FinalAmount - PaidAmount). > 0 khi trạng thái là PARTIAL.</summary>
+        /// <summary>Số tiền còn lại (= FinalAmount - PaidAmount).</summary>
         public decimal RemainingAmount { get; set; }
     }
 }

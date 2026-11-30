@@ -38,19 +38,11 @@ import './IncidentHistoryPage.css'
 const { Title, Text } = Typography
 const { RangePicker } = DatePicker
 
-const ZONES = [
-  { value: 'Tất cả', label: 'Tất cả khu vực' },
-  { value: 'Bể lớn', label: 'Bể lớn' },
-  { value: 'Bể trẻ em', label: 'Bể trẻ em' },
-]
-
 const SEVERITIES = [
   { value: 'Tất cả', label: 'Tất cả mức độ' },
   { value: 'EMERGENCY', label: 'Khẩn cấp' },
   { value: 'WARNING', label: 'Cảnh báo' },
 ]
-
-const STATUS_LABELS = { Pending: 'Chờ xử lý', 'In Progress': 'Đang xử lý', Resolved: 'Đã xử lý' }
 
 const SOURCES = [
   { value: 'Tất cả', label: 'Tất cả nguồn' },
@@ -69,7 +61,6 @@ export default function IncidentHistoryPage() {
 
   // Filters
   const [searchText, setSearchText] = useState('')
-  const [selectedZone, setSelectedZone] = useState('Tất cả')
   const [selectedSeverity, setSelectedSeverity] = useState('Tất cả')
   const [selectedSource, setSelectedSource] = useState('Tất cả')
   const [dateRange, setDateRange] = useState(null)
@@ -95,7 +86,6 @@ export default function IncidentHistoryPage() {
           pageNumber: page,
           pageSize,
           search: searchText.trim() || undefined,
-          zone: selectedZone !== 'Tất cả' ? selectedZone : undefined,
           severityLevel: selectedSeverity !== 'Tất cả' ? selectedSeverity : undefined,
           sourceType: selectedSource !== 'Tất cả' ? selectedSource : undefined,
           fromDate: dateRange?.[0] ? dateRange[0].startOf('day').toISOString() : undefined,
@@ -126,7 +116,7 @@ export default function IncidentHistoryPage() {
     return () => {
       ignore = true
     }
-  }, [page, pageSize, searchText, selectedZone, selectedSeverity, selectedSource, dateRange, refreshKey])
+  }, [page, pageSize, searchText, selectedSeverity, selectedSource, dateRange, refreshKey])
 
   useIncidentEvents(triggerRefresh)
 
@@ -193,11 +183,6 @@ export default function IncidentHistoryPage() {
         },
       },
       {
-        title: 'Trạng thái',
-        dataIndex: 'status',
-        render: status => <Tag color={status === 'Resolved' ? 'success' : 'warning'}>{STATUS_LABELS[status] || status}</Tag>,
-      },
-      {
         title: 'Thao tác',
         key: 'actions',
         width: 120,
@@ -248,7 +233,7 @@ export default function IncidentHistoryPage() {
       {/* ── Bộ lọc tìm kiếm ── */}
       <Card className="incident-filter-card" bordered={false}>
         <Row gutter={[12, 12]} align="middle">
-          <Col xs={24} sm={12} xl={7}>
+          <Col xs={24} sm={12} xl={9}>
             <Input
               placeholder="Tìm theo mã sự cố, nội dung, người báo..."
               prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
@@ -258,15 +243,7 @@ export default function IncidentHistoryPage() {
               allowClear
             />
           </Col>
-          <Col xs={12} sm={6} xl={4}>
-            <Select
-              value={selectedZone}
-              onChange={value => { setSelectedZone(value); setPage(1) }}
-              options={ZONES}
-              style={{ width: '100%' }}
-            />
-          </Col>
-          <Col xs={12} sm={6} xl={4}>
+          <Col xs={12} sm={6} xl={5}>
             <Select
               value={selectedSeverity}
               onChange={value => { setSelectedSeverity(value); setPage(1) }}
@@ -274,7 +251,7 @@ export default function IncidentHistoryPage() {
               style={{ width: '100%' }}
             />
           </Col>
-          <Col xs={12} sm={6} xl={4}>
+          <Col xs={12} sm={6} xl={5}>
             <Select
               value={selectedSource}
               onChange={value => { setSelectedSource(value); setPage(1) }}
@@ -399,11 +376,6 @@ export default function IncidentHistoryPage() {
                 </Space>
               </Descriptions.Item>
 
-              <Descriptions.Item label="Trạng thái" span={{ xs: 1, sm: 2 }}>
-                <Tag color={selectedIncident.status === 'Resolved' ? 'success' : 'warning'}>
-                  {STATUS_LABELS[selectedIncident.status] || selectedIncident.status}
-                </Tag>
-              </Descriptions.Item>
             </Descriptions>
 
             <Divider style={{ margin: '16px 0' }} />

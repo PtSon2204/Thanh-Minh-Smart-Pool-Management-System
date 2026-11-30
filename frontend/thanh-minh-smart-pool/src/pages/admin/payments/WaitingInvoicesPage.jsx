@@ -9,26 +9,21 @@ import {
   Row,
   Col,
   Tooltip,
-  Modal,
   Tag,
   message,
-  Spin,
-  Alert,
 } from 'antd'
 import {
   QrcodeOutlined,
   ReloadOutlined,
   SearchOutlined,
   ClockCircleOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  LoadingOutlined,
   PrinterOutlined,
   CreditCardOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { usePayments } from '../../../features/payments/hooks/usePayments'
 import { useOrderStatus } from '../../../features/tickets/hooks/useSellOfflineTicket'
+import OnlineTicketPaymentModal from '../../../features/payments/components/OnlineTicketPaymentModal'
 import './WaitingInvoicesPage.css'
 
 const { Title, Text } = Typography
@@ -96,7 +91,7 @@ export default function WaitingInvoicesPage() {
 
   // Polling order status khi modal QR đang mở
   const activeOrderId = activeRecord?.orderId
-  const { data: orderStatusData } = useOrderStatus(activeOrderId, {
+  const { data: orderStatusData, isLoading: isOrderStatusLoading, error: orderStatusError, refetch: refetchOrderStatus, isFetching: isOrderStatusFetching } = useOrderStatus(activeOrderId, {
     refetchInterval: (query) => {
       if (!qrModalOpen || !activeOrderId) return false
       const currentStatus = query?.state?.data?.status
@@ -110,20 +105,14 @@ export default function WaitingInvoicesPage() {
   const activeCreatedMs = activeRecord
     ? (activeRecord.createdAt ? new Date(activeRecord.createdAt).getTime() : new Date(activeRecord.paymentTime).getTime())
     : 0
-  const activeExpiresMs = activeRecord?.expiresAtUtc
-    ? new Date(activeRecord.expiresAtUtc).getTime()
-    : activeCreatedMs + 5 * 60 * 1000
+  const activeExpiresMs = orderStatusData?.expiresAtUtc
+    ? new Date(orderStatusData.expiresAtUtc).getTime()
+    : activeRecord?.expiresAtUtc
+      ? new Date(activeRecord.expiresAtUtc).getTime()
+      : activeCreatedMs + 5 * 60 * 1000
   const activeSecondsLeft = Math.max(0, Math.floor((activeExpiresMs - now) / 1000))
-  const activeMinutes = Math.floor(activeSecondsLeft / 60)
-  const activeSeconds = activeSecondsLeft % 60
-  const activeTimeDisplay = `${String(activeMinutes).padStart(2, '0')}:${String(activeSeconds).padStart(2, '0')}`
 
   const orderStatus = orderStatusData?.status
-  const isPaymentSuccess = orderStatus === 'COMPLETED'
-  const isPaymentExpired =
-    activeSecondsLeft <= 0 ||
-    orderStatus === 'CANCELLED' ||
-    orderStatus === 'FAILED'
 
   // Theo dõi khi đơn hàng hoàn thành hoặc bị hết hạn trong modal
   useEffect(() => {
@@ -160,20 +149,6 @@ export default function WaitingInvoicesPage() {
     setQrModalOpen(false)
     setActiveRecord(null)
   }
-
-  const bankId = import.meta.env.VITE_VIETQR_BANK_ID || '970422'
-  const accNo = import.meta.env.VITE_VIETQR_ACCOUNT_NO || '1508200456788'
-  const accName = import.meta.env.VITE_VIETQR_ACCOUNT_NAME || 'PHAM THE SON'
-
-  // Tính số tiền QR hiện tại (nếu chuyển thiếu thì lấy remainingAmount)
-  const qrAmount = (orderStatusData?.status === 'PARTIAL' && orderStatusData?.remainingAmount !== undefined)
-    ? orderStatusData.remainingAmount
-    : (activeRecord?.amount || 0)
-
-  const activeTxRef = activeRecord?.transactionRef || ''
-  const activeVietQRUrl = activeTxRef
-    ? `https://img.vietqr.io/image/${bankId}-${accNo}-compact2.png?amount=${qrAmount}&addInfo=${activeTxRef}&accountName=${encodeURIComponent(accName)}`
-    : ''
 
   const columns = [
     {
@@ -386,151 +361,39 @@ export default function WaitingInvoicesPage() {
       </Card>
 
       {/* 5. Modal Tiếp tục thanh toán */}
-      <Modal
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 24 }}>
-            <span style={{ fontSize: 18, fontWeight: 700, color: '#0077b6' }}>
-              Tiếp tục thanh toán: {activeRecord?.invoiceCode}
-            </span>
-            {activeSecondsLeft > 0 ? (
-              <Tag color={activeSecondsLeft < 120 ? 'error' : 'warning'} icon={<ClockCircleOutlined />}>
-                Còn {activeTimeDisplay}
-              </Tag>
-            ) : (
-              <Tag color="error">Đã hết hạn</Tag>
-            )}
-          </div>
-        }
-        open={qrModalOpen}
-        onCancel={handleCloseModal}
-        footer={null}
-        centered
-        width={420}
+      <OnlineTicketPaymentModal
+        payment={{
+          open: qrModalOpen,
+          order: orderStatusData,
+          loading: isOrderStatusLoading,
+          error: orderStatusError,
+          secondsLeft: activeSecondsLeft,
+          refresh: refetchOrderStatus,
+          refreshing: isOrderStatusFetching,
+        }}
+        onClose={handleCloseModal}
         maskClosable={false}
-      >
-        {isPaymentExpired ? (
-          <div style={{ textAlign: 'center', padding: '24px 8px' }}>
-            <CloseCircleOutlined style={{ fontSize: 56, color: '#ef4444', marginBottom: 16 }} />
-            <Title level={4} style={{ color: '#ef4444', margin: '0 0 8px' }}>
-              Giao dịch đã hết hạn!
-            </Title>
-            <p style={{ color: '#64748b', fontSize: 14, marginBottom: 20 }}>
-              Đơn hàng đã tự động bị hủy sau 5 phút và chuyển vào lịch sử thanh toán.
-            </p>
-            <Button type="primary" onClick={handleCloseModal}>
-              Đóng
+        completedSubTitle="Giao dịch đã được hệ thống ghi nhận và chuyển vào Lịch sử thanh toán."
+        completedExtra={
+          <Space size={12}>
+            <Button
+              type="primary"
+              icon={<PrinterOutlined />}
+              onClick={() => {
+                window.open(`/admin/payments/invoices/${activeRecord?.paymentId}/print`, '_blank')
+              }}
+            >
+              In hóa đơn điện tử
             </Button>
-          </div>
-        ) : isPaymentSuccess ? (
-          <div style={{ textAlign: 'center', padding: '24px 8px' }}>
-            <CheckCircleOutlined style={{ fontSize: 56, color: '#10b981', marginBottom: 16 }} />
-            <Title level={4} style={{ color: '#10b981', margin: '0 0 8px' }}>
-              Thanh toán thành công!
-            </Title>
-            <p style={{ color: '#64748b', fontSize: 14, marginBottom: 20 }}>
-              Giao dịch đã được hệ thống ghi nhận và chuyển vào Lịch sử thanh toán.
-            </p>
-            <Space size={12}>
-              <Button
-                type="primary"
-                icon={<PrinterOutlined />}
-                onClick={() => {
-                  window.open(`/admin/payments/invoices/${activeRecord?.paymentId}/print`, '_blank')
-                }}
-              >
-                In hóa đơn điện tử
-              </Button>
-              <Button onClick={handleCloseModal}>Đóng</Button>
-            </Space>
-          </div>
-        ) : (
-          <div style={{ textAlign: 'center' }}>
-            <p style={{ fontSize: 14, color: '#475569', marginBottom: 12 }}>
-              Vui lòng yêu cầu khách hàng quét mã VietQR bên dưới:
-            </p>
-
-            {/* Cảnh báo chuyển khoản thiếu */}
-            {orderStatusData?.status === 'PARTIAL' && (
-              <Alert
-                type="warning"
-                showIcon
-                style={{ textAlign: 'left', marginBottom: 14 }}
-                message="Khách chuyển thiếu tiền!"
-                description={
-                  <div>
-                    <div>Đã nhận: <strong>{formatCurrency(orderStatusData.paidAmount)}</strong></div>
-                    <div>Còn thiếu: <strong style={{ color: '#e11d48' }}>{formatCurrency(orderStatusData.remainingAmount)}</strong></div>
-                    <div style={{ fontSize: 12, marginTop: 4 }}>
-                      Mã QR bên dưới đã cập nhật đúng số tiền còn lại để khách quét nốt.
-                    </div>
-                  </div>
-                }
-              />
-            )}
-
-            <div
-              style={{
-                background: '#f8fafc',
-                padding: 16,
-                borderRadius: 12,
-                border: '1px solid #e2e8f0',
-                display: 'inline-block',
-                marginBottom: 16,
-              }}
-            >
-              {activeVietQRUrl ? (
-                <img
-                  src={activeVietQRUrl}
-                  alt="VietQR"
-                  style={{ width: '100%', maxWidth: 280, borderRadius: 8 }}
-                />
-              ) : (
-                <Spin size="large" />
-              )}
-            </div>
-
-            <div style={{ marginBottom: 12, background: '#f1f5f9', padding: '10px 16px', borderRadius: 8 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ color: '#64748b' }}>Khách hàng:</span>
-                <strong>{activeRecord?.customerName || 'Khách vãng lai'}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ color: '#64748b' }}>Chi tiết:</span>
-                <span style={{ fontWeight: 500 }}>{activeRecord?.itemsSummary}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ color: '#64748b' }}>Mã chuyển khoản:</span>
-                <strong style={{ color: '#0284c7' }}>{activeTxRef}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #cbd5e1', paddingTop: 6, marginTop: 6 }}>
-                <span style={{ color: '#0f172a', fontWeight: 600 }}>Cần thanh toán:</span>
-                <strong style={{ color: '#0284c7', fontSize: 17 }}>{formatCurrency(qrAmount)}</strong>
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#0284c7',
-                fontSize: 15,
-                fontWeight: 600,
-              }}
-            >
-              <LoadingOutlined style={{ marginRight: 8 }} /> Đang chờ hệ thống xác nhận tiền về...
-            </div>
-
-            <div style={{ marginTop: 12, fontSize: 12, color: '#94a3b8' }}>
-              ⏱️ Đơn hàng sẽ tự động hủy khi hết thời gian 5 phút.
-            </div>
-
-            <div style={{ marginTop: 16, borderTop: '1px solid #e2e8f0', paddingTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
-              <Button onClick={handleCloseModal}>Đóng</Button>
-            </div>
-          </div>
-        )}
-      </Modal>
+            <Button onClick={handleCloseModal}>Đóng</Button>
+          </Space>
+        }
+        expiredExtra={
+          <Button type="primary" onClick={handleCloseModal}>
+            Đóng
+          </Button>
+        }
+      />
     </div>
   )
 }

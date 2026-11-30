@@ -42,8 +42,13 @@ public sealed partial class SwimClassOperations
             sessions.Select(item => item.EndsAt).ToArray(), hasPendingRegistrations, hasMissingAttendances, now);
         swimClass.Status = "Completed";
         swimClass.UpdatedAt = NextVersionTimestamp(now, swimClass.UpdatedAt);
+        var notifications = await AddClassNotificationsAsync(classId, [coachUserId],
+            "Lớp dạy bơi đã kết thúc",
+            $"Lớp {swimClass.Name} đã kết thúc.",
+            "swim_class_completed", now, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await PublishClassNotificationsAsync(classId, notifications);
         return swimClass.Status;
     }
 }

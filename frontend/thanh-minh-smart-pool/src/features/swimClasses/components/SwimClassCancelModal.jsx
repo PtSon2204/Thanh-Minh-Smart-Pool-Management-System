@@ -39,7 +39,7 @@ export default function SwimClassCancelModal({ swimClass, session, onClose, onRe
     maskClosable={!mutation.isPending} destroyOnHidden>
     <p>{isSession
       ? 'Buổi học sẽ được đánh dấu đã hủy và các học viên liên quan sẽ nhận thông báo.'
-      : 'Lớp sẽ ngừng nhận đăng ký; mọi buổi tương lai sẽ bị hủy và các học viên liên quan sẽ nhận thông báo.'}</p>
+      : 'Lớp sẽ ngừng nhận đăng ký; mọi buổi chưa kết thúc sẽ bị hủy và các học viên liên quan sẽ nhận thông báo.'}</p>
     {error && <Alert type="error" showIcon title={error}
       action={mutation.error?.response?.status === 409
         ? <a onClick={() => { onClose(); onReload() }}>Tải lại lớp</a> : undefined} />}

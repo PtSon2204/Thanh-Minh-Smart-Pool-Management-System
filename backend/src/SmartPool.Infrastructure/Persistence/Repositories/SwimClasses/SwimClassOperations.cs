@@ -15,6 +15,7 @@ public sealed partial class SwimClassOperations(
     SmartPoolDbContext context,
     TimeProvider timeProvider,
     INotificationService notificationService,
+    IEmailService emailService,
     ILogger<SwimClassOperations> logger,
     Cloudinary cloudinary)
     : ISwimClassOperations

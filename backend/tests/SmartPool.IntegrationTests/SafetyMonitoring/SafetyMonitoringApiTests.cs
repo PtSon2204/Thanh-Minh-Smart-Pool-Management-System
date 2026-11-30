@@ -23,11 +23,12 @@ namespace SmartPool.IntegrationTests.SafetyMonitoring;
 public sealed partial class SafetyMonitoringTests
 {
     private readonly Dictionary<string, Guid> apiUserIds = new();
-    private async Task<WebApplication> ApiAsync(bool native = false, bool realCloudinary = false, Uri? simulator = null, string? snapshotPython = null)
+    private async Task<WebApplication> ApiAsync(bool native = false, bool realCloudinary = false, Uri? simulator = null, string? snapshotPython = null,
+        Action<IServiceCollection>? configureTestServices = null, Action<WebApplication>? configureTestRoutes = null)
     {
         await using var db = new SmartPoolDbContext(options);
-        var role = new Role { Id = Guid.NewGuid(), Name = "ADMIN", Permissions = "[]", IsDeleted = false };
-        db.Roles.Add(role);
+        var role = await db.Roles.SingleOrDefaultAsync(x => x.Name == "ADMIN");
+        if (role == null) { role = new Role { Id = Guid.NewGuid(), Name = "ADMIN", Permissions = "[]", IsDeleted = false }; db.Roles.Add(role); }
         var user = await db.Users.SingleAsync(x => x.Id == userId); user.RoleId = role.Id;
         await db.SaveChangesAsync();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = simulator == null ? null : "Testing" });
@@ -38,7 +39,7 @@ public sealed partial class SafetyMonitoringTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:DefaultConnection"] = db.Database.GetConnectionString(),
-            ["ConnectionStrings:Redis"] = "localhost:56379,abortConnect=false,connectTimeout=100,connectRetry=0,syncTimeout=100,asyncTimeout=100",
+            ["ConnectionStrings:Redis"] = "localhost:56679,abortConnect=false,connectTimeout=100,connectRetry=0,syncTimeout=100,asyncTimeout=100",
             ["JwtSettings:SecretKey"] = "safety-integration-tests-signing-key-at-least-32-bytes",
             ["JwtSettings:Issuer"] = "safety-tests", ["JwtSettings:Audience"] = "safety-tests", ["JwtSettings:AccessTokenExpirationMinutes"] = "5",
             ["CloudinarySettings:CloudName"] = "test", ["CloudinarySettings:ApiKey"] = "test", ["CloudinarySettings:ApiSecret"] = "test",
@@ -50,6 +51,13 @@ public sealed partial class SafetyMonitoringTests
             ["SafetyMonitoring:StoragePath"] = Path.Combine(RepositoryRoot(), "backend", ".test-runtime", "jobs", database),
             ["CameraSettings:FfmpegPath"] = Environment.GetEnvironmentVariable("SMARTPOOL_CAMERA_TEST_FFMPEG")
         });
+        // Test-only override: Windows/Docker may reserve part of the production
+        // default UDP range. Do not change host exclusions or production options.
+        if (Environment.GetEnvironmentVariable("SMARTPOOL_CAMERA_TEST_WEBRTC_PORT_START") is { Length: > 0 } startPort)
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
+                ["CameraSettings:WebRtc:BindAddress"] = "127.0.0.1",
+                ["CameraSettings:WebRtc:PortRangeStart"] = startPort,
+                ["CameraSettings:WebRtc:PortRangeEnd"] = Environment.GetEnvironmentVariable("SMARTPOOL_CAMERA_TEST_WEBRTC_PORT_END") ?? "52127" });
         builder.Services.AddApplicationServices(builder.Configuration);
         if (simulator != null) builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
             ["CameraSettings:AllowedEndpoints:0:Host"] = simulator.DnsSafeHost,
@@ -64,8 +72,10 @@ public sealed partial class SafetyMonitoringTests
         builder.Services.AddCors(c => c.AddDefaultPolicy(p => p.SetIsOriginAllowed(o => o.StartsWith("http://127.0.0.1:", StringComparison.Ordinal))
             .AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
         builder.Services.AddControllers().AddApplicationPart(typeof(CamerasController).Assembly);
+        configureTestServices?.Invoke(builder.Services);
         var app = builder.Build();
         app.UseCors(); app.UseAuthentication(); app.UseAuthorization(); app.MapControllers(); app.MapHubs();
+        configureTestRoutes?.Invoke(app);
         await app.StartAsync(); return app;
     }
     private static string RepositoryRoot()
@@ -197,6 +207,8 @@ public sealed partial class SafetyMonitoringTests
     {
         await using var app = await ApiAsync(realCloudinary: true);
         var id = Guid.Empty;
+        Guid? snapshotAssetId = null;
+        var pipelineCompleted = false;
         try
         {
             await using var db = new SmartPoolDbContext(options);
@@ -205,29 +217,83 @@ public sealed partial class SafetyMonitoringTests
             var outbox = app.Services.GetRequiredService<SmartPool.Infrastructure.SafetyMonitoring.AlertSnapshotQueue>();
             Assert.True(await outbox.StageAsync(command,
                 await File.ReadAllBytesAsync(Path.Combine(RepositoryRoot(), "frontend/thanh-minh-smart-pool/src/assets/anh-be-boi.jpg")), default));
-            var deadline = DateTime.UtcNow.AddSeconds(75);
+            snapshotAssetId = (await outbox.ReadAsync(Assert.Single(outbox.PendingFiles()), default)).Id;
+            // The durable worker retries transient upload faults with a 30 s upload
+            // timeout, ~2 s poll and a 2^n s backoff capped at 60 s. The poll window
+            // must outlive several retry rounds so one transient blip cannot starve it.
+            var deadline = DateTime.UtcNow.AddSeconds(180);
             Warning? warning;
             do
             {
                 await Task.Delay(1000);
                 warning = await db.Warnings.AsNoTracking().SingleOrDefaultAsync();
             } while (DateTime.UtcNow < deadline && warning == null);
+            if (warning == null) {
+                // Preserve the durable outbox state as evidence before failing.
+                var diagnostics = Path.Combine(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS") ?? Path.Combine(RepositoryRoot(), "backend", ".test-runtime"), "cloudinary-timeout.json");
+                Directory.CreateDirectory(Path.GetDirectoryName(diagnostics)!);
+                var pending = new Dictionary<string, object?>(StringComparer.Ordinal);
+                foreach (var path in outbox.PendingFiles())
+                {
+                    var job = await outbox.ReadAsync(path, default);
+                    pending[Path.GetFileName(path)] = new { job.Attempts, nextAttemptAt = job.NextAttemptAt.ToString("O") };
+                }
+                await File.WriteAllTextAsync(diagnostics, System.Text.Json.JsonSerializer.Serialize(new {
+                    waitedSeconds = 180,
+                    outbox = pending,
+                    warnings = await db.Warnings.CountAsync(),
+                    credentialSource = "SMARTPOOL_CLOUDINARY_TEST_* environment variables"
+                }));
+            }
             Assert.NotNull(warning);
             id = warning.Id;
             Assert.Equal("COMPLETED", warning.SnapshotStatus);
             Assert.StartsWith("https://res.cloudinary.com/", warning.ImageUrl);
+            // Independent public delivery verification, not just an SDK response URL.
+            using (var delivery = new HttpClient { Timeout = TimeSpan.FromSeconds(30) }) {
+                using var downloaded = await delivery.GetAsync(warning.ImageUrl);
+                Assert.Equal(HttpStatusCode.OK, downloaded.StatusCode);
+                Assert.StartsWith("image/", downloaded.Content.Headers.ContentType?.MediaType);
+                var bytes = await downloaded.Content.ReadAsByteArrayAsync();
+                var decode = new ProcessStartInfo(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON")!) {
+                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
+                    RedirectStandardOutput = true, RedirectStandardError = true };
+                decode.ArgumentList.Add("-c");
+                decode.ArgumentList.Add("import sys,cv2,numpy as np; a=cv2.imdecode(np.frombuffer(sys.stdin.buffer.read(),np.uint8),cv2.IMREAD_COLOR); assert a is not None and a.shape[0]>0 and a.shape[1]>0; print(str(a.shape[1])+'x'+str(a.shape[0]))");
+                using var decoder = Process.Start(decode)!;
+                var output = decoder.StandardOutput.ReadToEndAsync(); var error = decoder.StandardError.ReadToEndAsync();
+                await decoder.StandardInput.BaseStream.WriteAsync(bytes); decoder.StandardInput.Close();
+                await decoder.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+                Assert.Equal(0, decoder.ExitCode); Assert.Matches(@"^\d+x\d+", await output); Assert.Empty(await error);
+            }
             await Repo(db).HandleAsync(id, "ACKNOWLEDGED", userId, true, default);
             Assert.Equal(warning.ImageUrl, (await db.Incidents.AsNoTracking().SingleAsync(x => x.WarningId == id)).ImageIncidents);
             Assert.Equal(1, await db.Incidents.CountAsync());
+            pipelineCompleted = true;
         }
         finally
         {
             await app.StopAsync();
-            if (id != Guid.Empty)
+            if (snapshotAssetId is Guid assetId)
             {
-                var cleanup = await app.Services.GetRequiredService<CloudinaryDotNet.Cloudinary>()
-                    .DestroyAsync(new CloudinaryDotNet.Actions.DeletionParams($"smart-pool/incidents/{id:N}"));
-                Assert.True(cleanup.Error == null, "Cloudinary test asset cleanup failed.");
+                try {
+                    var cleanup = await app.Services.GetRequiredService<CloudinaryDotNet.Cloudinary>()
+                        .DestroyAsync(new CloudinaryDotNet.Actions.DeletionParams($"smart-pool/incidents/{assetId:N}"));
+                    if (pipelineCompleted) Assert.True(cleanup.Error == null, "Cloudinary test asset cleanup failed.");
+                    else if (cleanup.Error != null && Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS") is { Length: > 0 } artifactDirectory) {
+                        // Preserve the original pipeline assertion rather than masking
+                        // an authentication/render failure with the cleanup failure.
+                        Directory.CreateDirectory(artifactDirectory);
+                        await File.WriteAllTextAsync(Path.Combine(artifactDirectory, "cloudinary-cleanup.json"),
+                            System.Text.Json.JsonSerializer.Serialize(new { cleanupFailed = true, status = cleanup.StatusCode.ToString(), credentialsPrinted = false }));
+                    }
+                } catch (Exception failure) when (!pipelineCompleted) {
+                    if (Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS") is { Length: > 0 } artifactDirectory) {
+                        Directory.CreateDirectory(artifactDirectory);
+                        await File.WriteAllTextAsync(Path.Combine(artifactDirectory, "cloudinary-cleanup.json"),
+                            System.Text.Json.JsonSerializer.Serialize(new { cleanupFailed = true, failureType = failure.GetType().Name, credentialsPrinted = false }));
+                    }
+                }
             }
         }
     }

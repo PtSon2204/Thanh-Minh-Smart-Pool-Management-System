@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using SmartPool.Application.Features.ManageTickets.Ticket.Commands.ConfirmPendingOrder;
 using SmartPool.Application.Interfaces.Repositories;
@@ -99,21 +100,29 @@ public sealed class ConfirmPendingOrderHandlerTests
         h.TicketOrderOperations.Verify(o => o.ConfirmOrderAndAddTicketsAsync(It.IsAny<OrderEntity>(), It.IsAny<PaymentEntity>(), It.IsAny<PaymentEntity>(), It.IsAny<IEnumerable<TicketEntity>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact(DisplayName = "UTCID07 (N) - Tiền nhận thấp hơn số phải trả -> Đơn PARTIAL và lưu khoản nhận")]
-    public async Task UTCID07_Underpayment_MarksPartialAndPersistsReceipt()
+    [Fact(DisplayName = "UTCID07 (N) - Nhận thiếu tiền -> Ghi nhận payment đối soát, giữ đơn PENDING và không phát hành vé")]
+    public async Task UTCID07_Underpayment_RecordsPaymentWithoutCompletingOrderOrIssuingTickets()
     {
-        var h = new Harness(); h.Payments.Add(h.PendingPayment);
+        var userId = Guid.NewGuid();
+        var ticketType = new TicketTypeEntity { Id = Guid.NewGuid(), TicketCategory = nameof(TicketCategoryEnum.VE_LUOT) };
+        var detail = new OrderDetailEntity { Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), ItemId = ticketType.Id, Quantity = 1 };
+        var h = new Harness(userId: userId, details: [detail], ticketTypes: [ticketType]);
+        detail.OrderId = h.Order.Id;
+        h.Payments.Add(h.PendingPayment);
 
         var result = await h.Handle(h.Command(amount: 40, bankReference: "BANK-UNDER"));
 
-        Assert.True(result.Success);
-        Assert.Equal("PARTIAL", h.Order.Status);
+        Assert.False(result.Success);
+        Assert.Equal("PENDING", h.Order.Status);
         Assert.Equal("Underpayment. Expected: 100, Total received so far: 40, Remaining: 60", result.Message);
+        Assert.Equal("PENDING", h.PendingPayment.Status);
         var receipt = Assert.Single(h.AddedPayments);
         Assert.Equal(40, receipt.Amount);
         Assert.Equal("BANK-UNDER", receipt.TransactionRef);
         Assert.Equal("COMPLETED", receipt.Status);
-        h.TicketOrderOperations.Verify(o => o.UpdateOrderWithPaymentAsync(h.Order, It.IsAny<PaymentEntity>(), It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Empty(h.AddedTickets);
+        h.TicketOrderOperations.Verify(o => o.SaveIncomingPaymentAsync(It.IsAny<PaymentEntity>(), It.IsAny<CancellationToken>()), Times.Once);
+        h.TicketOrderOperations.Verify(o => o.ConfirmOrderAndAddTicketsAsync(It.IsAny<OrderEntity>(), It.IsAny<PaymentEntity>(), It.IsAny<PaymentEntity>(), It.IsAny<IEnumerable<TicketEntity>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact(DisplayName = "UTCID08 (N) - Nhận đủ tiền -> Hoàn tất đơn, cập nhật payment và phát hành vé")]
@@ -261,6 +270,56 @@ public sealed class ConfirmPendingOrderHandlerTests
         Assert.Single(h.AddedTickets);
     }
 
+    [Fact(DisplayName = "UTCID14 (N) - Có IServiceScopeFactory -> Gửi email chạy nền, webhook trả về ngay không chờ SMTP")]
+    public async Task UTCID14_CompletedOrder_DispatchesEmailInBackground_WithoutBlockingWebhook()
+    {
+        var userId = Guid.NewGuid();
+        var ticketType = new TicketTypeEntity { Id = Guid.NewGuid(), Name = "Vé bơi ngày", TicketCategory = nameof(TicketCategoryEnum.VE_LUOT) };
+        var detail = new OrderDetailEntity { Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), ItemId = ticketType.Id, Quantity = 1 };
+
+        var emailStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowEmailFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var scopedUsers = new Mock<IUserOperations>();
+        scopedUsers.Setup(u => u.GetByIdAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User { Id = userId, Username = "customer1", Email = "customer@example.com" });
+
+        var scopedEmail = new Mock<IEmailService>();
+        scopedEmail.Setup(e => e.SendAsync("customer@example.com", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                emailStarted.TrySetResult();
+                await allowEmailFinish.Task;
+            });
+
+        var scopedProvider = new Mock<IServiceProvider>();
+        scopedProvider.Setup(p => p.GetService(typeof(IUserOperations))).Returns(scopedUsers.Object);
+        scopedProvider.Setup(p => p.GetService(typeof(IEmailService))).Returns(scopedEmail.Object);
+
+        var scope = new Mock<IServiceScope>();
+        scope.Setup(s => s.ServiceProvider).Returns(scopedProvider.Object);
+
+        var scopeFactory = new Mock<IServiceScopeFactory>();
+        scopeFactory.Setup(f => f.CreateScope()).Returns(scope.Object);
+
+        var h = new Harness(userId: userId, details: [detail], ticketTypes: [ticketType], scopeFactory: scopeFactory.Object);
+        detail.OrderId = h.Order.Id;
+        h.Payments.Add(h.PendingPayment);
+
+        var handleTask = h.Handle(h.Command(amount: 100, bankReference: "BANK-ASYNC-EMAIL"));
+        var completedInTime = await Task.WhenAny(handleTask, Task.Delay(TimeSpan.FromSeconds(2)));
+        Assert.Same(handleTask, completedInTime);
+
+        var result = await handleTask;
+        Assert.True(result.Success);
+        Assert.Equal("COMPLETED", h.Order.Status);
+        Assert.Single(h.AddedTickets);
+
+        var startedInTime = await Task.WhenAny(emailStarted.Task, Task.Delay(TimeSpan.FromSeconds(2)));
+        Assert.Same(emailStarted.Task, startedInTime);
+        allowEmailFinish.TrySetResult();
+    }
+
     private sealed class Harness
     {
         public readonly OrderEntity Order;
@@ -281,7 +340,7 @@ public sealed class ConfirmPendingOrderHandlerTests
 
         public Harness(OrderEntity? order = null, Guid? userId = null,
             IEnumerable<OrderDetailEntity>? details = null, IEnumerable<TicketTypeEntity>? ticketTypes = null,
-            string orderStatus = "PENDING", bool missingOrder = false)
+            string orderStatus = "PENDING", bool missingOrder = false, IServiceScopeFactory? scopeFactory = null)
         {
             _missingOrder = missingOrder;
             Order = order ?? new OrderEntity { Id = Guid.NewGuid(), UserId = userId ?? Guid.NewGuid(), FinalAmount = 100, Status = orderStatus, CreatedAt = Now };
@@ -295,8 +354,12 @@ public sealed class ConfirmPendingOrderHandlerTests
                 .Returns((Guid orderId, string txRef, CancellationToken _) => Task.FromResult(Payments.FirstOrDefault(p => p.OrderId == orderId && p.TransactionRef == txRef)));
             TicketOrderOperations.Setup(o => o.GetCompletedPaymentsByOrderIdAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
                 .Returns((Guid orderId, Guid? excludeId, CancellationToken _) => Task.FromResult(Payments.Where(p => p.OrderId == orderId && p.Id != excludeId && p.Status == "COMPLETED").ToList()));
-            TicketOrderOperations.Setup(o => o.GetOrderDetailsByOrderIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-                .Returns((Guid orderId, CancellationToken _) => Task.FromResult(detailRows.Where(d => d.OrderId == orderId).ToList()));
+            TicketOrderOperations.Setup(o => o.GetTicketOrderDetailsByOrderIdsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
+                .Returns((IEnumerable<Guid> orderIds, CancellationToken _) =>
+                {
+                    var idSet = orderIds.ToHashSet();
+                    return Task.FromResult(detailRows.Where(d => idSet.Contains(d.OrderId)).ToList());
+                });
             TicketOrderOperations.Setup(o => o.TicketCodeExistsAsync(It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(false);
 
@@ -322,7 +385,7 @@ public sealed class ConfirmPendingOrderHandlerTests
             _ticketTypes.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
                 .Returns((Guid id, CancellationToken _) => Task.FromResult(typeRows.FirstOrDefault(t => t.Id == id)));
 
-            Handler = new ConfirmPendingOrderHandler(_ticketTypes.Object, TicketOrderOperations.Object, Operations.Object, _cache, _time, UserOperations.Object, EmailService.Object, EmailHistoryStore.Object);
+            Handler = new ConfirmPendingOrderHandler(_ticketTypes.Object, TicketOrderOperations.Object, Operations.Object, _cache, _time, UserOperations.Object, EmailService.Object, EmailHistoryStore.Object, scopeFactory: scopeFactory);
         }
 
         public ConfirmPendingOrderHandler Handler { get; }

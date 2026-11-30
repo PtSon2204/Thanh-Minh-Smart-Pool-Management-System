@@ -29,6 +29,8 @@ public sealed class SafetyMonitoringServiceTests
             .Returns(async (Guid id, Func<IMonitoringWriteSession, CancellationToken, Task<bool>> apply, CancellationToken ct) => {
                 var result = await apply(session.Object, ct); committed = true; return result;
             });
+        store.Setup(x => x.WithCameraEpisodeAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>>>(), It.IsAny<CancellationToken>()))
+            .Returns(async (Guid id, string prefix, Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>> apply, CancellationToken ct) => { var result = await apply(session.Object, ct); committed = true; return result; });
         store.Setup(x => x.GetAsync(warning.Id, It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new AlertDto(warning.Id, warning.CamId, "Camera A", "Bể lớn", "1", "episode",
                 warning.SeverityLevel, warning.Status, warning.ImageUrl, "COMPLETED", warning.IncidentId,
