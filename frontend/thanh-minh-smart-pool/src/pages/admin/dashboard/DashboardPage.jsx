@@ -2,10 +2,6 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Table,
   Button,
-  Modal,
-  Form,
-  Input,
-  Select,
   message,
   notification as antNotification,
   Badge,
@@ -20,7 +16,6 @@ import {
   BellOutlined,
   ReloadOutlined,
   CheckOutlined,
-  SendOutlined,
   SafetyCertificateOutlined,
   ThunderboltOutlined,
   RightOutlined,
@@ -37,7 +32,6 @@ import { reportService } from '../../../features/reports/services/reportService'
 import {
   startSignalRConnection,
   onReceiveNotification,
-  sendNotificationViaHub,
 } from '../../../services/signalrClient';
 import './DashboardPage.css';
 
@@ -99,9 +93,6 @@ export default function DashboardPage() {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('ALL');
-  const [isTestModalOpen, setIsTestModalOpen] = useState(false);
-  const [sendingTest, setSendingTest] = useState(false);
-  const [testForm] = Form.useForm();
 
   // Dữ liệu thống kê thực tế từ API Reports
   const [stats, setStats] = useState({
@@ -291,50 +282,6 @@ export default function DashboardPage() {
       );
     } catch (error) {
       message.error(error?.message || 'Không thể cập nhật trạng thái');
-    }
-  };
-
-  const handleSendTestNotification = async (values) => {
-    setSendingTest(true);
-    try {
-      let sent = false;
-      try {
-        await notificationService.createNotification({
-          title: values.title,
-          content: values.content,
-          type: values.type,
-        });
-        sent = true;
-      } catch {
-        sent = await sendNotificationViaHub(values.title, values.content, values.type);
-      }
-
-      if (!sent) {
-        const localPayload = {
-          id: `test-${Date.now()}`,
-          title: values.title,
-          content: values.content,
-          type: values.type,
-          isRead: false,
-          createdAt: new Date().toISOString(),
-          isNew: true,
-        };
-        setNotifications((prev) => [localPayload, ...prev]);
-        antNotification.info({
-          message: localPayload.title,
-          description: localPayload.content,
-          placement: 'topRight',
-          duration: 5,
-        });
-      }
-
-      message.success('Đã gửi thông báo thành công!');
-      setIsTestModalOpen(false);
-      testForm.resetFields();
-    } catch (err) {
-      message.error(`Lỗi gửi thông báo: ${err.message}`);
-    } finally {
-      setSendingTest(false);
     }
   };
 
@@ -725,15 +672,6 @@ export default function DashboardPage() {
               <ReloadOutlined spin={loading || statsLoading} />
               <span>Làm mới</span>
             </button>
-
-            <button
-              type="button"
-              className="db-btn-send-test"
-              onClick={() => setIsTestModalOpen(true)}
-            >
-              <SendOutlined />
-              <span>Gửi thử thông báo</span>
-            </button>
           </div>
         </div>
 
@@ -815,94 +753,6 @@ export default function DashboardPage() {
           }}
         />
       </div>
-
-      {/* ── 5. Modal Gửi Thử Thông Báo ── */}
-      <Modal
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16 }}>
-            <SendOutlined style={{ color: '#0284c7' }} />
-            <span style={{ fontWeight: 700 }}>Gửi thông báo thử nghiệm</span>
-          </div>
-        }
-        open={isTestModalOpen}
-        onCancel={() => setIsTestModalOpen(false)}
-        footer={null}
-        destroyOnClose
-        centered
-        width={540}
-      >
-        <p style={{ color: '#64748b', fontSize: 13, marginBottom: 18, lineHeight: 1.5 }}>
-          Thông báo được gửi sẽ phát tức thì qua SignalR Hub tới tất cả quản trị viên đang trực tuyến và cập nhật trực tiếp trên bảng điều khiển.
-        </p>
-
-        <Form
-          form={testForm}
-          layout="vertical"
-          initialValues={{
-            type: 'SYSTEM',
-            title: 'Cảnh báo nhiệt độ nước hồ bơi',
-            content: 'Nhiệt độ nước hiện tại là 29°C, đạt điều kiện tiêu chuẩn cho khách bơi.',
-          }}
-          onFinish={handleSendTestNotification}
-        >
-          <Form.Item
-            name="title"
-            label={<span style={{ fontWeight: 600, color: '#334155' }}>Tiêu đề thông báo</span>}
-            rules={[{ required: true, message: 'Vui lòng nhập tiêu đề thông báo' }]}
-          >
-            <Input placeholder="Nhập tiêu đề thông báo..." style={{ borderRadius: 8, padding: '7px 12px' }} />
-          </Form.Item>
-
-          <Form.Item
-            name="type"
-            label={<span style={{ fontWeight: 600, color: '#334155' }}>Loại phân loại thông báo</span>}
-            rules={[{ required: true, message: 'Vui lòng chọn loại thông báo' }]}
-          >
-            <Select style={{ width: '100%' }}>
-              <Select.Option value="SYSTEM">Hệ thống (System)</Select.Option>
-              <Select.Option value="MAINTENANCE">Bảo trì thiết bị (Maintenance)</Select.Option>
-              <Select.Option value="INCIDENT">Sự cố khẩn cấp (Incident)</Select.Option>
-              <Select.Option value="TICKET">Bán vé / Khách hàng (Ticket)</Select.Option>
-              <Select.Option value="WARNING">Cảnh báo chung (Warning)</Select.Option>
-            </Select>
-          </Form.Item>
-
-          <Form.Item
-            name="content"
-            label={<span style={{ fontWeight: 600, color: '#334155' }}>Nội dung chi tiết</span>}
-            rules={[{ required: true, message: 'Vui lòng nhập nội dung chi tiết' }]}
-          >
-            <Input.TextArea
-              rows={3}
-              placeholder="Nhập nội dung chi tiết gửi tới hệ thống..."
-              style={{ borderRadius: 8 }}
-            />
-          </Form.Item>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 24 }}>
-            <Button
-              onClick={() => setIsTestModalOpen(false)}
-              style={{ borderRadius: 8, padding: '6px 16px' }}
-            >
-              Hủy bỏ
-            </Button>
-            <Button
-              type="primary"
-              htmlType="submit"
-              icon={<SendOutlined />}
-              loading={sendingTest}
-              style={{
-                borderRadius: 8,
-                padding: '6px 20px',
-                background: '#0284c7',
-                borderColor: '#0284c7',
-              }}
-            >
-              Phát thông báo ngay
-            </Button>
-          </div>
-        </Form>
-      </Modal>
     </div>
   );
 }

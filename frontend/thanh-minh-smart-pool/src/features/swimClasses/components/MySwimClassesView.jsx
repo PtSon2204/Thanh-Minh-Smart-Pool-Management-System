@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Button,
@@ -55,7 +55,11 @@ export default function MySwimClassesView() {
   const navigate = useNavigate();
   const [status, setStatus] = useState("all");
   const [pageIndex, setPageIndex] = useState(1);
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const params = {
     pageIndex,
     pageSize: 9,

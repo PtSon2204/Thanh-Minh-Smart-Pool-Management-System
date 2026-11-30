@@ -8,10 +8,12 @@ import { hasSessionRole } from '../../auth/utils/sessionRoles'
 import { useSwimClassDetail } from '../hooks/useSwimClasses'
 import { useMyClassRegistration } from '../hooks/useClassRegistration'
 import { swimClassService } from '../services/swimClassService'
+import { invalidateClassQueries } from '../hooks/classQueryRefresh'
 import SwimClassStatusTag from './SwimClassStatusTag'
 import SwimClassDetailSummary from './SwimClassDetailSummary'
 import SwimClassSessionSchedule from './SwimClassSessionSchedule'
 import SwimClassDraftActions from './SwimClassDraftActions'
+import ClassDraftSchedulePage from './ClassDraftSchedulePage'
 import SwimClassEditModal from './SwimClassEditModal'
 import SwimClassSessionEditModal from './SwimClassSessionEditModal'
 import SwimClassCancelModal from './SwimClassCancelModal'
@@ -29,8 +31,7 @@ export default function SwimClassDetailView() {
   const fromMyClasses = role === 'CUSTOMER' && location.state?.fromMyClasses === true
   const backPath = role === 'COACH' ? '/coach/classes'
     : (fromMyClasses ? '/lop-hoc-cua-toi' : '/lop-hoc')
-  const detail = useSwimClassDetail(classId, session?.id, role.toLowerCase(),
-    role === 'COACH' ? 60_000 : false)
+  const detail = useSwimClassDetail(classId, session?.id, role.toLowerCase())
   const registrationQuery = useMyClassRegistration(classId, role === 'CUSTOMER' ? session?.id : undefined)
   const [now, setNow] = useState(() => Date.now())
   const [editingClass, setEditingClass] = useState(false)
@@ -51,6 +52,15 @@ export default function SwimClassDetailView() {
   const canOpenCoachView = role === 'CUSTOMER' && hasSessionRole(session, 'COACH') && swimClass?.createdByUserId === session?.id
   const notFound = detail.error?.response?.status === 404
   const forbidden = detail.error?.response?.status === 403
+
+  if (isOwner && swimClass.status === 'Draft' && !detail.isError) {
+    return <>
+      <ClassDraftSchedulePage draft={swimClass} onReload={() => detail.refetch()}
+        onEditClass={() => setEditingClass(true)} viewHref="/coach/classes" viewLabel="Danh sách lớp" />
+      {editingClass && <SwimClassEditModal swimClass={swimClass} open
+        onClose={() => setEditingClass(false)} onReload={() => detail.refetch()} />}
+    </>
+  }
 
   return <ConfigProvider theme={{ token: { colorPrimary: '#0077b6', colorInfo: '#0077b6', borderRadius: 8 } }}>
     <div className={`swim-class-detail-page${role === 'CUSTOMER' ? ' swim-class-detail-page--customer' : ' swim-class-detail-page--coach'}`}>
@@ -73,10 +83,7 @@ export default function SwimClassDetailView() {
             {isOwner && swimClass.canComplete &&
               <Button onClick={() => Modal.confirm({ title: 'Kết thúc lớp học?',
                 content: 'Sau khi kết thúc, Coach không thể sửa điểm danh hoặc thông tin lớp. Coach vẫn có thể sửa nhận xét học viên.',
-                onOk: async () => { try { await swimClassService.completeClass(swimClass.id); message.success('Đã kết thúc lớp.'); await Promise.all([
-                  detail.refetch(), queryClient.invalidateQueries({ queryKey: ['swim-classes'] }),
-                  queryClient.invalidateQueries({ queryKey: ['my-swim-classes'] }),
-                ]) }
+                onOk: async () => { try { await swimClassService.completeClass(swimClass.id); message.success('Đã kết thúc lớp.'); await invalidateClassQueries(queryClient) }
                   catch (error) { message.error(error?.response?.data?.message || 'Không thể kết thúc lớp.') } }
               })}>Kết thúc lớp</Button>}
             {isOwner && ['Draft', 'Active'].includes(swimClass.status) && <>

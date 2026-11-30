@@ -100,8 +100,8 @@ public sealed class ConfirmPendingOrderHandlerTests
         h.TicketOrderOperations.Verify(o => o.ConfirmOrderAndAddTicketsAsync(It.IsAny<OrderEntity>(), It.IsAny<PaymentEntity>(), It.IsAny<PaymentEntity>(), It.IsAny<IEnumerable<TicketEntity>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact(DisplayName = "UTCID07 (N) - Nhận giao dịch hợp lệ (không check thừa/thiếu) -> Hoàn tất đơn và phát hành vé")]
-    public async Task UTCID07_IncomingPayment_CompletesOrderWithoutAmountMismatchCheck()
+    [Fact(DisplayName = "UTCID07 (N) - Nhận thiếu tiền -> Ghi nhận payment đối soát, giữ đơn PENDING và không phát hành vé")]
+    public async Task UTCID07_Underpayment_RecordsPaymentWithoutCompletingOrderOrIssuingTickets()
     {
         var userId = Guid.NewGuid();
         var ticketType = new TicketTypeEntity { Id = Guid.NewGuid(), TicketCategory = nameof(TicketCategoryEnum.VE_LUOT) };
@@ -112,16 +112,17 @@ public sealed class ConfirmPendingOrderHandlerTests
 
         var result = await h.Handle(h.Command(amount: 40, bankReference: "BANK-UNDER"));
 
-        Assert.True(result.Success);
-        Assert.Equal("COMPLETED", h.Order.Status);
-        Assert.Equal("Confirmed and tickets generated.", result.Message);
-        Assert.Equal("COMPLETED", h.PendingPayment.Status);
+        Assert.False(result.Success);
+        Assert.Equal("PENDING", h.Order.Status);
+        Assert.Equal("Underpayment. Expected: 100, Total received so far: 40, Remaining: 60", result.Message);
+        Assert.Equal("PENDING", h.PendingPayment.Status);
         var receipt = Assert.Single(h.AddedPayments);
         Assert.Equal(40, receipt.Amount);
         Assert.Equal("BANK-UNDER", receipt.TransactionRef);
         Assert.Equal("COMPLETED", receipt.Status);
-        Assert.Single(h.AddedTickets);
-        h.TicketOrderOperations.Verify(o => o.ConfirmOrderAndAddTicketsAsync(h.Order, h.PendingPayment, It.IsAny<PaymentEntity>(), It.IsAny<IEnumerable<TicketEntity>>(), It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Empty(h.AddedTickets);
+        h.TicketOrderOperations.Verify(o => o.SaveIncomingPaymentAsync(It.IsAny<PaymentEntity>(), It.IsAny<CancellationToken>()), Times.Once);
+        h.TicketOrderOperations.Verify(o => o.ConfirmOrderAndAddTicketsAsync(It.IsAny<OrderEntity>(), It.IsAny<PaymentEntity>(), It.IsAny<PaymentEntity>(), It.IsAny<IEnumerable<TicketEntity>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact(DisplayName = "UTCID08 (N) - Nhận đủ tiền -> Hoàn tất đơn, cập nhật payment và phát hành vé")]
@@ -353,8 +354,12 @@ public sealed class ConfirmPendingOrderHandlerTests
                 .Returns((Guid orderId, string txRef, CancellationToken _) => Task.FromResult(Payments.FirstOrDefault(p => p.OrderId == orderId && p.TransactionRef == txRef)));
             TicketOrderOperations.Setup(o => o.GetCompletedPaymentsByOrderIdAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
                 .Returns((Guid orderId, Guid? excludeId, CancellationToken _) => Task.FromResult(Payments.Where(p => p.OrderId == orderId && p.Id != excludeId && p.Status == "COMPLETED").ToList()));
-            TicketOrderOperations.Setup(o => o.GetOrderDetailsByOrderIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-                .Returns((Guid orderId, CancellationToken _) => Task.FromResult(detailRows.Where(d => d.OrderId == orderId).ToList()));
+            TicketOrderOperations.Setup(o => o.GetTicketOrderDetailsByOrderIdsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
+                .Returns((IEnumerable<Guid> orderIds, CancellationToken _) =>
+                {
+                    var idSet = orderIds.ToHashSet();
+                    return Task.FromResult(detailRows.Where(d => idSet.Contains(d.OrderId)).ToList());
+                });
             TicketOrderOperations.Setup(o => o.TicketCodeExistsAsync(It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(false);
 
