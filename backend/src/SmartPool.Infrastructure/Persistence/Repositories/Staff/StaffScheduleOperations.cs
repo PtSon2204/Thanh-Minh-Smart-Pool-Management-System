@@ -8,6 +8,7 @@ using SmartPool.Application.Features.ManageStaffs.Commands.CancelShiftAssignment
 using SmartPool.Application.Features.ManageStaffs.Commands.RecordAttendance;
 using SmartPool.Application.Features.ManageStaffs.Queries.GetSchedule;
 using SmartPool.Domain.Entities;
+using SmartPool.Infrastructure.Persistence.Repositories.WaterQuality;
 
 namespace SmartPool.Infrastructure.Persistence.Repositories.Staff
 {
@@ -31,11 +32,38 @@ public sealed partial class StaffOperations
 
     public async Task<AssignShiftResponse> AssignShiftAsync(AssignShiftCommand request, CancellationToken cancellationToken)
     {
-        if (request.WorkDate <= VietnamTimeBoundary.GetDate(timeProvider))
+        var today = VietnamTimeBoundary.GetDate(timeProvider);
+        if (request.WorkDate < today || request.WorkDate == today && !request.CancelledAssignmentId.HasValue)
             throw new StaffConflictException("Chỉ có thể phân công ca từ ngày mai trở đi.");
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await LockEmployeesAsync([request.EmployeeId], cancellationToken);
-        await LockShiftAsync(request.ShiftId, cancellationToken);
+        var taskOperations = new WaterQualityOperations(context, timeProvider);
+        if (request.CancelledAssignmentId.HasValue)
+        {
+            await RequireOnboardingAdminAsync(request.ActorId ?? Guid.Empty, cancellationToken);
+            await taskOperations.LockScheduleTaskRangeAsync(request.WorkDate, request.WorkDate, [request.EmployeeId], cancellationToken);
+            var source = await context.EmployeeShifts.AsNoTracking().Include(x => x.Shift)
+                .Include(x => x.Employee).ThenInclude(x => x.User).ThenInclude(x => x.Role)
+                .SingleOrDefaultAsync(x => x.Id == request.CancelledAssignmentId, cancellationToken);
+            if (source is null || source.Status != "Cancelled" || source.CheckInTime.HasValue || source.CheckOutTime.HasValue ||
+                source.CancelledAtUtc is null || string.IsNullOrWhiteSpace(source.CancellationReason) ||
+                source.WorkDate != request.WorkDate || source.ShiftId != request.ShiftId || source.EmployeeId == request.EmployeeId ||
+                timeProvider.GetUtcNow().UtcDateTime >= StaffAttendanceTiming.Interval(source.WorkDate, source.Shift).End)
+                throw new StaffConflictException("Ca nguồn không hợp lệ để bổ sung nhân viên sau hủy.");
+            var sourceRole = source.Employee.User.Role?.Name;
+            var targetRole = await EligibleEmployees().Where(x => x.UserId == request.EmployeeId)
+                .Select(x => x.User.Role == null ? null : x.User.Role.Name).SingleOrDefaultAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(sourceRole) || string.IsNullOrWhiteSpace(targetRole) ||
+                !string.Equals(sourceRole, targetRole, StringComparison.OrdinalIgnoreCase))
+                throw new StaffConflictException("Nhân viên bổ sung phải có cùng vai trò với nhân viên đã hủy ca.");
+            var claimed = await context.EmployeeShifts
+                .Where(x => x.Id == request.CancelledAssignmentId && x.Status == "Cancelled" && !x.RefillClosed)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.RefillClosed, true), cancellationToken);
+            if (claimed == 0)
+                throw new StaffConflictException("Ca đã hủy đã khóa bổ sung nhân viên.");
+        }
+        else
+            await LockShiftAsync(request.ShiftId, cancellationToken);
         var employee = await EligibleEmployees().AsNoTracking()
             .FirstOrDefaultAsync(item => item.UserId == request.EmployeeId, cancellationToken);
         if (employee is null) throw new KeyNotFoundException("Không tìm thấy nhân viên đang làm việc.");
@@ -53,21 +81,37 @@ public sealed partial class StaffOperations
         {
             throw new StaffConflictException("Phân công này đã tồn tại.");
         }
+        var response = mapper.Map<AssignShiftResponse>(assignment);
+        if (request.CancelledAssignmentId.HasValue)
+        {
+            var plan = await taskOperations.PlanScheduleTaskChangeAsync([assignment], null, true, cancellationToken);
+            await taskOperations.ApplyScheduleTaskChangeAsync(plan, request.ActorId, cancellationToken);
+            response.TaskChanges = plan.Result;
+            await context.SaveChangesAsync(cancellationToken);
+        }
         await transaction.CommitAsync(cancellationToken);
-        return mapper.Map<AssignShiftResponse>(assignment);
+        return response;
     }
 
     public async Task<CancelShiftAssignmentResponse> CancelAssignmentAsync(CancelShiftAssignmentCommand request, CancellationToken cancellationToken)
     {
-        var assignment = await GetAssignmentAsync(request.Id, cancellationToken);
-        if (assignment is null) throw new KeyNotFoundException("Không tìm thấy lịch làm việc.");
-        if (assignment.Status != "Scheduled" || assignment.CheckInTime is not null || assignment.CheckOutTime is not null) throw new StaffConflictException("Chỉ có thể hủy lịch chưa chấm công.");
-        var now = DateTime.UtcNow;
-        var changed = await context.EmployeeShifts.Where(item => item.Id == request.Id && item.Status == "Scheduled" && item.CheckInTime == null && item.CheckOutTime == null).ExecuteUpdateAsync(setters => setters.SetProperty(item => item.Status, "Cancelled").SetProperty(item => item.UpdatedAt, now), cancellationToken);
-        if (changed == 0) throw new StaffConflictException("Chỉ có thể hủy lịch đang được lên kế hoạch.");
-        assignment.Status = "Cancelled";
-        assignment.UpdatedAt = now;
-        return mapper.Map<CancelShiftAssignmentResponse>(assignment);
+        var reference = await GetAssignmentAsync(request.Id, cancellationToken)
+            ?? throw new KeyNotFoundException("Không tìm thấy lịch làm việc.");
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await LockEmployeesAsync([reference.EmployeeId], cancellationToken);
+        var tasks = new WaterQualityOperations(context, timeProvider);
+        await tasks.LockScheduleTaskRangeAsync(reference.WorkDate, reference.WorkDate, [reference.EmployeeId], cancellationToken);
+        var assignment = await ReadLockedCancellationSourceAsync(reference.Id, cancellationToken);
+        if (assignment.EmployeeId != reference.EmployeeId || assignment.ShiftId != reference.ShiftId || assignment.WorkDate != reference.WorkDate)
+            throw new StaffConflictException("Ca làm việc đã thay đổi. Hãy tải lại lịch.");
+        await CancelLockedAssignmentAsync(assignment, request.Reason, request.ActorId, null, cancellationToken);
+        var plan = await tasks.PlanScheduleTaskChangeAsync([assignment], null, false, cancellationToken);
+        await tasks.ApplyScheduleTaskChangeAsync(plan, request.ActorId, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        var response = mapper.Map<CancelShiftAssignmentResponse>(assignment);
+        response.TaskChanges = plan.Result;
+        return response;
     }
 
     public async Task<RecordAttendanceResponse> RecordAttendanceAsync(RecordAttendanceCommand request, CancellationToken cancellationToken)

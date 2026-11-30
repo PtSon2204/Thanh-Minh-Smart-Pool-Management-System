@@ -239,8 +239,23 @@ export default function AssignmentModal({
   onWeekChange,
   onClose,
   onConfirm,
+  onContextConfirm,
 }) {
   const [form] = Form.useForm();
+  const watchedRows = Form.useWatch("rows", { form, preserve: true });
+  if (context?.cancelledSource) {
+    const source = context.cancelledSource;
+    const sourceRole = employees.find((item) => item.employeeId === source.employeeId)?.roleName;
+    return <Modal open={open} title="Bổ sung nhân viên sau hủy ca" onCancel={onClose} footer={null}>
+      <Alert type="info" showIcon message={`${formatDate(source.workDate)} · ${source.shiftName}`} description="Ca nguồn vẫn được giữ là đã hủy. Máy chủ sẽ kiểm tra điều kiện bổ sung." />
+      <Form layout="vertical" onFinish={({ employeeId }) => onContextConfirm({ employeeId, shiftId: source.shiftId, workDate: source.workDate, cancelledAssignmentId: source.id })}>
+        <Form.Item name="employeeId" label="Nhân viên" rules={[{ required: true, message: "Chọn nhân viên." }]}>
+          <Select showSearch optionFilterProp="label" options={employees.filter((item) => item.employeeId !== source.employeeId && (!sourceRole || item.roleName?.toUpperCase() === sourceRole.toUpperCase())).map((item) => ({ value: item.employeeId, label: item.name }))} />
+        </Form.Item>
+        <Button type="primary" htmlType="submit" loading={loading} disabled={loading}>Phân ca</Button>
+      </Form>
+    </Modal>;
+  }
   const initialDate =
     context?.workDate && !assignmentDateError(context.workDate, monday)
       ? context.workDate
@@ -254,7 +269,7 @@ export default function AssignmentModal({
         },
       ]
     : [];
-  const rows = Form.useWatch("rows", { form, preserve: true }) || initialRows;
+  const rows = watchedRows || initialRows;
   const unavailable = loading || !shifts.length || !employees.length;
 
   const changeWeek = (offset) => {

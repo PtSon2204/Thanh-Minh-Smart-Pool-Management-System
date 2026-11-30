@@ -1,3 +1,33 @@
+.staff-operational-feedback {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-6) 0;
+}
+
+.staff-operational-feedback .ant-alert {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+.staff-operational-feedback .staff-operational-summary {
+  margin: 0;
+}
+
+.staff-operational-unassigned-description {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.staff-operational-unassigned-tags .ant-tag {
+  margin-inline-end: 0;
+}
+
+.staff-operational-tasks .staff-schedule-table {
+  margin-top: var(--space-2);
+}
+
 .staff-operational-tasks .staff-week-board--stacked,
 .staff-operational-task-modal .staff-week-board--stacked {
   grid-template-columns: minmax(0, 1fr);

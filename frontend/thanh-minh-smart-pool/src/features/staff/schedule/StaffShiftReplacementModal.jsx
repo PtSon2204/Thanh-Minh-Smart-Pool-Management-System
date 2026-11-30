@@ -14,6 +14,7 @@ import {
 import { formatDate, formatTime } from "./scheduleUtils";
 import { useReplaceSchedule } from "../hooks/useStaffs";
 import staffService from "../services/staffService";
+import TaskChanges from "../components/TaskChanges";
 
 function errorMessage(error) {
   const code = error?.response?.data?.code;
@@ -53,8 +54,10 @@ export default function StaffShiftReplacementModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const replacement = useReplaceSchedule();
-  const candidates = employees.filter(
-    (employee) => employee.employeeId !== assignment.employeeId,
+  const sourceRole = employees.find((employee) => employee.employeeId === assignment.employeeId)?.roleName;
+  const candidates = employees.filter((employee) =>
+    employee.employeeId !== assignment.employeeId &&
+    (!sourceRole || employee.roleName?.toUpperCase() === sourceRole.toUpperCase()),
   );
 
   const setRequestBusy = (value) => {
@@ -248,6 +251,7 @@ export default function StaffShiftReplacementModal({
       </Form>
       {preview && (
         <section className="staff-contract-stack" aria-live="polite">
+          <TaskChanges changes={preview.taskChanges} />
           {preview.status === "ready" ? (
             <Alert
               type="info"

@@ -128,9 +128,13 @@ const staffService = {
     apiClient
       .post(`${BASE}/schedule/batch`, { assignments })
       .then((response) => response.data),
-  cancelSchedule: (id) =>
+  assignShift: (data) => apiClient.post(`${BASE}/schedule`, data).then((response) => response.data),
+  getLeaveRequests: (params, signal, mine = false) => apiClient.get(`${BASE}/leave-requests${mine ? "/me" : ""}`, { params, signal }).then((response) => response.data),
+  submitLeaveRequest: (data) => apiClient.post(`${BASE}/leave-requests`, data).then((response) => response.data),
+  decideLeaveRequest: ({ id, decision }) => apiClient.post(`${BASE}/leave-requests/${id}/decision`, { decision }).then((response) => response.data),
+  cancelSchedule: ({ id, reason }) =>
     apiClient
-      .delete(`${BASE}/schedule/${id}`)
+      .delete(`${BASE}/schedule/${id}`, { params: { reason } })
       .then((response) => response.data),
   previewScheduleReplacement: (id, data) =>
     apiClient

@@ -1,0 +1,74 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Alert, Button, DatePicker, Form, Input, Popconfirm, Select, Space, Table, Tag, Typography } from "antd";
+import dayjs from "dayjs";
+import staffService from "../services/staffService";
+import { invalidateStaffScheduling } from "../hooks/useStaffs";
+import TaskChanges from "./TaskChanges";
+
+const labels = { Pending: "Chờ duyệt", Approved: "Đã duyệt", Rejected: "Từ chối" };
+const colors = { Pending: "processing", Approved: "success", Rejected: "default" };
+const errorText = (error) => error?.response?.data?.message || error?.response?.data?.detail || "Không thể thực hiện. Vui lòng thử lại.";
+
+export default function LeaveRequests({ admin, assignments = [], employees = [], sessionUserId }) {
+  const client = useQueryClient();
+  const [form] = Form.useForm();
+  const scope = Form.useWatch("scope", form) || "Shift";
+  const [pageIndex, setPageIndex] = useState(1);
+  const [status, setStatus] = useState();
+  const [date, setDate] = useState();
+  const [dateRange, setDateRange] = useState();
+  const [employeeId, setEmployeeId] = useState();
+  const [result, setResult] = useState(null);
+  const [submitUncertain, setSubmitUncertain] = useState(false);
+  const params = { pageIndex, pageSize: 10, ...(admin && status ? { status } : {}), ...(admin && date ? { date } : {}), ...(admin && dateRange?.[0] ? { fromDate: dateRange[0].format("YYYY-MM-DD") } : {}), ...(admin && dateRange?.[1] ? { toDate: dateRange[1].format("YYYY-MM-DD") } : {}), ...(admin && employeeId ? { employeeId } : {}) };
+  const requests = useQuery({ queryKey: ["staff-leave-requests", admin ? "admin" : "me", sessionUserId, params],
+    queryFn: ({ signal }) => staffService.getLeaveRequests(params, signal, !admin), enabled: Boolean(sessionUserId) });
+  const submit = useMutation({ mutationFn: staffService.submitLeaveRequest, retry: false, onError: (error) => { if (!error.response) setSubmitUncertain(true); }, onSuccess: async () => {
+    form.resetFields(); setPageIndex(1); await invalidateStaffScheduling(client);
+  } });
+  const decide = useMutation({ mutationFn: staffService.decideLeaveRequest, retry: false, onSuccess: async (data) => {
+    setResult(data); await invalidateStaffScheduling(client);
+  } });
+  const scheduled = assignments.filter((item) => item.status === "Scheduled" && !item.localId && item.employeeId === sessionUserId);
+  const dates = [...new Set(scheduled.map((item) => item.workDate))].sort();
+  const columns = [
+    ...(admin ? [{ title: "Nhân viên", key: "employee", render: (_, row) => row.employeeName || row.employeeId }] : []),
+    { title: "Ngày", dataIndex: "requestedDate", render: (value) => dayjs(value).format("DD/MM/YYYY") },
+    { title: "Phạm vi", key: "scope", render: (_, row) => <>{row.scope === "Day" ? "Cả ngày" : "Một ca"}<br /><Typography.Text type="secondary">{(row.employeeShiftIds || []).map((id) => { const shift = assignments.find((item) => item.id === id); return shift ? `${shift.shiftName} (${shift.startTime?.slice(0, 5)}–${shift.endTime?.slice(0, 5)})` : id; }).join(", ")}</Typography.Text></> },
+    { title: "Lý do", dataIndex: "reason" },
+    { title: "Trạng thái", dataIndex: "status", render: (value) => <Tag color={colors[value]}>{labels[value] || value}</Tag> },
+    ...(admin ? [{ title: "Quyết định", key: "actions", render: (_, row) => row.status === "Pending" ? <Space wrap>
+      <Popconfirm title="Duyệt yêu cầu này?" description="Ca liên quan sẽ được xử lý theo lịch hiện tại." onConfirm={() => decide.mutate({ id: row.id, decision: "Approve" })}><Button size="small" type="primary" disabled={decide.isPending}>Duyệt</Button></Popconfirm>
+      <Popconfirm title="Từ chối yêu cầu này?" onConfirm={() => decide.mutate({ id: row.id, decision: "Reject" })}><Button size="small" disabled={decide.isPending}>Từ chối</Button></Popconfirm>
+    </Space> : row.decisionAtUtc ? dayjs(row.decisionAtUtc).format("DD/MM/YYYY HH:mm") : "—" }] : []),
+  ];
+  return <section className="service-list-table" aria-label={admin ? "Quản lý yêu cầu Nghỉ/Bận" : "Yêu cầu Nghỉ/Bận"}>
+    <Typography.Title level={4}>Nghỉ/Bận</Typography.Title>
+    {!admin && <>
+      <Typography.Paragraph type="secondary">Đơn chờ duyệt không thay đổi lịch làm việc. Chọn ca hoặc ngày đang hiển thị trong tuần.</Typography.Paragraph>
+      <Form form={form} layout="vertical" initialValues={{ scope: "Shift" }} onFinish={(values) => submit.mutate({ scope: values.scope, reason: values.reason.trim(), ...(values.scope === "Shift" ? { employeeShiftId: values.shift } : { date: values.date }) })}>
+        <Space wrap align="start">
+          <Form.Item name="scope" label="Phạm vi"><Select style={{ width: 130 }} options={[{ value: "Shift", label: "Một ca" }, { value: "Day", label: "Cả ngày" }]} /></Form.Item>
+          {scope === "Shift" ? <Form.Item name="shift" label="Ca làm" rules={[{ required: true, message: "Chọn ca làm." }]}><Select showSearch optionFilterProp="label" style={{ width: 270 }} placeholder="Chọn ca" options={scheduled.map((item) => ({ value: item.id, label: `${dayjs(item.workDate).format("DD/MM/YYYY")} · ${item.shiftName} (${item.startTime?.slice(0, 5)}–${item.endTime?.slice(0, 5)})` }))} /></Form.Item> :
+            <Form.Item name="date" label="Ngày làm" rules={[{ required: true, message: "Chọn ngày làm." }]}><Select style={{ width: 160 }} placeholder="Chọn ngày" options={dates.map((value) => ({ value, label: dayjs(value).format("DD/MM/YYYY") }))} /></Form.Item>}
+        </Space>
+        <Form.Item name="reason" label="Lý do" rules={[{ required: true, whitespace: true, message: "Nhập lý do." }, { max: 2000 }]}><Input.TextArea maxLength={2000} showCount rows={2} /></Form.Item>
+        <Button htmlType="submit" type="primary" loading={submit.isPending} disabled={submitUncertain}>Gửi yêu cầu</Button>
+        {submit.isSuccess && <Typography.Text type="success"> Đã gửi yêu cầu chờ duyệt.</Typography.Text>}
+        {submit.isError && <Alert type="error" showIcon message={errorText(submit.error)} />}
+        {submitUncertain && <Alert type="warning" showIcon message="Chưa xác định kết quả gửi đơn." description="Kiểm tra danh sách yêu cầu trước khi gửi lại." action={<Button onClick={async () => { const refreshed = await requests.refetch(); if (!refreshed.isError) setSubmitUncertain(false); }}>Kiểm tra danh sách</Button>} />}
+      </Form>
+    </>}
+    {admin && <Space wrap style={{ marginBottom: 12 }}>
+      <Select allowClear placeholder="Tất cả trạng thái" aria-label="Lọc trạng thái yêu cầu" style={{ width: 170 }} value={status} onChange={(value) => { setStatus(value); setPageIndex(1); }} options={Object.entries(labels).map(([value, label]) => ({ value, label }))} />
+      <DatePicker placeholder="Ngày yêu cầu" value={date ? dayjs(date) : null} onChange={(value) => { setDate(value?.format("YYYY-MM-DD")); setPageIndex(1); }} />
+      <DatePicker.RangePicker value={dateRange} onChange={(value) => { setDateRange(value); setPageIndex(1); }} placeholder={["Từ ngày", "Đến ngày"]} />
+      <Select allowClear showSearch optionFilterProp="label" placeholder="Nhân viên" style={{ width: 220 }} value={employeeId} onChange={(value) => { setEmployeeId(value); setPageIndex(1); }} options={employees.map((item) => ({ value: item.employeeId, label: item.name }))} />
+    </Space>}
+    {decide.isError && <Alert type="error" showIcon message={errorText(decide.error)} />}
+    {result && <><Alert type="success" showIcon message={`Yêu cầu: ${labels[result.status] || result.status}`} /><TaskChanges changes={result.taskChanges} /></>}
+    {requests.isError ? <Alert type="error" showIcon message="Không tải được yêu cầu Nghỉ/Bận." description={errorText(requests.error)} action={<Button onClick={() => requests.refetch()}>Thử lại</Button>} /> :
+      <Table rowKey="id" size="small" loading={requests.isLoading} columns={columns} dataSource={requests.data?.items || []} scroll={{ x: "max-content" }} pagination={{ current: pageIndex, pageSize: 10, total: requests.data?.totalCount || 0, onChange: setPageIndex, showSizeChanger: false }} locale={{ emptyText: "Không có yêu cầu." }} />}
+  </section>;
+}

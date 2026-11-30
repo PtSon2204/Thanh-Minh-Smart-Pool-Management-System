@@ -64,11 +64,15 @@ public sealed class PoolDutyOptionsResponse
 }
 
 public sealed record PoolDutyMeasurementRecurrenceDto(Guid Id, DateOnly AnchorDate, DateOnly NextOccurrenceDate,
-    TimeOnly ScheduledTime, Guid ShiftId, string ShiftName, Guid PreferredEmployeeId, string PreferredEmployeeName,
+    TimeOnly ScheduledTime, Guid ShiftId, string ShiftName, Guid? PreferredEmployeeId, string PreferredEmployeeName,
     bool IsActive, DateTime CreatedAtUtc, DateTime UpdatedAtUtc);
 
-public sealed record OperationalTaskWeekConfigurationDto(Guid Id, DateOnly WeekStart, int StartDayOfWeek,
-    TimeOnly ScheduledTime, Guid ShiftId, Guid PreferredEmployeeId);
+public sealed record OperationalTaskWeekConfigurationDto(Guid? Id, DateOnly WeekStart, int ExistingCount,
+    int MissingCount, int UnassignedCount, IReadOnlyList<PoolDutyScheduleDto> Tasks,
+    IReadOnlyList<OperationalTaskStaffingWarningDto> Warnings);
+
+public sealed record OperationalTaskStaffingWarningDto(DateOnly Date, Guid ShiftId, string ShiftName,
+    int SalesOrAdminCount, int LifeguardCount, IReadOnlyList<Guid> UnassignedTaskIds);
 
 public sealed class PoolDutyEligibleEmployeeDto
 {

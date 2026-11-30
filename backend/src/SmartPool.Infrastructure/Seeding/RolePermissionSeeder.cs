@@ -30,7 +30,7 @@ public static class RolePermissionSeeder
                 ["users"]            = ["read", "create", "update"],
                 ["staff"]            = ["read", "create", "update"],
                 ["shifts"]           = ["read", "create", "update"],
-                ["staff_schedule"]   = ["read", "create", "delete"],
+                ["staff_schedule"]   = ["read", "create", "update", "delete"],
                 ["staff_tasks"]      = ["read", "create", "update", "delete"],
                 ["coach_applications"] = ["read", "review"],
                 ["attendance"]       = ["read", "update"],

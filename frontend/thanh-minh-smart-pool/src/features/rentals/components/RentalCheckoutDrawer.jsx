@@ -429,7 +429,11 @@ export default function RentalCheckoutDrawer({
                                   optionRender={optionRender}
                                   popupRender={popupRender}
                                   placeholder="Tìm và chọn sản phẩm"
-                                  options={options}
+                                  options={options.filter((option) =>
+                                    !formItems.some((item, itemIndex) =>
+                                      itemIndex !== index && item?.productId === option.value,
+                                    ),
+                                  )}
                                   loading={productsQuery.isLoading}
                                   disabled={isPending || isLocked}
                                   notFoundContent={

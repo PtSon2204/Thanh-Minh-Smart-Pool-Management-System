@@ -3,6 +3,11 @@ import staffService from "../services/staffService";
 
 export const STAFFS_QUERY_KEY = ["staffs"];
 
+export const invalidateStaffScheduling = (queryClient) => Promise.all([
+  "staff-schedule-page", "staff-schedule", "staff-schedule-employees", "staff-attendance",
+  "staff-leave-requests", "operational-tasks", "operational-task-overdue", "operational-task-week-configuration",
+].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+
 export function useStaffs(params, enabled = true) {
   return useQuery({
     queryKey: [...STAFFS_QUERY_KEY, params],
@@ -100,15 +105,7 @@ export function useCancelSchedule() {
   return useMutation({
     mutationFn: staffService.cancelSchedule,
     retry: false,
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["staff-attendance"] }),
-        queryClient.invalidateQueries({ queryKey: ["staff-schedule-page"] }),
-        queryClient.invalidateQueries({ queryKey: ["staff-schedule"] }),
-        queryClient.invalidateQueries({
-          queryKey: ["staff-schedule-employees"],
-        }),
-      ]),
+    onSuccess: () => invalidateStaffScheduling(queryClient),
   });
 }
 
@@ -127,6 +124,7 @@ export function useReplaceSchedule() {
           queryKey: ["staff-schedule-employees"],
         }),
         queryClient.invalidateQueries({ queryKey: ["staff-work-pattern"] }),
+        invalidateStaffScheduling(queryClient),
       ]),
   });
 }
