@@ -1,6 +1,5 @@
 using MediatR;
 using SmartPool.Application.Common.Helpers;
-using SmartPool.Application.Features.AccessControlPool.Helpers;
 using SmartPool.Application.Interfaces.Repositories;
 using SmartPool.Domain.Entities;
 using SmartPool.Domain.Enums;
@@ -22,7 +21,6 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.SellOffli
         private readonly IEmailService? _emailService;
         private readonly IEmailHistoryStore? _historyStore;
         private readonly ILogger<SellOfflineTicketHandler>? _logger;
-        private readonly IPoolOperationalConfigOperations? _poolConfigOperations;
 
         public SellOfflineTicketHandler(
             ITicketOrderOperations ticketOrderOperations,
@@ -32,8 +30,7 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.SellOffli
             TimeProvider timeProvider,
             IEmailService? emailService = null,
             IEmailHistoryStore? historyStore = null,
-            ILogger<SellOfflineTicketHandler>? logger = null,
-            IPoolOperationalConfigOperations? poolConfigOperations = null)
+            ILogger<SellOfflineTicketHandler>? logger = null)
         {
             _ticketOrderOperations = ticketOrderOperations;
             _ticketTypeOperations = ticketTypeOperations;
@@ -43,18 +40,12 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.SellOffli
             _emailService = emailService;
             _historyStore = historyStore;
             _logger = logger;
-            _poolConfigOperations = poolConfigOperations;
         }
 
         public async Task<SellOfflineTicketResponse> Handle(SellOfflineTicketCommand request, CancellationToken cancellationToken)
         {
             if (request.Items == null || !request.Items.Any())
                 throw new ArgumentException("Giỏ hàng rỗng.");
-
-            await PoolMaintenanceGuard.EnsureOperatingAsync(
-                _poolConfigOperations,
-                "Tạm ngưng bán vé tại quầy.",
-                cancellationToken);
 
             Guid? customerUserId = null;
             AccountInfo? accountInfo = null;

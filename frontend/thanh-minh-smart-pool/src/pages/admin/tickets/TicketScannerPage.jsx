@@ -5,7 +5,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { QrScanner } from "../../../features/qr/components/QrScanner"
 import { QR_PURPOSE } from "../../../features/qr/utils/qrPurpose"
 import poolAccessService from "../../../features/tickets/services/poolAccessService"
-import usePoolLiveStatus from "../../../features/tickets/hooks/usePoolLiveStatus"
 import { hasAcceptedEntry, prepareTicketCode, shouldReconcileConfirmation, vietnamDate } from "../../../features/tickets/utils/poolAccessState"
 import "../../../features/services/styles/serviceManagement.css"
 
@@ -56,7 +55,6 @@ function TicketPreview({ result }) {
 
 export default function TicketScannerPage() {
   const queryClient = useQueryClient()
-  const { isMaintenance, statusReason } = usePoolLiveStatus()
   const [source, setSource] = useState(INPUT_MODE.qr)
   const [manualCode, setManualCode] = useState('')
   const [result, setResult] = useState(null)
@@ -131,18 +129,6 @@ export default function TicketScannerPage() {
   }
 
   const scanAndConfirm = async (nextCode, nextInputMode, overrideEntries) => {
-    if (isMaintenance) {
-      setResult(null)
-      setPhase('denied')
-      setNotice({
-        type: 'error',
-        message: statusReason
-          ? `Bể bơi đang tạm đóng cửa (${statusReason}). Tạm ngưng nhận khách vào bể.`
-          : 'Bể bơi hiện đang tạm đóng cửa bảo trì. Tạm ngưng nhận khách vào bể.',
-      })
-      return
-    }
-
     const preparedCode = prepareTicketCode(nextCode)
     if (!preparedCode.accepted) {
       setNotice({ type: 'error', message: preparedCode.reason })
@@ -210,18 +196,6 @@ export default function TicketScannerPage() {
 
   return (
     <div className="service-list-page ticket-scanner-page">
-      {isMaintenance && (
-        <Alert
-          type="error"
-          showIcon
-          title="Bể bơi đang tạm đóng cửa (Bảo trì) — Đã khóa cổng tiếp nhận khách"
-          description={
-            statusReason ||
-            'Hệ thống đang tạm ngưng nhận khách vào bể cho đến khi Admin mở lại hoạt động bình thường.'
-          }
-          style={{ marginBottom: 16 }}
-        />
-      )}
       <section className="service-list-table" aria-label="Quét và xác nhận vé vào bể">
         <Card className="ticket-scanner-card">
           <Space direction="vertical" size="middle" style={{ width: '100%' }}>
@@ -255,8 +229,8 @@ export default function TicketScannerPage() {
               </>
             ) : (
               <Space.Compact style={{ width: '100%' }}>
-                <Input aria-label="Mã vé" maxLength={255} placeholder="Nhập mã vé" value={manualCode} disabled={isMaintenance} onChange={(event) => setManualCode(event.target.value)} onPressEnter={() => scanAndConfirm(manualCode, INPUT_MODE.manual)} />
-                <Button type="primary" onClick={() => scanAndConfirm(manualCode, INPUT_MODE.manual)} disabled={isMaintenance || manualCode.length === 0} loading={phase === 'processing'}>Xác nhận vé</Button>
+                <Input aria-label="Mã vé" maxLength={255} placeholder="Nhập mã vé" value={manualCode} onChange={(event) => setManualCode(event.target.value)} onPressEnter={() => scanAndConfirm(manualCode, INPUT_MODE.manual)} />
+                <Button type="primary" onClick={() => scanAndConfirm(manualCode, INPUT_MODE.manual)} disabled={manualCode.length === 0} loading={phase === 'processing'}>Xác nhận vé</Button>
               </Space.Compact>
             )}
             {(phase === 'processing' || phase === 'reconciling') && <Spin description="Đang kiểm tra và xác nhận vé..." />}

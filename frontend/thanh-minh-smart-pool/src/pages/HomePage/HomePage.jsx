@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import './HomePage.css'
-import usePoolLiveStatus from '../../features/tickets/hooks/usePoolLiveStatus'
+import { useQuery } from '@tanstack/react-query'
+import poolAccessService from '../../features/tickets/services/poolAccessService'
 import AmbientHeroBg from '../../components/shared/AmbientHeroBg'
 
 // Import service images
@@ -78,7 +79,12 @@ const services = [
 export default function HomePage() {
   const [showScrollTop, setShowScrollTop] = useState(false)
 
-  const { liveStatus, isLoading: loadingLiveStatus } = usePoolLiveStatus()
+  const { data: liveStatus, isLoading: loadingLiveStatus } = useQuery({
+    queryKey: ['poolLiveStatus'],
+    queryFn: poolAccessService.getLiveStatus,
+    refetchInterval: 15000,
+    staleTime: 5000,
+  })
 
   const currentSwimmers = liveStatus?.currentSwimmers ?? 0
   const isMaintenance = liveStatus?.operationalStatus === 'Maintenance'

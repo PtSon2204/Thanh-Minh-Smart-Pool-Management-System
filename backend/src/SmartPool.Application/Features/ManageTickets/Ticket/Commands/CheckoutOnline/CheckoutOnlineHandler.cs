@@ -1,5 +1,4 @@
 using MediatR;
-using SmartPool.Application.Features.AccessControlPool.Helpers;
 using SmartPool.Application.Interfaces.Repositories;
 using SmartPool.Domain.Entities;
 using SmartPool.Domain.Enums;
@@ -22,7 +21,6 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.CheckoutO
         private readonly IUserOperations _userOperations;
         private readonly TimeProvider _timeProvider;
         private readonly ISender _sender;
-        private readonly IPoolOperationalConfigOperations? _poolConfigOperations;
 
         public CheckoutOnlineHandler(
             ITicketTypeOperations ticketTypeOperations,
@@ -30,8 +28,7 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.CheckoutO
             IVoucherOperations voucherOperations,
             IUserOperations userOperations,
             TimeProvider timeProvider,
-            ISender sender,
-            IPoolOperationalConfigOperations? poolConfigOperations = null)
+            ISender sender)
         {
             _ticketTypeOperations = ticketTypeOperations;
             _ticketOrderOperations = ticketOrderOperations;
@@ -39,18 +36,12 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.CheckoutO
             _userOperations = userOperations;
             _timeProvider = timeProvider;
             _sender = sender;
-            _poolConfigOperations = poolConfigOperations;
         }
 
         public async Task<CheckoutOnlineResponse> Handle(CheckoutOnlineCommand request, CancellationToken cancellationToken)
         {
             if (request.Items == null || request.Items.Count == 0 || request.Items.Any(item => item.Quantity <= 0))
                 throw new ArgumentException("Giỏ hàng phải có vé với số lượng lớn hơn 0.");
-
-            await PoolMaintenanceGuard.EnsureOperatingAsync(
-                _poolConfigOperations,
-                "Tạm ngưng đặt vé online.",
-                cancellationToken);
             decimal totalAmount = 0;
             var validatedItems = new List<(Domain.Entities.TicketType Type, int Quantity, int? CustomEntries)>();
 

@@ -8,7 +8,6 @@ let lifecycle = Promise.resolve();
 const listeners = new Set();
 const waterQualityListeners = new Set();
 const waterQualityDangerListeners = new Set();
-const poolStatusListeners = new Set();
 const stateListeners = new Set();
 let retryTimer = null;
 let retryAttempt = 0;
@@ -105,14 +104,6 @@ export function getSignalRConnection() {
     );
   });
 
-  connection.on("PoolStatusUpdated", (payload) => {
-    dispatchIfAuthenticated(
-      poolStatusListeners,
-      payload,
-      "Error in pool status listener:",
-    );
-  });
-
   connection.onreconnecting((error) => {
     stateListeners.forEach((fn) => fn("reconnecting", error));
   });
@@ -163,18 +154,6 @@ export function onWaterQualityDanger(callback) {
   waterQualityDangerListeners.add(callback);
   return () => {
     waterQualityDangerListeners.delete(callback);
-  };
-}
-
-/**
- * Đăng ký lắng nghe thay đổi trạng thái đóng/mở cửa bể bơi real-time
- * @param {Function} callback (payload) => void
- * @returns {Function} unsubscribe function
- */
-export function onPoolStatusUpdated(callback) {
-  poolStatusListeners.add(callback);
-  return () => {
-    poolStatusListeners.delete(callback);
   };
 }
 

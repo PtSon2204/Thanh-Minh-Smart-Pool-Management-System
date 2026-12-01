@@ -5,7 +5,6 @@ using SmartPool.API.Authorization;
 using SmartPool.API.Extensions;
 using SmartPool.Application.Features.AccessControlPool.Contracts;
 using SmartPool.Application.Features.AccessControlPool.Commands.ConfirmEntry;
-using SmartPool.Application.Features.AccessControlPool.Commands.TogglePoolMaintenance;
 using SmartPool.Application.Features.AccessControlPool.Queries.GetDailyEntrySummary;
 using SmartPool.Application.Features.AccessControlPool.Queries.GetEntryHistory;
 using SmartPool.Application.Features.AccessControlPool.Queries.LookupTicket;
@@ -266,26 +265,40 @@ namespace SmartPool.API.Controllers
 
         /// <summary>
         /// Quản trị viên (Admin) chủ động xác nhận tạm dừng bể bơi (Maintenance) hoặc mở lại hoạt động (Operating).
-        /// Khi chuyển sang tạm đóng cửa (Maintenance), hệ thống tự động gửi email thông báo tới toàn bộ người dùng (khách hàng và nhân viên).
         /// </summary>
         [HttpPost("toggle-maintenance")]
         [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
         public async Task<IActionResult> ToggleMaintenance(
             [FromBody] ToggleMaintenanceRequest request,
+            [FromServices] SmartPoolDbContext dbContext,
             CancellationToken cancellationToken)
         {
+            var config = await dbContext.PoolOperationalConfigs.FirstOrDefaultAsync(cancellationToken);
+            if (config is null)
+            {
+                config = new PoolOperationalConfig { Id = Guid.Parse("00000000-0000-0000-0000-000000000001") };
+                dbContext.PoolOperationalConfigs.Add(config);
+            }
+
             var adminName = User.FindFirstValue(ClaimTypes.Name) ?? "Admin";
-            var result = await _sender.Send(
-                new TogglePoolMaintenanceCommand(request.Status, request.Reason, adminName),
-                cancellationToken);
+            var targetStatus = request.Status?.Trim() == "Maintenance" ? "Maintenance" : "Operating";
+
+            config.OperationalStatus = targetStatus;
+            config.StatusReason = targetStatus == "Maintenance"
+                ? (string.IsNullOrWhiteSpace(request.Reason) ? "Bể bơi tạm dừng hoạt động để bảo trì thiết bị an toàn." : request.Reason.Trim())
+                : null;
+            config.IsAutoSuspended = targetStatus == "Maintenance";
+            config.UpdatedAt = DateTime.UtcNow;
+            config.UpdatedBy = adminName;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
 
             return Ok(new
             {
-                message = result.Message,
-                config = result.Config,
-                autoEmailTriggered = result.AutoEmailTriggered,
-                recipientCount = result.RecipientCount,
-                customerRecipientCount = result.RecipientCount
+                message = targetStatus == "Maintenance"
+                    ? "Đã xác nhận tạm dừng hoạt động bể bơi để bảo trì."
+                    : "Đã mở lại hoạt động bình thường cho bể bơi.",
+                config
             });
         }
 

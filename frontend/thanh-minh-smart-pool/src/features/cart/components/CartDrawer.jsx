@@ -3,13 +3,13 @@ import { Drawer, Button, Typography, Divider, Select, InputNumber, message, Moda
 import { DeleteOutlined, MinusOutlined, PlusOutlined, SendOutlined, ExclamationCircleOutlined } from '@ant-design/icons'
 import { useCartStore } from '../store/cartStore'
 import { useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useVouchers } from '../../vouchers/hooks/useVouchers'
 import { useVoucherClock } from '../../vouchers/hooks/useVoucherClock'
 import { getVoucherDiscount, getVoucherError, VoucherStatus } from '../../vouchers/utils/voucherValidity'
 import useOnlineTicketPayment from '../../payments/hooks/useOnlineTicketPayment'
 import OnlineTicketPaymentModal from '../../payments/components/OnlineTicketPaymentModal'
-import usePoolLiveStatus from '../../tickets/hooks/usePoolLiveStatus'
+import { poolAccessService } from '../../tickets/services/poolAccessService'
 import './CartDrawer.css'
 
 const { Text, Title } = Typography
@@ -26,7 +26,12 @@ export default function CartDrawer() {
   const vouchers = vouchersQuery.data?.items || []
   const now = useVoucherClock(isCartOpen)
 
-  const { liveStatus } = usePoolLiveStatus({ enabled: isCartOpen })
+  const { data: liveStatus } = useQuery({
+    queryKey: ['poolLiveStatus'],
+    queryFn: poolAccessService.getLiveStatus,
+    enabled: isCartOpen,
+    refetchInterval: 30000,
+  })
 
   const totalPrice = items.reduce((sum, item) => sum + item.price * (item.ticketCategory === 'VE_LUOT' ? (item.requestedEntries || 1) : 1) * item.quantity, 0)
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0)

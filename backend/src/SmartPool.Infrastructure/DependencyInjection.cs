@@ -206,7 +206,6 @@ namespace SmartPool.Infrastructure
             services.AddScoped<ISwimClassOperations, SwimClassOperations>();
             services.AddScoped<ICoachApplicationOperations, CoachApplicationOperations>();
             services.AddScoped<IPoolAccessOperations, PoolAccessOperations>();
-            services.AddScoped<IPoolOperationalConfigOperations, PoolOperationalConfigOperations>();
             services.AddScoped<IVoucherOperations, VoucherOperations>();
             services.AddScoped<ITicketTypeOperations, SmartPool.Infrastructure.Persistence.Repositories.Tickets.TicketTypeOperations>();
             services.AddScoped<ITicketOrderOperations, SmartPool.Infrastructure.Persistence.Repositories.Tickets.TicketOrderOperations>();
