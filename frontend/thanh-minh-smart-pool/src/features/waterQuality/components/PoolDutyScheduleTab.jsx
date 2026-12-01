@@ -293,7 +293,7 @@ export default function PoolDutyScheduleTab({
     );
   };
 
-  const canLifeguardCompleteTrend = (duty) =>
+  const isLifeguardAssignedTrend = (duty) =>
     !readOnly &&
     !isAdmin &&
     Boolean(currentUserId) &&
@@ -302,6 +302,11 @@ export default function PoolDutyScheduleTab({
     duty.status !== 'Cancelled' &&
     Boolean(duty.assignedEmployeeId) &&
     duty.assignedEmployeeId === currentUserId;
+
+  const isFutureDutyDate = (duty) => Boolean(duty?.dutyDate && duty.dutyDate > todayStr);
+
+  const canLifeguardCompleteTrend = (duty) =>
+    isLifeguardAssignedTrend(duty) && !isFutureDutyDate(duty);
 
   const tableColumns = [
     {
@@ -451,6 +456,11 @@ export default function PoolDutyScheduleTab({
                 onClick={() => handleCompleteTrendDuty(record)}
               >
                 Hoàn thành xử lý
+              </Button>
+            )}
+            {isLifeguardAssignedTrend(record) && isFutureDutyDate(record) && (
+              <Button size="small" disabled icon={<ClockCircleOutlined />}>
+                Chờ đến ngày {dayjs(record.dutyDate).format('DD/MM')}
               </Button>
             )}
           </Space>
@@ -936,6 +946,11 @@ export default function PoolDutyScheduleTab({
                                   onClick={() => handleCompleteTrendDuty(trendDuty)}
                                 >
                                   Hoàn thành xử lý
+                                </Button>
+                              )}
+                              {isLifeguardAssignedTrend(trendDuty) && isFutureDutyDate(trendDuty) && (
+                                <Button size="small" block disabled icon={<ClockCircleOutlined />}>
+                                  Chờ đến ngày {dayjs(trendDuty.dutyDate).format('DD/MM')}
                                 </Button>
                               )}
                             </Space>

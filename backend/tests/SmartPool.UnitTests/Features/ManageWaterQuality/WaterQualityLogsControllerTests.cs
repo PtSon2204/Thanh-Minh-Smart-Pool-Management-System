@@ -157,5 +157,12 @@ public sealed class WaterQualityLogsControllerTests
         var forbidden = Assert.IsType<ObjectResult>(await authController.CompleteTrendDutySchedule(
             scheduleId, new WaterQualityLogsController.CompleteTrendDutyRequest(null), CancellationToken.None));
         Assert.Equal(StatusCodes.Status403Forbidden, forbidden.StatusCode);
+
+        var futureScheduleId = Guid.NewGuid();
+        _senderMock.Setup(s => s.Send(It.Is<CompleteTrendPoolDutyCommand>(c => c.ScheduleId == futureScheduleId && c.ActorId == actorId), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Chưa đến ngày thực hiện lịch trực bể (01/12/2026)."));
+
+        Assert.IsType<BadRequestObjectResult>(await authController.CompleteTrendDutySchedule(
+            futureScheduleId, new WaterQualityLogsController.CompleteTrendDutyRequest(null), CancellationToken.None));
     }
 }
