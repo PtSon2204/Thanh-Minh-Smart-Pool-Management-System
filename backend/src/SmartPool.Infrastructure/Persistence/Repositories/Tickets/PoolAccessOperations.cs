@@ -5,9 +5,11 @@ using SmartPool.Application.Common.Helpers;
 using SmartPool.Application.Common.Models;
 using SmartPool.Application.Common.Time;
 using SmartPool.Application.Features.AccessControlPool.Commands.ConfirmEntry;
+using SmartPool.Application.Features.AccessControlPool.Commands.UpdatePoolOperationalConfig;
 using SmartPool.Application.Features.AccessControlPool.Contracts;
 using SmartPool.Application.Features.AccessControlPool.Queries.GetDailyEntrySummary;
 using SmartPool.Application.Features.AccessControlPool.Queries.GetEntryHistory;
+using SmartPool.Application.Features.AccessControlPool.Queries.GetPoolLiveStatus;
 using SmartPool.Application.Features.AccessControlPool.Queries.LookupTicket;
 using SmartPool.Application.Interfaces.Repositories;
 using SmartPool.Domain.Entities;
@@ -379,6 +381,170 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                     return code;
             }
             throw new InvalidOperationException("Không thể sinh mã vé duy nhất sau 10 lần thử. Vui lòng thử lại.");
+        }
+
+        private static readonly Guid DefaultPoolConfigId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+
+        public async Task<PoolLiveStatusResponse> GetLiveStatusAsync(CancellationToken cancellationToken)
+        {
+            var config = await GetOrCreatePoolConfigAsync(saveIfCreated: true, cancellationToken);
+
+            var today = VietnamTimeBoundary.GetDate(_timeProvider);
+            var currentTime = VietnamTimeBoundary.GetTime(_timeProvider);
+            var (dayStartUtc, dayEndUtc) = VietnamTimeBoundary.GetUtcDayBounds(today);
+
+            var counterTicketsToday = await _context.Orders.AsNoTracking()
+                .Where(o => o.CreatedAt >= dayStartUtc && o.CreatedAt < dayEndUtc && o.EmployeeId != null && o.Status != "CANCELLED")
+                .SelectMany(o => o.OrderDetails)
+                .SumAsync(d => (int?)d.Quantity, cancellationToken) ?? 0;
+
+            var onlineTicketsToday = await _context.Orders.AsNoTracking()
+                .Where(o => o.CreatedAt >= dayStartUtc && o.CreatedAt < dayEndUtc && o.EmployeeId == null && o.UserId != null && o.Status != "CANCELLED")
+                .SelectMany(o => o.OrderDetails)
+                .SumAsync(d => (int?)d.Quantity, cancellationToken) ?? 0;
+
+            var currentSwimmers = await _context.EntryLogs.AsNoTracking()
+                .CountAsync(e => e.ScanTime >= dayStartUtc && e.ScanTime < dayEndUtc && e.Status.ToLower() == "allowed", cancellationToken);
+
+            var (effectiveStatus, currentShiftName) = ResolveShiftStatus(config, currentTime);
+
+            var maxCap = config.MaxCapacity > 0 ? config.MaxCapacity : 100;
+            var thresholdVal = (int)Math.Round((double)maxCap * config.WarningThresholdPercent / 100.0);
+            var isCrowded = currentSwimmers >= thresholdVal;
+            var occupancyRate = Math.Round((double)currentSwimmers * 100.0 / maxCap, 1);
+            var canBookOnline = config.OperationalStatus != "Maintenance";
+
+            return new PoolLiveStatusResponse(
+                config.Id,
+                config.PoolName,
+                config.MaxCapacity,
+                config.WarningThresholdPercent,
+                config.MorningStartTime.ToString("HH:mm"),
+                config.MorningEndTime.ToString("HH:mm"),
+                config.AfternoonStartTime.ToString("HH:mm"),
+                config.AfternoonEndTime.ToString("HH:mm"),
+                config.OperationalStatus,
+                effectiveStatus,
+                config.StatusReason,
+                config.IsAutoSuspended,
+                config.UpdatedAt,
+                config.UpdatedBy,
+                counterTicketsToday,
+                onlineTicketsToday,
+                currentSwimmers,
+                occupancyRate,
+                isCrowded,
+                canBookOnline,
+                currentShiftName);
+        }
+
+        public async Task<PoolOperationalConfigActionResponse> UpdateOperationalConfigAsync(
+            UpdatePoolOperationalConfigCommand command,
+            CancellationToken cancellationToken)
+        {
+            var config = await GetOrCreatePoolConfigAsync(saveIfCreated: false, cancellationToken);
+
+            if (command.MaxCapacity.HasValue && command.MaxCapacity > 0)
+                config.MaxCapacity = command.MaxCapacity.Value;
+
+            if (command.WarningThresholdPercent.HasValue && command.WarningThresholdPercent > 0 && command.WarningThresholdPercent <= 100)
+                config.WarningThresholdPercent = command.WarningThresholdPercent.Value;
+
+            if (TimeOnly.TryParse(command.MorningStartTime, out var morningStart))
+                config.MorningStartTime = morningStart;
+
+            if (TimeOnly.TryParse(command.MorningEndTime, out var morningEnd))
+                config.MorningEndTime = morningEnd;
+
+            if (TimeOnly.TryParse(command.AfternoonStartTime, out var afternoonStart))
+                config.AfternoonStartTime = afternoonStart;
+
+            if (TimeOnly.TryParse(command.AfternoonEndTime, out var afternoonEnd))
+                config.AfternoonEndTime = afternoonEnd;
+
+            config.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
+            config.UpdatedBy = command.AdminName;
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return new PoolOperationalConfigActionResponse(
+                "Cập nhật cấu hình vận hành bể bơi thành công.",
+                config);
+        }
+
+        public async Task<PoolOperationalConfigActionResponse> ToggleMaintenanceAsync(
+            string status,
+            string? reason,
+            string adminName,
+            CancellationToken cancellationToken)
+        {
+            var config = await GetOrCreatePoolConfigAsync(saveIfCreated: false, cancellationToken);
+
+            var targetStatus = status?.Trim() == "Maintenance" ? "Maintenance" : "Operating";
+
+            config.OperationalStatus = targetStatus;
+            config.StatusReason = targetStatus == "Maintenance"
+                ? (string.IsNullOrWhiteSpace(reason) ? "Bể bơi tạm dừng hoạt động để bảo trì thiết bị an toàn." : reason.Trim())
+                : null;
+            config.IsAutoSuspended = targetStatus == "Maintenance";
+            config.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
+            config.UpdatedBy = adminName;
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            var message = targetStatus == "Maintenance"
+                ? "Đã xác nhận tạm dừng hoạt động bể bơi để bảo trì."
+                : "Đã mở lại hoạt động bình thường cho bể bơi.";
+
+            return new PoolOperationalConfigActionResponse(message, config);
+        }
+
+        private async Task<PoolOperationalConfig> GetOrCreatePoolConfigAsync(
+            bool saveIfCreated,
+            CancellationToken cancellationToken)
+        {
+            var config = await _context.PoolOperationalConfigs.FirstOrDefaultAsync(cancellationToken);
+            if (config is not null)
+                return config;
+
+            config = new PoolOperationalConfig
+            {
+                Id = DefaultPoolConfigId,
+                PoolName = "Bể bơi Thành Minh",
+                MaxCapacity = 100,
+                WarningThresholdPercent = 80,
+                MorningStartTime = new TimeOnly(6, 0),
+                MorningEndTime = new TimeOnly(11, 30),
+                AfternoonStartTime = new TimeOnly(13, 30),
+                AfternoonEndTime = new TimeOnly(19, 30),
+                OperationalStatus = "Operating",
+                UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime
+            };
+            _context.PoolOperationalConfigs.Add(config);
+
+            if (saveIfCreated)
+                await _context.SaveChangesAsync(cancellationToken);
+
+            return config;
+        }
+
+        private static (string EffectiveStatus, string ShiftName) ResolveShiftStatus(
+            PoolOperationalConfig config,
+            TimeOnly currentTime)
+        {
+            if (config.OperationalStatus == "Maintenance")
+                return ("Maintenance", "Bảo trì thiết bị");
+
+            if (currentTime >= config.MorningStartTime && currentTime <= config.MorningEndTime)
+                return ("Operating", "Ca sáng (06:00 - 11:30)");
+
+            if (currentTime >= config.AfternoonStartTime && currentTime <= config.AfternoonEndTime)
+                return ("Operating", "Ca chiều (13:30 - 19:30)");
+
+            if (currentTime > config.MorningEndTime && currentTime < config.AfternoonStartTime)
+                return ("BreakTime", "Nghỉ trưa (11:30 - 13:30)");
+
+            return ("Closed", "Đóng cửa");
         }
 }
 }
