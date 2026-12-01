@@ -1,5 +1,6 @@
 using MediatR;
 using SmartPool.Application.Common.Helpers;
+using SmartPool.Application.Features.AccessControlPool.Helpers;
 using SmartPool.Application.Interfaces.Repositories;
 using SmartPool.Domain.Entities;
 using SmartPool.Domain.Enums;
@@ -16,6 +17,7 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.CreatePen
         private readonly IVoucherOperations _voucherOperations;
         private readonly TimeProvider _timeProvider;
         private readonly IMemoryCache _cache;
+        private readonly IPoolOperationalConfigOperations? _poolConfigOperations;
 
         public CreatePendingOrderHandler(
             ITicketTypeOperations ticketTypeOperations,
@@ -23,7 +25,8 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.CreatePen
             IUserOperations userOperations,
             IVoucherOperations voucherOperations,
             IMemoryCache cache,
-            TimeProvider timeProvider)
+            TimeProvider timeProvider,
+            IPoolOperationalConfigOperations? poolConfigOperations = null)
         {
             _ticketTypeOperations = ticketTypeOperations;
             _ticketOrderOperations = ticketOrderOperations;
@@ -31,12 +34,18 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.CreatePen
             _voucherOperations = voucherOperations;
             _cache = cache;
             _timeProvider = timeProvider;
+            _poolConfigOperations = poolConfigOperations;
         }
 
         public async Task<CreatePendingOrderResponse> Handle(CreatePendingOrderCommand request, CancellationToken cancellationToken)
         {
             if (request.Items == null || !request.Items.Any())
                 throw new ArgumentException("Giỏ hàng rỗng.");
+
+            await PoolMaintenanceGuard.EnsureOperatingAsync(
+                _poolConfigOperations,
+                "Tạm ngưng tạo đơn bán vé tại quầy.",
+                cancellationToken);
 
             Guid? customerUserId = null;
             AccountInfo? accountInfo = null;

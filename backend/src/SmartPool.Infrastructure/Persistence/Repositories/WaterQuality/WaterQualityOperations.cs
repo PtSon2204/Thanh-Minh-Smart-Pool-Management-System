@@ -752,6 +752,13 @@ public sealed partial class WaterQualityOperations : IWaterQualityOperations
             throw new UnauthorizedAccessException("Chỉ nhân viên được phân công mới có thể xác nhận hoàn thành lịch trực bể này.");
         }
 
+        var today = VietnamTimeBoundary.GetDate(_timeProvider);
+        if (schedule.DutyDate > today)
+        {
+            throw new InvalidOperationException(
+                $"Chưa đến ngày thực hiện lịch trực bể ({schedule.DutyDate:dd/MM/yyyy}). Chỉ có thể xác nhận hoàn thành từ đúng ngày trực trở đi.");
+        }
+
         Guid? resolvedLogId = waterQualityLogId;
         if (!resolvedLogId.HasValue)
         {

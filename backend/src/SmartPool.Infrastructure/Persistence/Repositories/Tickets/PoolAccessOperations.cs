@@ -6,6 +6,7 @@ using SmartPool.Application.Common.Models;
 using SmartPool.Application.Common.Time;
 using SmartPool.Application.Features.AccessControlPool.Commands.ConfirmEntry;
 using SmartPool.Application.Features.AccessControlPool.Contracts;
+using SmartPool.Application.Features.AccessControlPool.Helpers;
 using SmartPool.Application.Features.AccessControlPool.Queries.GetDailyEntrySummary;
 using SmartPool.Application.Features.AccessControlPool.Queries.GetEntryHistory;
 using SmartPool.Application.Features.AccessControlPool.Queries.LookupTicket;
@@ -40,19 +41,33 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 return CreateLookupResponse(false, false, "TicketNotFound", null);
             }
 
-            var allowed = IsAllowed(ticket, utcNow, out var reason, out var category);
-            if (allowed
-                && category == TicketCategoryEnum.VE_THANG
-                && await HasAllowedEntryTodayAsync(ticket.Id, utcNow, cancellationToken))
+            var maintenanceMessage = await GetMaintenanceDenialMessageAsync(cancellationToken);
+            bool allowed;
+            string reason;
+            TicketCategoryEnum category = default;
+            var hasCategory = false;
+            if (maintenanceMessage is not null)
             {
-                reason = "AlreadyEnteredToday";
+                hasCategory = TryGetCategory(ticket, out category);
+                reason = "PoolMaintenance";
                 allowed = false;
+            }
+            else
+            {
+                allowed = IsAllowed(ticket, utcNow, out reason, out category);
+                hasCategory = reason != "UnsupportedCategory";
+                if (allowed
+                    && category == TicketCategoryEnum.VE_THANG
+                    && await HasAllowedEntryTodayAsync(ticket.Id, utcNow, cancellationToken))
+                {
+                    reason = "AlreadyEnteredToday";
+                    allowed = false;
+                }
             }
 
             DateTime? usedAt = null;
             if (ticket.Status?.ToLower() == PoolAccessValues.Used.ToLower()
-                || category == TicketCategoryEnum.VE_THANG
-                || category == TicketCategoryEnum.VE_LUOT)
+                || (hasCategory && (category == TicketCategoryEnum.VE_THANG || category == TicketCategoryEnum.VE_LUOT)))
             {
                 usedAt = await _context.EntryLogs.AsNoTracking()
                     .Where(item => item.TicketId == ticket.Id
@@ -68,7 +83,7 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 }
             }
 
-            return CreateLookupResponse(true, allowed, reason, ticket, usedAt);
+            return CreateLookupResponse(true, allowed, reason, ticket, usedAt, maintenanceMessage);
         }
 
         public Task<ConfirmEntryResponse> ConfirmAsync(
@@ -97,6 +112,12 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
             }
 
             await _context.Entry(ticket).Reference(item => item.TicketType).LoadAsync(cancellationToken);
+
+            var maintenanceMessage = await GetMaintenanceDenialMessageAsync(cancellationToken);
+            if (maintenanceMessage is not null)
+            {
+                return await SaveResultAsync(ticket, inputMode, operatorId, utcNow, false, "PoolMaintenance", transaction, cancellationToken, maintenanceMessage);
+            }
 
             if (!IsAllowed(ticket, utcNow, out var reason, out var category))
             {
@@ -309,14 +330,27 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 && ticket.TicketType.TicketCategory == category.ToString();
         }
 
-        private static LookupTicketResponse CreateLookupResponse(bool found, bool isValid, string reason, Ticket? ticket, DateTime? usedAt = null)
+        private async Task<string?> GetMaintenanceDenialMessageAsync(CancellationToken cancellationToken)
+        {
+            var config = await _context.PoolOperationalConfigs
+                .AsNoTracking()
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (config is null || !PoolMaintenanceGuard.IsMaintenance(config.OperationalStatus))
+                return null;
+
+            var reason = PoolMaintenanceGuard.NormalizeReason(config.StatusReason);
+            return $"Bể bơi đang tạm đóng cửa ({reason}). Tạm ngưng nhận khách vào bể.";
+        }
+
+        private static LookupTicketResponse CreateLookupResponse(bool found, bool isValid, string reason, Ticket? ticket, DateTime? usedAt = null, string? customMessage = null)
         {
             return new LookupTicketResponse
             {
                 Found = found,
                 IsValid = isValid,
                 Reason = reason,
-                Message = GetLookupMessage(reason),
+                Message = customMessage ?? GetLookupMessage(reason),
                 Ticket = ticket is null ? null : ToTicket(ticket, usedAt)
             };
         }
@@ -351,6 +385,7 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 "InsufficientEntriesForRequest" => "Số lượt còn lại của vé không đủ cho yêu cầu vào bể.",
                 "DuplicateScan" => "Vé vừa được quét. Vui lòng không quét lại ngay.",
                 "AlreadyEnteredToday" => "Vé tháng đã được xác nhận vào bể hôm nay.",
+                "PoolMaintenance" => "Bể bơi đang tạm đóng cửa để bảo trì. Tạm ngưng nhận khách vào bể.",
                 "UnsupportedCategory" => "Phân loại vé không được hỗ trợ.",
                 _ => "Không thể xác nhận lượt vào bể."
             };

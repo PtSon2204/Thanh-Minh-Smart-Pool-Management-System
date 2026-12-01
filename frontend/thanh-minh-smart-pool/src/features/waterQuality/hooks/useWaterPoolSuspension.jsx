@@ -30,7 +30,7 @@ export function useWaterPoolSuspension({ enabled = false } = {}) {
       : dayjs().format('DD/MM/YYYY HH:mm');
     const phText = log?.phValue != null ? Number(log.phValue).toFixed(2) : '--';
     const cloText = log?.freeChlorineMgL != null ? Number(log.freeChlorineMgL).toFixed(2) : '--';
-    const defaultReason = `Tạm đóng cửa để xử lý khẩn cấp chất lượng nước mức NGUY HIỂM (pH ${phText}, Clo ${cloText} mg/L lúc ${measuredTime}).`;
+    const defaultReason = 'Bể bơi hiện đang tạm dừng đóng cửa.';
     let reasonDraft = defaultReason;
 
     Modal.confirm({
@@ -44,7 +44,7 @@ export function useWaterPoolSuspension({ enabled = false } = {}) {
             <strong>{phText}</strong>, Clo: <strong>{cloText} mg/L</strong>).
           </p>
           <p style={{ color: '#cf1322', fontSize: 13, margin: 0 }}>
-            Khi xác nhận, hệ thống sẽ chuyển trạng thái bể sang <strong>Bảo trì (Maintenance)</strong>, khóa đặt vé online và hiện thông báo tạm ngưng đón khách tại trang chủ.
+            Khi xác nhận, hệ thống sẽ chuyển trạng thái bể sang <strong>Bảo trì (Maintenance)</strong>, khóa đặt vé online, quầy bán vé, cổng soát vé, hiện thông báo tại trang chủ và <strong>tự động gửi email thông báo tới toàn bộ khách hàng &amp; nhân viên</strong>.
           </p>
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
@@ -68,8 +68,13 @@ export function useWaterPoolSuspension({ enabled = false } = {}) {
         try {
           setUpdatingPool(true);
           const finalReason = reasonDraft?.trim() || defaultReason;
-          await poolAccessService.toggleMaintenance('Maintenance', finalReason);
-          message.success('Đã chuyển bể bơi sang trạng thái tạm đóng cửa để xử lý chất lượng nước.');
+          const res = await poolAccessService.toggleMaintenance('Maintenance', finalReason);
+          const recipientCount = res?.recipientCount ?? res?.customerRecipientCount ?? 0;
+          if (res?.autoEmailTriggered && recipientCount > 0) {
+            message.success(`Đã đóng cửa bể bơi, khóa bán vé / cổng vào và tự động gửi email tới ${recipientCount} tài khoản (khách hàng & nhân viên).`);
+          } else {
+            message.success('Đã đóng cửa bể bơi và khóa hệ thống bán vé / cổng vào để xử lý chất lượng nước.');
+          }
           await invalidatePoolQueries();
         } catch (err) {
           message.error(err?.response?.data?.message || 'Lỗi khi tạm đóng cửa bể bơi.');

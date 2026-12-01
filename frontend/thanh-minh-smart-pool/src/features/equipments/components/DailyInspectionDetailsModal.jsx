@@ -91,7 +91,7 @@ export default function DailyInspectionDetailsModal({
             Bạn có chắc chắn muốn chuyển trạng thái bể bơi sang <strong>Bảo trì khẩn cấp</strong> do có thiết bị cốt lõi bị hư hỏng?
           </p>
           <p style={{ color: '#dc2626', fontSize: 13 }}>
-            Hệ thống sẽ tạm khóa đặt vé online và hiển thị banner thông báo bảo trì tại trang chủ cho khách hàng.
+            Hệ thống sẽ tạm khóa đặt vé online, bán vé tại quầy, cổng soát vé, hiển thị banner bảo trì tại trang chủ và tự động gửi email thông báo cho toàn bộ khách hàng &amp; nhân viên.
           </p>
         </div>
       ),
@@ -102,8 +102,13 @@ export default function DailyInspectionDetailsModal({
         try {
           setSuspendingPool(true)
           const reason = `Tạm dừng khẩn cấp do ${criticalIssueItems.map((c) => c.equipmentName).join(', ')} gặp sự cố (Biên bản ${dayjs(inspection?.inspectionDate).format('DD/MM/YYYY')}).`
-          await poolAccessService.toggleMaintenance('Maintenance', reason)
-          message.success('Đã chuyển trạng thái bể bơi sang Bảo trì khẩn cấp.')
+          const res = await poolAccessService.toggleMaintenance('Maintenance', reason)
+          const recipientCount = res?.recipientCount ?? res?.customerRecipientCount ?? 0
+          if (res?.autoEmailTriggered && recipientCount > 0) {
+            message.success(`Đã tạm dừng bể bơi, khóa bán vé / cổng vào và tự động gửi email tới ${recipientCount} tài khoản (khách hàng & nhân viên).`)
+          } else {
+            message.success('Đã chuyển trạng thái bể bơi sang Bảo trì khẩn cấp và khóa hệ thống bán vé / cổng vào.')
+          }
           queryClient.invalidateQueries({ queryKey: ['poolLiveStatus'] })
           queryClient.invalidateQueries({ queryKey: ['poolOperationalConfig'] })
         } catch (err) {

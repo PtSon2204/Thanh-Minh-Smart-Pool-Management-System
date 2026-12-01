@@ -2,11 +2,11 @@ import './PricingPage.css'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useState, useMemo } from 'react'
-import { message, Modal } from 'antd'
+import { Alert, message, Modal } from 'antd'
 import { ExclamationCircleOutlined } from '@ant-design/icons'
 import { useAuthStore } from '../../features/auth/store/authStore'
 import { useCartStore } from '../../features/cart/store/cartStore'
-import poolAccessService from '../../features/tickets/services/poolAccessService'
+import usePoolLiveStatus from '../../features/tickets/hooks/usePoolLiveStatus'
 import apiClient from '../../services/apiClient'
 
 const categoryMeta = {
@@ -83,11 +83,7 @@ export default function PricingPage() {
     retry: 1,
   })
 
-  const { data: liveStatus } = useQuery({
-    queryKey: ['poolLiveStatus'],
-    queryFn: poolAccessService.getLiveStatus,
-    staleTime: 10000,
-  })
+  const { liveStatus, isMaintenance, statusReason } = usePoolLiveStatus()
 
   const performAddToCart = (ticket, requestedEntries) => {
     addToCart({
@@ -230,6 +226,18 @@ export default function PricingPage() {
 
       {/* ── 2. Body Container ── */}
       <div className="pl-body">
+        {isMaintenance && (
+          <Alert
+            type="error"
+            showIcon
+            title="Bể bơi đang tạm đóng cửa — Tạm ngưng đặt vé online"
+            description={
+              statusReason ||
+              'Hệ thống đang tạm ngưng tiếp nhận đặt vé mới để bảo dưỡng & đảm bảo an toàn. Quý khách vui lòng quay lại sau khi có thông báo mở cửa.'
+            }
+            style={{ marginBottom: 20, borderRadius: 12 }}
+          />
+        )}
         {/* ── Control Bar: Search & Filter ── */}
         <div className="pl-control-panel">
           <div className="pl-search-wrapper">
@@ -468,6 +476,8 @@ export default function PricingPage() {
                         className="pl-btn-add-cart"
                         onClick={() => handleAddToCart(ticket)}
                         type="button"
+                        disabled={isMaintenance}
+                        style={isMaintenance ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
                         aria-label={`Thêm vé ${ticket.name} vào giỏ hàng`}
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" width="16" height="16">
@@ -475,7 +485,7 @@ export default function PricingPage() {
                           <circle cx="20" cy="21" r="1" />
                           <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
                         </svg>
-                        <span>Thêm giỏ hàng</span>
+                        <span>{isMaintenance ? 'Tạm ngưng đặt vé' : 'Thêm giỏ hàng'}</span>
                       </button>
                     </div>
                   </div>

@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { Button, Row, Col, Typography, Card, InputNumber, Modal, Spin, Result, Divider, List, Input, Form, Space, message, Tag, Select, Pagination, Segmented, Empty } from 'antd'
+import { Alert, Button, Row, Col, Typography, Card, InputNumber, Modal, Spin, Result, Divider, List, Input, Form, Space, message, Tag, Select, Pagination, Segmented, Empty } from 'antd'
 import { ShoppingCartOutlined, PrinterOutlined, CheckCircleFilled, DeleteOutlined, PhoneOutlined, BankOutlined, DollarOutlined, CloseCircleOutlined, CheckCircleOutlined, SearchOutlined } from '@ant-design/icons'
 import { QRCodeSVG } from 'qrcode.react'
 import { useTicketTypes } from "../../../features/tickets/hooks/useTicketTypes"
 import { useSellOfflineTicket, useCreatePendingOrder, useOrderStatus } from "../../../features/tickets/hooks/useSellOfflineTicket"
+import usePoolLiveStatus from "../../../features/tickets/hooks/usePoolLiveStatus"
 import OnlineTicketPaymentModal from "../../../features/payments/components/OnlineTicketPaymentModal"
 import { useVouchers } from "../../../features/vouchers/hooks/useVouchers"
 import { useVoucherClock } from "../../../features/vouchers/hooks/useVoucherClock"
@@ -61,6 +62,7 @@ export default function OfflineSalesPage() {
 
   const { mutate: sellTicket, isPending: isSellingCash } = useSellOfflineTicket()
   const { mutate: createPendingOrder, isPending: isCreatingOrder } = useCreatePendingOrder()
+  const { isMaintenance, statusReason } = usePoolLiveStatus()
 
   // Polling hook
   const { data: orderStatusData, isLoading: isOrderStatusLoading, error: orderStatusError, refetch: refetchOrderStatus, isFetching: isOrderStatusFetching } = useOrderStatus(pendingOrderId, {
@@ -113,7 +115,19 @@ export default function OfflineSalesPage() {
     }
   }, [])
 
+  const notifyMaintenanceBlocked = () => {
+    message.error(
+      statusReason
+        ? `Bể bơi đang tạm đóng cửa (${statusReason}). Tạm ngưng bán vé tại quầy.`
+        : 'Bể bơi hiện đang tạm đóng cửa để bảo trì. Tạm ngưng bán vé tại quầy.'
+    )
+  }
+
   const handleSelectTicket = (tt) => {
+    if (isMaintenance) {
+      notifyMaintenanceBlocked()
+      return
+    }
     setCart((prev) => {
       const existing = prev.find(item => item.ticketType.id === tt.id)
       if (existing) {
@@ -185,7 +199,7 @@ export default function OfflineSalesPage() {
   )
 
   const isValidPhone = customerPhone ? /^0\d{9}$/.test(customerPhone.trim()) : false;
-  const canCheckout = cart.length > 0 && (!requiresRegistration || isValidPhone)
+  const canCheckout = !isMaintenance && cart.length > 0 && (!requiresRegistration || isValidPhone)
 
   const validateAppliedVoucher = () => {
     if (!appliedVoucher) return true
@@ -199,6 +213,10 @@ export default function OfflineSalesPage() {
   }
 
   const handleOpenPaymentMethod = () => {
+    if (isMaintenance) {
+      notifyMaintenanceBlocked()
+      return
+    }
     if (!canCheckout || !validateAppliedVoucher()) return
     setPaymentMethodVisible(true)
   }
@@ -217,6 +235,10 @@ export default function OfflineSalesPage() {
   }).join(', ')
 
   const handlePayCash = () => {
+    if (isMaintenance) {
+      notifyMaintenanceBlocked()
+      return
+    }
     if (isSellingCash || !validateAppliedVoucher()) return;
     const payload = { 
       items: getItemsPayload(),
@@ -251,6 +273,10 @@ export default function OfflineSalesPage() {
   }
 
   const handlePayTransfer = () => {
+    if (isMaintenance) {
+      notifyMaintenanceBlocked()
+      return
+    }
     if (isCreatingOrder || !validateAppliedVoucher()) return;
     const payload = { 
       items: getItemsPayload(),
@@ -337,6 +363,19 @@ export default function OfflineSalesPage() {
               {totalCount > 0 ? `${totalCount} loại vé` : ''}
             </div>
           </div>
+
+          {isMaintenance && (
+            <Alert
+              type="error"
+              showIcon
+              title="Bể bơi đang tạm đóng cửa (Bảo trì) — Đã khóa bán vé tại quầy"
+              description={
+                statusReason ||
+                'Hệ thống đang tạm ngưng bán vé mới tại quầy cho đến khi Admin mở lại hoạt động bình thường.'
+              }
+              style={{ marginBottom: 16, borderRadius: 10 }}
+            />
+          )}
 
           {/* Search & Filter Toolbar */}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16, background: '#ffffff', padding: '12px 14px', borderRadius: 12, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
@@ -692,9 +731,9 @@ export default function OfflineSalesPage() {
               size="large"
               disabled={!canCheckout}
               onClick={handleOpenPaymentMethod}
-              style={{ width: '100%', height: 60, fontSize: 18, fontWeight: 700, borderRadius: 12, background: 'linear-gradient(135deg, #001f3e 0%, #002d59 60%, #0068ff 100%)', border: 'none' }}
+              style={{ width: '100%', height: 60, fontSize: 18, fontWeight: 700, borderRadius: 12, background: isMaintenance ? '#94a3b8' : 'linear-gradient(135deg, #001f3e 0%, #002d59 60%, #0068ff 100%)', border: 'none' }}
             >
-              THANH TOÁN
+              {isMaintenance ? 'TẠM NGƯNG BÁN VÉ' : 'THANH TOÁN'}
             </Button>
           </div>
 
