@@ -3,7 +3,6 @@ import {
   Descriptions,
   Tag,
   Alert,
-  Button,
   Space,
   Typography,
   Divider,
@@ -17,19 +16,10 @@ import {
   UserOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { useWaterPoolSuspension } from '../hooks/useWaterPoolSuspension';
 
 const { Text, Title, Paragraph } = Typography;
 
-export default function WaterQualityLogDetailDrawer({ visible, log, onClose, isAdmin = false }) {
-  const {
-    liveStatus,
-    isPoolMaintenance,
-    updatingPool,
-    confirmSuspendPool,
-    confirmResumePool,
-  } = useWaterPoolSuspension({ enabled: Boolean(visible && isAdmin && log) });
-
+export default function WaterQualityLogDetailDrawer({ visible, log, onClose }) {
   if (!log) return null;
 
   const renderStatus = (status) => {
@@ -72,75 +62,9 @@ export default function WaterQualityLogDetailDrawer({ visible, log, onClose, isA
     >
       {log.status === 'Danger' && (
         <Alert
-          title={
-            isAdmin
-              ? 'CẢNH BÁO NGUY HIỂM — XEM XÉT ĐÓNG CỬA BỂ BƠI'
-              : 'CẢNH BÁO NGUY HIỂM'
-          }
-          description={
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <span>
-                Chỉ số nước vượt ngưỡng an toàn nghiêm trọng. Cần can thiệp hóa chất khẩn cấp trong ngày và xem xét tạm đóng cửa đón khách nếu cần.
-              </span>
-              {isAdmin && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    Trạng thái bể hiện tại:{' '}
-                    <strong>{isPoolMaintenance ? 'Đang tạm đóng cửa (Bảo trì)' : 'Đang mở cửa đón khách'}</strong>
-                  </Text>
-                  {isPoolMaintenance ? (
-                    <Button
-                      type="primary"
-                      size="small"
-                      loading={updatingPool}
-                      onClick={confirmResumePool}
-                      style={{ backgroundColor: '#16a34a', borderColor: '#16a34a' }}
-                    >
-                      Mở lại hoạt động bể
-                    </Button>
-                  ) : (
-                    <Button
-                      type="primary"
-                      danger
-                      size="small"
-                      loading={updatingPool}
-                      onClick={() => confirmSuspendPool(log)}
-                    >
-                      Tạm đóng cửa bể để xử lý
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
-          }
+          title="CẢNH BÁO NGUY HIỂM"
+          description="Chỉ số nước vượt ngưỡng an toàn nghiêm trọng. Cần can thiệp hóa chất khẩn cấp trong ngày hoặc xử lý tại Quản lý vận hành nếu cần ngưng đón khách."
           type="error"
-          showIcon
-          style={{ marginBottom: 16 }}
-        />
-      )}
-
-      {isAdmin && isPoolMaintenance && log.status === 'WithinLimits' && (
-        <Alert
-          title="CHỈ SỐ ĐẠT CHUẨN — BỂ HIỆN VẪN ĐANG TẠM ĐÓNG CỬA"
-          description={
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <span>
-                Bể bơi hiện đang tạm dừng ({liveStatus?.statusReason || 'Bảo trì xử lý nước'}). Nếu đã đảm bảo an toàn, Admin có thể mở lại đón khách.
-              </span>
-              <div>
-                <Button
-                  type="primary"
-                  size="small"
-                  loading={updatingPool}
-                  onClick={confirmResumePool}
-                  style={{ backgroundColor: '#16a34a', borderColor: '#16a34a' }}
-                >
-                  Mở lại hoạt động bể
-                </Button>
-              </div>
-            </div>
-          }
-          type="success"
           showIcon
           style={{ marginBottom: 16 }}
         />
