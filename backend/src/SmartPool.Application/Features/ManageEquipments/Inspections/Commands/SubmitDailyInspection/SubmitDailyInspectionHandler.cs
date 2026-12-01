@@ -118,6 +118,11 @@ public sealed class SubmitDailyInspectionHandler(
         foreach (var item in command.Items)
         {
             var eq = await equipmentOperations.GetByIdAsync(item.EquipmentId, cancellationToken);
+            if (eq != null && (eq.IsDeleted == true || eq.Status != SmartPool.Domain.Enums.EquipmentStatuses.Active))
+            {
+                throw new ValidationException(
+                    $"Thiết bị '{eq.Name}' hiện không ở trạng thái hoạt động hoặc đã bị khóa/xóa, vui lòng tải lại danh sách kiểm tra.");
+            }
             if (eq != null && !string.IsNullOrWhiteSpace(eq.PriorityLevel))
             {
                 item.PriorityLevel = eq.PriorityLevel;

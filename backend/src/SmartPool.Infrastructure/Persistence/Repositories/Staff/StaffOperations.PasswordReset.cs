@@ -25,7 +25,7 @@ public sealed partial class StaffOperations
                 ?? throw new StaffOnboardingException("EMPLOYEE_NOT_FOUND", 404);
             var user = employee.User;
             await context.Entry(user).ReloadAsync(cancellationToken);
-            if (user.IsDeleted == true || user.Role?.Name.ToUpperInvariant() is not ("SALES" or "LIFEGUARD" or "COACH"))
+            if (user.IsDeleted == true || user.Role?.Name.ToUpperInvariant() is not ("SALES" or "LIFEGUARD"))
                 throw new StaffOnboardingException("EMPLOYEE_REQUIRED", 403);
             if (personalEmail.EndsWith("@smartpool.com", StringComparison.OrdinalIgnoreCase))
                 throw PersonalEmailConflict();
