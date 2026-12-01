@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SmartPool.API.Controllers;
 using SmartPool.API.Extensions;
@@ -321,6 +323,8 @@ public sealed class NotificationListingApiTests
             });
             builder.Services.AddApplicationServices(builder.Configuration);
             builder.Services.AddInfrastructureServices(builder.Configuration);
+            // API tests query deterministic notification rows; background workers must not mutate shared notifications mid-test.
+            builder.Services.RemoveAll<IHostedService>();
             builder.Services.AddApiAuthorization();
             builder.Services.AddControllers().AddApplicationPart(typeof(NotificationsController).Assembly);
             var app = builder.Build();
