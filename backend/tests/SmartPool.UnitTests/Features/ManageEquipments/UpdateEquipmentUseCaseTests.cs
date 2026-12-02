@@ -22,6 +22,7 @@ public sealed class UpdateEquipmentUseCaseTests
         var operations = new Mock<IEquipmentOperations>(MockBehavior.Strict);
         using var cts = new CancellationTokenSource();
         operations.Setup(r => r.GetByIdAsync(entity.Id, cts.Token)).ReturnsAsync(entity);
+        operations.Setup(r => r.ExistsByNameAsync("Pump", "Zone", entity.Id, cts.Token)).ReturnsAsync(false);
         operations.Setup(r => r.UpdateAsync(entity, cts.Token)).Returns(Task.CompletedTask);
         using var metadataDocument = JsonDocument.Parse("{\"power\":\"3kW\"}");
         var time = new FixedTime();
@@ -43,6 +44,7 @@ public sealed class UpdateEquipmentUseCaseTests
         Assert.Equal(time.GetUtcNow().UtcDateTime, entity.UpdatedAt);
         Assert.NotEqual(previousUpdatedAt, entity.UpdatedAt);
         operations.Verify(r => r.GetByIdAsync(entity.Id, cts.Token), Times.Once);
+        operations.Verify(r => r.ExistsByNameAsync("Pump", "Zone", entity.Id, cts.Token), Times.Once);
         operations.Verify(r => r.UpdateAsync(entity, cts.Token), Times.Once);
         operations.VerifyNoOtherCalls();
     }
@@ -171,6 +173,24 @@ public sealed class UpdateEquipmentUseCaseTests
         Assert.IsType<NotFoundObjectResult>(result);
         sender.Verify(s => s.Send(It.Is<UpdateEquipmentCommand>(c => c.Id == id), CancellationToken.None), Times.Once);
         sender.VerifyNoOtherCalls();
+    }
+
+    [Fact(DisplayName = "UTCID11 (A) - Cập nhật trùng tên thiết bị khác cùng khu vực -> ValidationException")]
+    public async Task UTCID11_DuplicateNameInSameLocation_ThrowsValidationException()
+    {
+        var entity = Equipment();
+        var operations = new Mock<IEquipmentOperations>(MockBehavior.Strict);
+        operations.Setup(r => r.GetByIdAsync(entity.Id, CancellationToken.None)).ReturnsAsync(entity);
+        operations.Setup(r => r.ExistsByNameAsync("Pump", "Zone", entity.Id, CancellationToken.None)).ReturnsAsync(true);
+
+        var error = await Assert.ThrowsAsync<ValidationException>(() => Handler(operations, TimeProvider.System)
+            .Handle(ValidCommand(entity.Id), CancellationToken.None));
+
+        Assert.Contains(error.Errors, item => item.PropertyName == nameof(UpdateEquipmentCommand.Name)
+            && item.ErrorMessage == "Tên thiết bị đã tồn tại trong khu vực này.");
+        operations.Verify(r => r.GetByIdAsync(entity.Id, CancellationToken.None), Times.Once);
+        operations.Verify(r => r.ExistsByNameAsync("Pump", "Zone", entity.Id, CancellationToken.None), Times.Once);
+        operations.VerifyNoOtherCalls();
     }
 
     private static UpdateEquipmentHandler Handler(Mock<IEquipmentOperations> operations, TimeProvider clock) =>

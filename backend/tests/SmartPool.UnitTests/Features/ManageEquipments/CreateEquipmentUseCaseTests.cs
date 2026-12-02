@@ -20,6 +20,7 @@ public sealed class CreateEquipmentUseCaseTests
         var operations = new Mock<IEquipmentOperations>(MockBehavior.Strict);
         Equipment? saved = null;
         using var cts = new CancellationTokenSource();
+        operations.Setup(r => r.ExistsByNameAsync("Máy bơm", "Khu A", null, cts.Token)).ReturnsAsync(false);
         operations.Setup(r => r.AddAsync(It.IsAny<Equipment>(), cts.Token))
             .Callback<Equipment, CancellationToken>((entity, _) => saved = entity).Returns(Task.CompletedTask);
         var time = new FixedTime();
@@ -44,6 +45,7 @@ public sealed class CreateEquipmentUseCaseTests
         Assert.Equal(saved.Category, result.Category);
         Assert.Equal(saved.Location, result.Location);
         Assert.Equal("Active", result.Status);
+        operations.Verify(r => r.ExistsByNameAsync("Máy bơm", "Khu A", null, cts.Token), Times.Once);
         operations.Verify(r => r.AddAsync(saved, cts.Token), Times.Once);
         operations.VerifyNoOtherCalls();
     }
@@ -165,6 +167,21 @@ public sealed class CreateEquipmentUseCaseTests
             .Handle(new CreateEquipmentCommand { Name = "Pump", Category = "Pump" }, CancellationToken.None));
 
         Assert.Same(failure, actual);
+    }
+
+    [Fact(DisplayName = "UTCID12 (A) - Trùng tên thiết bị cùng khu vực -> ValidationException, không lưu")]
+    public async Task UTCID12_DuplicateNameInSameLocation_ThrowsValidationException()
+    {
+        var operations = new Mock<IEquipmentOperations>(MockBehavior.Strict);
+        operations.Setup(r => r.ExistsByNameAsync("Máy bơm", "Khu A", null, CancellationToken.None)).ReturnsAsync(true);
+
+        var error = await Assert.ThrowsAsync<ValidationException>(() => Handler(operations, TimeProvider.System)
+            .Handle(new CreateEquipmentCommand { Name = "  Máy bơm  ", Category = "Pump", Location = "  Khu A  " }, CancellationToken.None));
+
+        Assert.Contains(error.Errors, e => e.PropertyName == nameof(CreateEquipmentCommand.Name)
+            && e.ErrorMessage == "Tên thiết bị đã tồn tại trong khu vực này.");
+        operations.Verify(r => r.ExistsByNameAsync("Máy bơm", "Khu A", null, CancellationToken.None), Times.Once);
+        operations.VerifyNoOtherCalls();
     }
 
     [Fact(DisplayName = "UTCID11 (A) - Sender ném exception hệ thống -> Controller trả HTTP 500, không lộ chi tiết lưu trữ")]

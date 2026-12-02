@@ -22,9 +22,14 @@ public sealed class UpdateEquipmentHandler(
         if (CameraMetadata.IsCamera(category) != CameraMetadata.IsCamera(equipment.Category))
             throw new ValidationException([new ValidationFailure(nameof(request.Category), "Không thể chuyển đổi giữa Camera và nhóm thiết bị khác.")]);
 
-        equipment.Name = request.Name.Trim();
+        var name = request.Name.Trim();
+        var location = string.IsNullOrWhiteSpace(request.Location) ? null : request.Location.Trim();
+        if (await equipmentOperations.ExistsByNameAsync(name, location, equipment.Id, cancellationToken))
+            throw new ValidationException([new ValidationFailure(nameof(request.Name), "Tên thiết bị đã tồn tại trong khu vực này.")]);
+
+        equipment.Name = name;
         equipment.Category = category;
-        equipment.Location = string.IsNullOrWhiteSpace(request.Location) ? null : request.Location.Trim();
+        equipment.Location = location;
         equipment.Metadata = CameraMetadata.UpdateSpecifications(equipment.Metadata, request.Metadata);
         if (!string.IsNullOrWhiteSpace(request.PriorityLevel))
         {
