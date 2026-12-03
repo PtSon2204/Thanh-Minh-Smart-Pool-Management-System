@@ -27,7 +27,7 @@ appsettings.Local.json
 oauth*.json
 
 # ==============================================================================
-# 2. OPERATING SYSTEM FILES (RÁC HỆ ĐIỀU HÀNH)
+# 2. OPERATING SYSTEM FILES (RÁC ĐIỀU HÀNH)
 # ==============================================================================
 .DS_Store
 .DS_Store?
@@ -43,22 +43,17 @@ $RECYCLE.BIN/
 # ==============================================================================
 # 3. IDEs & EDITORS (CẤU HÌNH MÁY CÁ NHÂN - TRÁNH XUNG ĐỘT)
 # ==============================================================================
-# Visual Studio
 .vs/
 *.user
 *.userosscache
 *.sln.docstates
 *.suo
 *.vssscc
-
-# VS Code
 .vscode/
 !.vscode/extensions.json
 *.code-workspace
 .history/
 .omo/
-
-# JetBrains (Rider, WebStorm, IntelliJ)
 .idea/
 *.sln.iml
 *.iws
@@ -68,7 +63,6 @@ $RECYCLE.BIN/
 # ==============================================================================
 # 4. FRONTEND (Node.js / React / Vite) - FILE BUILD VÀ THƯ VIỆN
 # ==============================================================================
-# Dependencies (Thư viện)
 node_modules/
 .npm/
 .yarn/
@@ -77,8 +71,6 @@ node_modules/
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
-
-# Build and Runtime Outputs (File sau khi build)
 dist/
 dist-ssr/
 build/
@@ -86,26 +78,20 @@ out/
 .next/
 .nuxt/
 .output/
-
-# Logs (File ghi log)
 logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-
-# Testing (Kết quả test coverage)
 coverage/
 .nyc_output/
 
 # ==============================================================================
 # 5. BACKEND (.NET / C#) - FILE BUILD VÀ TEMP
 # ==============================================================================
-# Temporary .NET build verification
 **/.build-verify*/
 **/..build-verify*/
-# Build kết quả (File chạy dự án)
 [Dd]ebug/
 [Dd]ebugPublic/
 [Rr]elease/
@@ -122,14 +108,10 @@ bld/
 [Ll]ogs/
 ClientBin/
 Generated_Code/
-
-# NuGet Packages (Thư viện)
 *.nupkg
 *.snupkg
 **/[Pp]ackages/*
 !**/[Pp]ackages/build/
-
-# Testing & Coverage
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 *.trx
@@ -140,15 +122,11 @@ coverage*.info
 *.coverage
 *.coveragexml
 BenchmarkDotNet.Artifacts/
-
-# Publish
 publish/
 *.[Pp]ublish.xml
-*.azurePubxml
+*.azurePubpubxml
 *.publishproj
 PublishScripts/
-
-# DB / Temp files (Cơ sở dữ liệu cục bộ và file tạm)
 *.mdf
 *.ldf
 *.ndf
@@ -158,17 +136,11 @@ PublishScripts/
 *.jfm
 *.publishsettings
 MigrationBackup/
-# Runtime phuc vu test (Postgres portable, FFmpeg tools, video test)
 backend/.test-runtime/
-# Runtime uploads, rendered videos, snapshots, timelines and pending outbox data
 backend/src/SmartPool.API/App_Data/
-# Auto-generated local development certificate
 /auto.crt
-
-# Thu vien Python vendored + FFmpeg binary dung cho worker AI
 backend/ai/.deps/
 backend/ai/.tools/
-
 *.pyc
 __pycache__/
 ~$*
@@ -177,52 +149,29 @@ __pycache__/
 *.bak
 *.swp
 
-#bỏ file codebase.md
-codebase.md
-ARCHITECTURE.md
-
-#bỏ folder docs
+# Local and generated worktree content
+/runtime/
+/.runtime/
+/artifacts/
 /docs/
-/.claude/
-/plans/
-/Ticket Management/
-/Payment Management/
-/Equipment Management/
-/ManageSafetyAlerts/
-/Profile Management/
-
-# Bỏ qua tất cả file Markdown
-*.md
-!/tools/camera-simulator/README.md
-!/tools/camera-simulator/VERIFICATION.md
-!/docs/LUONG_GIAM_SAT_AN_TOAN.md
-!/docs/KIEM_TRA_GIAM_SAT_AN_TOAN.md
-
-# Local diagnostics and generated reports
+/tools/testing/
 /camera-diagnostics.json
 /camera-diagnostics.zip
 /camera-diagnostics/
 /outputs/
-
-# Safety integration report: keep the curated catalog and review deliverables.
-!/docs/
-/docs/*
-!/docs/testing/
-/docs/testing/*
-!/docs/testing/safety-monitoring/
-!/docs/testing/safety-monitoring/*.md
-!/docs/testing/safety-monitoring/*.xlsx
-!/docs/testing/safety-monitoring/*.tsv
-/artifacts/safety-monitoring-tests/
-/tools/camera-simulator/safety-report.local.json
-/docs/testing/safety-monitoring/report-data.json
-/docs/testing/safety-monitoring/*.inspect.ndjson
-/docs/testing/safety-monitoring/workbook-verification.json
-!/tools/testing/README.md
-/.env.safety-tests.local
-!/docs/safety-monitoring/
-!/docs/safety-monitoring/SETUP_OTHER_MACHINES.md
-!/docs/safety-monitoring/SETUP_MAY_PTSON.md
-!/docs/safety-monitoring/docker-native-run.md
 /.venv-safety/
 /.tools/
+/.claude/
+/CLAUDE.md
+/INVESTIGATION_PLAN.md
+/PLAN.md
+/SAFETY_MONITORING_INTEGRATION_TEST_PLAN.md
+/frontend/*/MEMORY.md
+/frontend/*/integration-test-env.md
+/tools/camera-simulator/safety-report.local.json
+
+# Out-of-scope local changes requested to stay ignored
+/backend/src/SmartPool.API/Program.cs
+/backend/src/SmartPool.Infrastructure/DependencyInjection.cs
+/backend/src/SmartPool.Infrastructure/Persistence/Repositories/WaterQuality/WaterQualityOperations.OperationalTasks.cs
+/backend/src/SmartPool.Infrastructure/Persistence/Repositories/WaterQuality/WaterQualityOperations.WeeklyTasks.cs
