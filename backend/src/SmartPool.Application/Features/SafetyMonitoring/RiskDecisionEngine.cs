@@ -6,9 +6,9 @@ public sealed class RiskDecisionEngine(RiskOptions options)
     // Temporal state belongs to one track; observation gaps never imply recovery.
     private sealed class State
     {
-        public Queue<(double Time, bool Drowning)> Window { get; } = new();
+        public Queue<(double Time, bool Drowning)> Window { get; } = new();//lưu lịch sử quan sát hợp lệ
         public string Episode { get; set; } = Guid.NewGuid().ToString("N");
-        public string Severity { get; set; } = "NORMAL";
+        public string Severity { get; set; } = NormalSeverity;
         public double Last { get; set; } = double.NegativeInfinity;
         public double? CriticalSince { get; set; }
         public double? RecoverySince { get; set; }
@@ -17,11 +17,17 @@ public sealed class RiskDecisionEngine(RiskOptions options)
     private const double TrackRetentionSeconds = 120;
     private const int MaxTrackedStates = 4096;
     private const int EvictionBatchSize = 1024;
+    private const string NormalSeverity = "NORMAL";
+    private const string WarningSeverity = "WARNING";
+    private const string CriticalSeverity = "CRITICAL";
     private readonly Dictionary<string, State> states = new();
 
     // Display continuity only: skipped low-confidence/missing observations do not
     // resolve a latched risk. These IDs must never be persisted as new observations.
-    public IReadOnlyList<string> ActiveTrackIds() => states.Where(x => x.Value.Severity != "NORMAL").Select(x => x.Key).ToArray();
+    public IReadOnlyList<string> ActiveTrackIds() => states
+        .Where(entry => entry.Value.Severity != NormalSeverity)
+        .Select(entry => entry.Key)
+        .ToArray();
 
     public IReadOnlyList<RiskDecision> Observe(double timestamp, IEnumerable<TrackedDetection> detections)
     {
@@ -71,19 +77,13 @@ public sealed class RiskDecisionEngine(RiskOptions options)
             var ratio = state.Window.Count(x => x.Drowning) / (double)state.Window.Count;
             // Configured ratios and source-time hold durations govern escalation.
             // Resetting the hold timer never downgrades an existing critical risk.
-            if (ratio >= thresholds.WarningRatio && timestamp >= state.CooldownUntil && state.Severity == "NORMAL") state.Severity = "WARNING";
-            if (ratio >= thresholds.CriticalRatio && timestamp >= state.CooldownUntil)
-            {
-                state.CriticalSince ??= timestamp;
-                if (timestamp - state.CriticalSince >= thresholds.CriticalHoldSeconds) state.Severity = "CRITICAL";
-            }
-            else state.CriticalSince = null;
+            UpdateEscalationState(state, ratio, timestamp, thresholds);
             // Recovery requires sustained valid observations, then a fresh episode and cooldown.
             // Missing detections never count as recovery evidence.
             if (ratio <= thresholds.RecoveryRatio)
             {
                 state.RecoverySince ??= timestamp;
-                if (timestamp - state.RecoverySince >= thresholds.RecoveryHoldSeconds && state.Severity != "NORMAL")
+                if (timestamp - state.RecoverySince >= thresholds.RecoveryHoldSeconds && state.Severity != NormalSeverity)
                 {
                     state.Severity = "NORMAL";
                     state.Episode = Guid.NewGuid().ToString("N");
@@ -95,8 +95,31 @@ public sealed class RiskDecisionEngine(RiskOptions options)
             // Chỉ phát RiskDecision cho track đang WARNING hoặc CRITICAL.
             // Decision chứa TrackId, Episode, Severity, Ratio, Timestamp và Box.
             // NORMAL không tạo decision cảnh báo.
-            if (state.Severity != "NORMAL") decisions.Add(new(detection.TrackId, state.Episode, state.Severity, ratio, timestamp, detection.Box));
+            if (state.Severity != NormalSeverity)
+            {
+                decisions.Add(new(detection.TrackId, state.Episode, state.Severity, ratio, timestamp, detection.Box));
+            }
         }
         return decisions;
+    }
+
+    private static void UpdateEscalationState(State state, double ratio, double timestamp, RiskOptions thresholds)
+    {
+        if (ratio >= thresholds.WarningRatio && timestamp >= state.CooldownUntil && state.Severity == NormalSeverity)
+        {
+            state.Severity = WarningSeverity;
+        }
+
+        if (ratio < thresholds.CriticalRatio || timestamp < state.CooldownUntil)
+        {
+            state.CriticalSince = null;
+            return;
+        }
+
+        state.CriticalSince ??= timestamp;
+        if (timestamp - state.CriticalSince >= thresholds.CriticalHoldSeconds)
+        {
+            state.Severity = CriticalSeverity;
+        }
     }
 }

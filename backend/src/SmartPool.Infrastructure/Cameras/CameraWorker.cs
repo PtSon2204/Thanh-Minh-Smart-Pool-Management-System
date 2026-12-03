@@ -11,6 +11,16 @@ namespace SmartPool.Infrastructure.Cameras;
 
 internal sealed class CameraWorker : IAsyncDisposable
 {
+    private const int DecoderQueueCapacity = 1;
+    private const int DecoderHealthPollMilliseconds = 250;
+    private const int ProcessCleanupTimeoutSeconds = 3;
+    private const int DisposeTimeoutSeconds = 5;
+    private const int MinimumConnectionTimeoutSeconds = 2;
+    private const int MaximumConnectionTimeoutSeconds = 60;
+    private const int MinimumFrameStaleSeconds = 3;
+    private const int MaximumFrameStaleSeconds = 60;
+    private const int PreviewIntervalSeconds = 2;
+
     private readonly object gate = new();
     private readonly CancellationTokenSource stop = new();
     private readonly Task work;
@@ -28,10 +38,10 @@ internal sealed class CameraWorker : IAsyncDisposable
 
     internal IDisposable Subscribe(Action<CameraEncodedFrame> receive, bool continuousDecoder = false)
     {
-        if (continuousDecoder) Interlocked.Increment(ref continuousDecoders);
-        liveFrames += receive;
+        if (continuousDecoder) Interlocked.Increment(ref continuousDecoders);//tăng biến nguyên tử
+        liveFrames += receive;//đăng ký một phương thức nhận các khung hình được mã hóa từ camera
         return new Subscription(() => {
-            liveFrames -= receive;
+            liveFrames -= receive;//hủy đăng ký phương thức nhận
             if (continuousDecoder) Interlocked.Decrement(ref continuousDecoders);
         });
     }
@@ -51,7 +61,7 @@ internal sealed class CameraWorker : IAsyncDisposable
             while (!stop.IsCancellationRequested)
             {
                 clock.NewSource();
-                var frames = Channel.CreateBounded<(byte[] Data, string Format)>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest });
+                        var frames = Channel.CreateBounded<(byte[] Data, string Format)>(new BoundedChannelOptions(DecoderQueueCapacity) { FullMode = BoundedChannelFullMode.DropOldest });
                 using var attempt = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
                 Task receiving = Task.CompletedTask;
                 Task decoding = Task.CompletedTask;
@@ -86,7 +96,7 @@ internal sealed class CameraWorker : IAsyncDisposable
                             (Volatile.Read(ref continuousDecoders) == 0 || GetStatus().State != "Connected"))
                         {
                             frames.Writer.TryWrite((encoded.Value.Data, encoded.Value.Format));
-                            nextDecode = picture.CapturedAt.AddSeconds(2);
+                            nextDecode = picture.CapturedAt.AddSeconds(PreviewIntervalSeconds);
                         }
                         listeners?.Invoke(new CameraEncodedFrame(encoded.Value.Data, encoded.Value.Format, encoded.Value.IsKeyFrame, timestamp, picture.CapturedAt));
                     }
@@ -104,16 +114,16 @@ internal sealed class CameraWorker : IAsyncDisposable
                         finally { if (attempt.IsCancellationRequested) try { client.Stop(); } catch (Exception) { } }
                     });
                     receiving = connecting;
-                    await connecting.WaitAsync(TimeSpan.FromSeconds(Math.Clamp(options.ConnectionTimeoutSeconds, 2, 60)), attempt.Token);
+                    await connecting.WaitAsync(TimeSpan.FromSeconds(Math.Clamp(options.ConnectionTimeoutSeconds, MinimumConnectionTimeoutSeconds, MaximumConnectionTimeoutSeconds)), attempt.Token);
                     receiving = Task.Run(async () =>
                     {
                         while (!ended.Task.IsCompleted)
                         {
-                            await Task.Delay(250, attempt.Token);
+                            await Task.Delay(DecoderHealthPollMilliseconds, attempt.Token);
                             if (ended.Task.IsCompleted) break;
                             lock (assembler)
                             {
-                                if (client.StreamingFinished() || timeProvider.GetUtcNow() - receivedAt > TimeSpan.FromSeconds(Math.Clamp(options.FrameStaleSeconds, 3, 60)))
+                                if (client.StreamingFinished() || timeProvider.GetUtcNow() - receivedAt > TimeSpan.FromSeconds(Math.Clamp(options.FrameStaleSeconds, MinimumFrameStaleSeconds, MaximumFrameStaleSeconds)))
                                     throw new IOException("Camera stream ended.");
                             }
                         }
@@ -151,7 +161,7 @@ internal sealed class CameraWorker : IAsyncDisposable
                     try { client.Dispose(); } catch (Exception) { }
                     currentClient = null;
                     frames.Writer.TryComplete();
-                    try { await Task.WhenAll(receiving, decoding).WaitAsync(TimeSpan.FromSeconds(3)); } catch (Exception) { }
+                    try { await Task.WhenAll(receiving, decoding).WaitAsync(TimeSpan.FromSeconds(ProcessCleanupTimeoutSeconds)); } catch (Exception) { }
                 }
                 if (!stop.IsCancellationRequested)
                     try { await Task.Delay(options.GetReconnectDelay(simulator), stop.Token); } catch (OperationCanceledException) { }
@@ -163,7 +173,7 @@ internal sealed class CameraWorker : IAsyncDisposable
     {
         lock (gate)
         {
-            var current = state == "Connected" && (lastFrameAt == null || timeProvider.GetUtcNow() - lastFrameAt > TimeSpan.FromSeconds(Math.Clamp(options.FrameStaleSeconds, 3, 60)))
+            var current = state == "Connected" && (lastFrameAt == null || timeProvider.GetUtcNow() - lastFrameAt > TimeSpan.FromSeconds(Math.Clamp(options.FrameStaleSeconds, MinimumFrameStaleSeconds, MaximumFrameStaleSeconds)))
                 ? "Disconnected" : state;
             return new CameraConnectionStatus(current, lastFrameAt) { AnalysisSession = analysisSession, SmoothPlayback = smoothPlayback };
         }
@@ -192,7 +202,7 @@ internal sealed class CameraWorker : IAsyncDisposable
     {
         stop.Cancel();
         try { currentClient?.Dispose(); } catch (Exception) { }
-        try { await work.WaitAsync(TimeSpan.FromSeconds(5)); } catch (Exception) { }
+        try { await work.WaitAsync(TimeSpan.FromSeconds(DisposeTimeoutSeconds)); } catch (Exception) { }
         SetState("Disconnected");
     }
 }

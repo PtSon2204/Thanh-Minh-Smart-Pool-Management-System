@@ -22,12 +22,26 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 os.environ.setdefault("YOLO_AUTOINSTALL", "false")
 
+JPEG_MIN_BYTES = 4
+JPEG_MAX_BYTES = 4 * 1024 * 1024
+MODEL_SCORE_THRESHOLD = 0.10
+NMS_SCORE_THRESHOLD = 0.10
+NMS_IOU_THRESHOLD = 0.30
+NMS_MAX_DETECTIONS = 300
+MAX_TRACKERS = 32
+BYTE_TRACK_HIGH_THRESHOLD = 0.25
+BYTE_TRACK_LOW_THRESHOLD = 0.10
+BYTE_TRACK_NEW_TRACK_THRESHOLD = 0.25
+BYTE_TRACK_BUFFER = 30
+BYTE_TRACK_MATCH_THRESHOLD = 0.8
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".deps"))
 
 
 # theo dõi các đối tượng trong video từ camera, sử dụng thuật toán ByteTrack để duy trì danh tính của các đối tượng qua các khung hình liên tiếp.
 class CameraTracker(BYTETracker):
     MAX_OCCLUSION_SECONDS = 5
+
     def update(self, results, img=None, feats=None, observed_at=None, **kwargs):
         if observed_at is not None and not np.isfinite(observed_at):
             raise ValueError('Invalid observation timestamp')
@@ -37,6 +51,7 @@ class CameraTracker(BYTETracker):
             # source clock, rather than treating 30 updates as a fixed duration.
             for name in ('tracked_stracks', 'lost_stracks'):
                 retained = []
+                # self.tracked_stracks và self.lost_stracks là các danh sách chứa các đối tượng track đang được theo dõi và đã mất theo thuật toán ByteTrack. Mỗi track đại diện cho một đối tượng đã được phát hiện và theo dõi qua các khung hình.
                 for track in getattr(self, name):
                     last = getattr(track, 'observed_at', observed_at)
                     if observed_at - last > self.MAX_OCCLUSION_SECONDS:
@@ -61,7 +76,8 @@ class CameraTracker(BYTETracker):
 
     def _can_rescue(self, track, detection):
         box = getattr(track, 'observation_box', track.xyxy)
-        now, last = getattr(self, 'observed_at', None), getattr(track, 'observed_at', None)
+        now, last = getattr(self, 'observed_at', None), getattr(
+            track, 'observed_at', None)
         if now is not None and last is not None:
             gap = now - last
             return (0 <= gap <= 1 and self._continuous_observation(box, detection.xyxy)
@@ -166,7 +182,8 @@ class CameraTracker(BYTETracker):
         intersection = np.maximum(0, np.minimum(first[2:], second[2:])
                                   - np.maximum(first[:2], second[:2])).prod()
         union = areas.sum() - intersection
-        distance = np.linalg.norm((first[:2] + first[2:] - second[:2] - second[2:]) / 2)
+        distance = np.linalg.norm(
+            (first[:2] + first[2:] - second[:2] - second[2:]) / 2)
         return (areas.min() / areas.max() >= .5 and intersection / union >= .3
                 and distance / np.linalg.norm(sizes[areas.argmax()]) <= .25)
 
@@ -185,7 +202,8 @@ class CameraTracker(BYTETracker):
         areas = sizes.prod(axis=1)
         intersection = np.maximum(0, np.minimum(first[2:], second[2:])
                                   - np.maximum(first[:2], second[:2])).prod()
-        distance = np.linalg.norm((first[:2] + first[2:] - second[:2] - second[2:]) / 2)
+        distance = np.linalg.norm(
+            (first[:2] + first[2:] - second[:2] - second[2:]) / 2)
         scale = np.linalg.norm(sizes[areas.argmax()])
         ratio = areas.min() / areas.max()
         if ratio >= .5:
@@ -279,44 +297,52 @@ class Detector:
         # opencv: BGR → RGB, channels-last → channels-first, batch-1, float32, [0, 1]
         output = self.session.run(
             None, {self.session.get_inputs()[0].name: tensor})[0]
-        # output(batch, num_detections, 4 + num_classes) có 3 chiều, trong đó chiều thứ hai (num_detections) chứa các bounding box và điểm số dự đoán cho mỗi detection. Nếu output không có 3 chiều hoặc số lượng điểm số dự đoán không khớp với số lượng lớp (classes) mà mô hình được huấn luyện để phát hiện, nó sẽ ném ra một ngoại lệ ValueError.
+        # (batch, 4 + num_classes, num_predictions)
         if output.ndim != 3 or output.shape[1] != 4 + len(self.names):
             raise ValueError("Unsupported YOLO output shape")
         rows = output[0].T
         # lấy class có confidence cao nhất cho mỗi detection bằng cách tìm chỉ số của giá trị lớn nhất trong các điểm số dự đoán (scores) cho từng detection. Chỉ số này tương ứng với lớp (class) mà mô hình dự đoán là phù hợp nhất cho detection đó.
         classes = rows[:, 4:].argmax(1)
         scores = rows[np.arange(len(rows)), classes + 4]
-        mask = scores >= 0.10  # ByteTrack needs low-confidence detections too.
+        mask = scores >= MODEL_SCORE_THRESHOLD  # ByteTrack needs low-confidence detections too.
         rows, classes, scores = rows[mask], classes[mask], scores[mask]
         boxes = rows[:, :4].copy()
         boxes[:, 0] = (boxes[:, 0] - boxes[:, 2] / 2 - left) / scale
         boxes[:, 1] = (boxes[:, 1] - boxes[:, 3] / 2 - top) / scale
         boxes[:, 2:] /= scale
-        # loại bỏ những box trùng lặp, 0.45 là ngưỡng IOU (Intersection over Union) để xác định xem hai box có trùng lặp hay không. Nếu IOU của hai box lớn hơn 0.45, box có confidence thấp hơn sẽ bị loại bỏ. top_k=300 giới hạn số lượng box được giữ lại sau khi áp dụng NMS, chỉ giữ lại tối đa 300 box có confidence cao nhất.
+        # loại bỏ những box trùng lặp, là ngưỡng IOU (Intersection over Union) để xác định xem hai box có trùng lặp hay không. Nếu IOU của hai box lớn hơn , box có confidence thấp hơn sẽ bị loại bỏ. top_k=300 giới hạn số lượng box được giữ lại sau khi áp dụng NMS, chỉ giữ lại tối đa 300 box có confidence cao nhất.
         indices = cv2.dnn.NMSBoxes(
-            boxes.tolist(), scores.tolist(), 0.10, 0.30, top_k=300)
+            boxes.tolist(), scores.tolist(), NMS_SCORE_THRESHOLD, NMS_IOU_THRESHOLD, top_k=NMS_MAX_DETECTIONS)
         # giữ detection đc NMS chọn
         indices = np.asarray(indices, dtype=int).flatten()
         boxes, scores, classes = boxes[indices], scores[indices], classes[indices]
+        # chuyển xywh → xyxy, cắt box ra khỏi khung hình gốc
         boxes[:, 2:] += boxes[:, :2]
         boxes[:, [0, 2]] = boxes[:, [0, 2]].clip(0, w)
         boxes[:, [1, 3]] = boxes[:, [1, 3]].clip(0, h)
-        data = np.column_stack((boxes, scores, classes)).astype(np.float32)
+        data = np.column_stack((boxes, scores, classes)).astype(
+            np.float32)  # xyxy + score + class
         if key not in self.trackers:  # key: là một chuỗi đại diện cho một camera hoặc nguồn video cụ thể. Nếu key chưa tồn tại trong từ điển self.trackers, nó sẽ tạo một đối tượng CameraTracker mới và thêm vào từ điển với key tương ứng. Nếu số lượng trackers đã đạt đến giới hạn 32, nó sẽ loại bỏ tracker cũ nhất trước khi thêm tracker mới.
-            if len(self.trackers) >= 32:
+            if len(self.trackers) >= MAX_TRACKERS:
                 self.trackers.pop(next(iter(self.trackers)))
-            self.trackers[key] = CameraTracker(SimpleNamespace(track_high_thresh=0.25, track_low_thresh=0.10,
-                                                               new_track_thresh=0.25, track_buffer=30, match_thresh=0.8, fuse_score=True))
-        tracks = self.trackers[key].update(Boxes(data, (h, w)).numpy(), image, observed_at=observed_at)
+            self.trackers[key] = CameraTracker(SimpleNamespace(track_high_thresh=BYTE_TRACK_HIGH_THRESHOLD,
+                                                               track_low_thresh=BYTE_TRACK_LOW_THRESHOLD,
+                                                               new_track_thresh=BYTE_TRACK_NEW_TRACK_THRESHOLD,
+                                                               track_buffer=BYTE_TRACK_BUFFER,
+                                                               match_thresh=BYTE_TRACK_MATCH_THRESHOLD,
+                                                               fuse_score=True))
+        tracks = self.trackers[key].update(
+            Boxes(data, (h, w)).numpy(), image, observed_at=observed_at)
         return [{"trackId": str(int(t[4])), "class": self.names[int(t[6])], "confidence": float(t[5]),
                  "box": [float(np.clip(t[0] / w, 0, 1)), float(np.clip(t[1] / h, 0, 1)),
                          # chuẩn hóa tọa độ bounding box của các đối tượng được theo dõi (tracks) sang tỷ lệ phần trăm so với kích thước khung hình gốc. Các giá trị được cắt (clip) để đảm bảo rằng chúng nằm trong khoảng từ 0 đến 1, đại diện cho vị trí và kích thước của bounding box dưới dạng tỷ lệ phần trăm của chiều rộng và chiều cao khung hình.
                          float(np.clip(t[2] / w, 0, 1)), float(np.clip(t[3] / h, 0, 1))]} for t in tracks]
+    # normalized giúp backend biết rằng các giá trị bounding box được trả về là tỷ lệ phần trăm so với kích thước khung hình gốc, thay vì tọa độ pixel tuyệt đối. Điều này giúp backend dễ dàng xử lý và hiển thị các bounding box trên các khung hình có kích thước khác nhau mà không cần phải biết trước kích thước cụ thể của khung hình.
 
 
 # đọc đúng số byte được chỉ định từ một luồng (stream) và trả về dữ liệu dưới dạng bytearray. Nó đảm bảo rằng dữ liệu được đọc đầy đủ và không bị cắt ngắn, đồng thời kiểm tra tính hợp lệ của độ dài JPEG.
 def read_exact(stream, length):
-    if type(length) is not int or not 4 <= length <= 4 * 1024 * 1024:
+    if type(length) is not int or not JPEG_MIN_BYTES <= length <= JPEG_MAX_BYTES:
         raise ValueError("Invalid JPEG length")
     data = bytearray()  # tạo vùng nhớ tạm thời để lưu trữ dữ liệu JPEG được đọc từ luồng (stream). bytearray() là một kiểu dữ liệu trong Python cho phép tạo một mảng các byte có thể thay đổi kích thước, giúp lưu trữ dữ liệu nhị phân như hình ảnh JPEG.
     while len(data) < length:
@@ -348,7 +374,7 @@ def main(protocol):
         op = request["op"]
         binary_image = None
         if op == "infer":  # Chạy AI trên JPEG được gửi
-            # Backend chỉ yêu cầu reset cho session RTSP simulator mới; UPLOAD giữ nguyên.
+            # Backend chỉ yêu cầu reset cho session RTSP simulator mới.
             if request.get("resetTracker", False):
                 detector.trackers.pop(request["key"], None)
             encoded = read_exact(sys.stdin.buffer, request["jpegLength"]) if "jpegLength" in request else base64.b64decode(
@@ -357,7 +383,8 @@ def main(protocol):
                 encoded, np.uint8), cv2.IMREAD_COLOR)  # decode JPEG → BGR
             if image is None:
                 raise ValueError("Invalid JPEG")
-            result = {"detections": detector.infer(image, request["key"], request.get("observedAt"))}
+            result = {"detections": detector.infer(
+                image, request["key"], request.get("observedAt"))}
         elif op == "open":
             detector.trackers.pop("upload", None)
             # Phase 1 (analyze): output = null → chỉ mở capture, KHÔNG mở writer.
