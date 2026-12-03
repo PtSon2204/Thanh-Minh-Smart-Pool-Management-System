@@ -38,7 +38,10 @@ public sealed record StaffShiftReplacementResult(
     string? ConflictCode,
     string? Message,
     string? PreviewToken = null,
-    Guid? OperationId = null);
+    Guid? OperationId = null)
+{
+    public StaffScheduleTaskChanges? TaskChanges { get; init; }
+}
 
 public sealed class ReplaceStaffShiftHandler(
     IStaffOperations operations,

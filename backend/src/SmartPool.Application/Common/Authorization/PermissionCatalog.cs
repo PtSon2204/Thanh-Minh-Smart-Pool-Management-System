@@ -7,7 +7,7 @@ public static class PermissionCatalog
         ["profiles"] = ["read", "update"],
         ["staff"] = ["read", "create", "update"],
         ["shifts"] = ["read", "create", "update"],
-        ["staff_schedule"] = ["read", "create", "delete"],
+        ["staff_schedule"] = ["read", "create", "update", "delete"],
         ["staff_tasks"] = ["read", "create", "update", "delete"],
         ["swim_classes"] = ["read", "create", "update"],
         ["class_sessions"] = ["create", "update"],

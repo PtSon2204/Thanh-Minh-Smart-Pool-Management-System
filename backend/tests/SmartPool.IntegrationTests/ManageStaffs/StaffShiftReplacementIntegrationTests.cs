@@ -3,11 +3,104 @@ using Npgsql;
 using SmartPool.Application.Features.ManageStaffs.Onboarding;
 using SmartPool.Application.Features.ManageStaffs.WorkPatterns;
 using SmartPool.Domain.Entities;
+using SmartPool.Domain.Constants;
+using SmartPool.Application.Features.ManageStaffs;
+using SmartPool.Application.Features.ManageStaffs.LeaveRequests;
 
 namespace SmartPool.IntegrationTests.ManageStaffs;
 
 public sealed class StaffShiftReplacementIntegrationTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task B3_replacement_preserves_completed_tasks_and_leave_approval_requires_every_stored_shift(bool lifeguard)
+    {
+        await using var f = await StaffWorkPatternTestFixture.CreateAsync();
+        var date = new DateOnly(2094, 11, lifeguard ? 5 : 6);
+        var target = await f.AddReplacementEmployeeAsync();
+        if (lifeguard)
+        {
+            var user = await f.Context.Users.SingleAsync(x => x.Id == target);
+            user.RoleId = await f.Context.Roles.Where(x => x.Name == "LIFEGUARD").Select(x => x.Id).FirstAsync();
+            var sourceUser = await f.Context.Users.SingleAsync(x => x.Id == f.EmployeeId);
+            sourceUser.RoleId = user.RoleId;
+            await f.Context.SaveChangesAsync();
+        }
+        var source = await f.AddAssignmentAsync(date, f.MorningShiftId);
+        var afternoon = await f.AddAssignmentAsync(date, f.AfternoonShiftId);
+        var request = await f.Operations.SubmitStaffLeaveRequestAsync(new SubmitStaffLeaveRequestCommand
+        { EmployeeId = f.EmployeeId, Scope = "Day", Date = date, Reason = "Unavailable" }, default);
+        var open = new PoolDutySchedule
+        {
+            Id = Guid.NewGuid(), DutyDate = date, ShiftId = source.ShiftId, EmployeeShiftId = source.Id,
+            AssignedEmployeeId = f.EmployeeId, TaskType = PoolDutyTaskTypes.Measurement, Status = "Scheduled", Revision = 1
+        };
+        var completed = new PoolDutySchedule
+        {
+            Id = Guid.NewGuid(), DutyDate = date, ShiftId = source.ShiftId, EmployeeShiftId = source.Id,
+            AssignedEmployeeId = f.EmployeeId, TaskType = PoolDutyTaskTypes.EquipmentChecklist,
+            InspectionWindow = PoolDutyInspectionWindows.Morning, Status = "Completed", Revision = 4
+        };
+        f.Context.PoolDutySchedules.AddRange(open, completed);
+        await f.Context.SaveChangesAsync();
+        var inspection = new DailyInspection
+        {
+            Id = Guid.NewGuid(), InspectorId = f.EmployeeId, ShiftId = source.ShiftId,
+            OperationalTaskId = completed.Id, InspectionDate = date, InspectionTime = f.Clock.GetUtcNow().UtcDateTime
+        };
+        f.Context.DailyInspections.Add(inspection);
+        await f.Context.SaveChangesAsync();
+        completed.DailyInspectionId = inspection.Id;
+        await f.Context.SaveChangesAsync();
+        var command = Replacement(source.Id, target);
+        var preview = await Preview(f, command);
+        Assert.Equal("ready", preview.Status);
+        Assert.DoesNotContain(preview.Duties, x => x.Id == completed.Id);
+        Assert.Equal("Pending", (await f.Context.StaffLeaveRequests.SingleAsync(x => x.Id == request.Id)).Status);
+        var confirmed = await Confirm(f, command, preview, Guid.NewGuid());
+        Assert.True((await f.Context.EmployeeShifts.AsNoTracking().SingleAsync(x => x.Id == source.Id)).RefillClosed);
+        var change = Assert.Single(confirmed.TaskChanges!.Tasks);
+        Assert.Equal(lifeguard ? target : (Guid?)null, change.AssignedEmployeeId);
+        Assert.Equal(lifeguard ? "Scheduled" : "Unassigned", open.Status);
+        Assert.Equal(f.EmployeeId, completed.AssignedEmployeeId);
+        Assert.Equal(source.Id, completed.EmployeeShiftId);
+        Assert.Equal(4, completed.Revision);
+        Assert.Equal(inspection.Id, completed.DailyInspectionId);
+        var revision = open.Revision;
+        afternoon.Status = "Present";
+        afternoon.CheckInTime = f.Clock.GetUtcNow().UtcDateTime;
+        await f.Context.SaveChangesAsync();
+        await Assert.ThrowsAsync<StaffConflictException>(() => f.Operations.DecideStaffLeaveRequestAsync(
+            new(request.Id, "Approve") { ActorId = f.AdminId }, default));
+        Assert.Equal("Pending", (await f.Context.StaffLeaveRequests.AsNoTracking().SingleAsync(x => x.Id == request.Id)).Status);
+        afternoon.Status = "Scheduled";
+        afternoon.CheckInTime = null;
+        await f.Context.SaveChangesAsync();
+        var approved = await f.Operations.DecideStaffLeaveRequestAsync(new(request.Id, "Approve") { ActorId = f.AdminId }, default);
+        Assert.Equal("Approved", approved.Status);
+        Assert.Equal(revision, open.Revision);
+        Assert.Equal(lifeguard ? target : (Guid?)null, open.AssignedEmployeeId);
+        Assert.Equal("Cancelled", afternoon.Status);
+        var replay = await f.Operations.ReplaceStaffShiftAsync(command, default);
+        Assert.Equal(confirmed.ReplacementAssignmentId, replay.ReplacementAssignmentId);
+    }
+
+    [Fact]
+    public async Task ReplacementPreviewRejectsDifferentRole()
+    {
+        await using var f = await StaffWorkPatternTestFixture.CreateAsync();
+        var target = await f.AddReplacementEmployeeAsync();
+        var user = await f.Context.Users.SingleAsync(x => x.Id == target);
+        user.RoleId = await f.Context.Roles.Where(x => x.Name == "LIFEGUARD").Select(x => x.Id).FirstAsync();
+        await f.Context.SaveChangesAsync();
+        var source = await f.AddAssignmentAsync(f.Today.AddDays(1), f.MorningShiftId);
+        var preview = await Preview(f, Replacement(source.Id, target));
+        Assert.Equal("conflict", preview.Status);
+        Assert.Equal("replacement_role_mismatch", preview.ConflictCode);
+        Assert.Equal("Scheduled", source.Status);
+    }
+
     [Fact]
     public async Task ReplacingTwoShiftsTransfersDutiesReplaysAndKeepsOtherContractShifts()
     {

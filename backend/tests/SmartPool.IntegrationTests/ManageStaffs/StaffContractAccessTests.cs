@@ -46,16 +46,18 @@ public sealed class StaffContractAccessTests
         var hasher = new PasswordHasherService();
         foreach (var name in new[] { "SALES", "LIFEGUARD", "COACH", "ADMIN", "LEGACY", "CUSTOMER" })
         {
-            var user = new User { Id = Guid.NewGuid(), Role = roles[name == "LEGACY" ? "SALES" : name],
+            var user = new User { Id = Guid.NewGuid(), Role = roles[name == "LEGACY" ? "SALES" : name == "COACH" ? "CUSTOMER" : name],
                 Username = $"contract_{name}_{suffix}", Email = $"{name.ToLowerInvariant()}{suffix}@gmail.com",
-                Status = "Active", IsDeleted = false, IsCoach = name == "CUSTOMER" };
+                Status = "Active", IsDeleted = false, IsCoach = name is "CUSTOMER" or "COACH" };
             user.PasswordHash = name == "CUSTOMER" ? null : hasher.HashPassword(user, "ContractTest123!");
             users.Add(name, user);
         }
+        // COACH is a capability role and has no user with it as the primary role.
+        db.Roles.AddRange(roles.Values);
         db.Users.AddRange(users.Values);
-        foreach (var name in users.Keys.Where(name => name != "CUSTOMER"))
+        foreach (var name in users.Keys.Where(name => name is not ("CUSTOMER" or "COACH")))
             db.Employees.Add(new Employee { UserId = users[name].Id, Status = "Working", JoinDate = end.AddDays(-10) });
-        foreach (var name in new[] { "SALES", "LIFEGUARD", "COACH", "ADMIN" })
+        foreach (var name in new[] { "SALES", "LIFEGUARD", "ADMIN" })
             AddPattern(name, end.AddDays(-10), end, end.AddDays(-10), 1);
         await db.SaveChangesAsync();
 
@@ -95,6 +97,8 @@ public sealed class StaffContractAccessTests
             var rotated = (await refresh.Content.ReadFromJsonAsync<RefreshResponse>())!;
             var lifeguard = await Login("LIFEGUARD");
             var coach = await Login("COACH");
+            Assert.Equal("CUSTOMER", coach.Role);
+            Assert.Contains("COACH", coach.Roles);
             var admin = await Login("ADMIN");
             var legacy = await Login("LEGACY");
 
@@ -104,7 +108,7 @@ public sealed class StaffContractAccessTests
             clock.UtcNow = clock.UtcNow.AddSeconds(1);
             Assert.Equal(HttpStatusCode.Unauthorized, await Probe(issued.AccessToken));
             Assert.Equal(HttpStatusCode.Unauthorized, await Probe(lifeguard.AccessToken));
-            Assert.Equal(HttpStatusCode.Unauthorized, await Probe(coach.AccessToken));
+            Assert.Equal(HttpStatusCode.OK, await Probe(coach.AccessToken));
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/auth/login",
                 new { identifier = users["SALES"].Username, password = "ContractTest123!" })).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/auth/refresh",
@@ -142,14 +146,13 @@ public sealed class StaffContractAccessTests
             Assert.Equal("LOCKED", await ReadUserStatus("SALES"));
             Assert.Equal(HttpStatusCode.Unauthorized, await Probe(issued.AccessToken));
 
-            AddPattern("COACH", end.AddDays(3), end.AddDays(30), end.AddDays(3), 2);
-            await db.SaveChangesAsync();
+            Assert.False(await db.Employees.AnyAsync(item => item.UserId == users["COACH"].Id));
+            Assert.Equal(HttpStatusCode.OK, await Probe(coach.AccessToken));
             using (var scope = app.Services.CreateScope())
                 await new UserOperations(scope.ServiceProvider.GetRequiredService<SmartPoolDbContext>())
                     .ChangeUserStatusAsync(users["COACH"].Id, users["ADMIN"].Id, SmartPool.Domain.Enums.UserStatusEnum.LOCKED, default);
             await Sync();
-            Assert.Equal("Inactive", (await ReadEmployee("COACH")).Status);
-            Assert.Null((await ReadEmployee("COACH")).ContractInactiveSinceUtc);
+            Assert.False(await db.Employees.AnyAsync(item => item.UserId == users["COACH"].Id));
             Assert.Equal("LOCKED", await ReadUserStatus("COACH"));
             Assert.Equal(HttpStatusCode.Unauthorized, await Probe(coach.AccessToken));
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/auth/login",

@@ -333,10 +333,12 @@ export default function StaffAttendanceScanPage() {
         {phase === "scanning" && (
           <>
             <Button onClick={resetScanner}>Dừng quét</Button>
-            <QrScanner
-              expectedPurpose={QR_PURPOSE.staff}
-              onDecoded={handleDecoded}
-            />
+            <div className="staff-attendance-scanner">
+              <QrScanner
+                expectedPurpose={QR_PURPOSE.staff}
+                onDecoded={handleDecoded}
+              />
+            </div>
           </>
         )}
         {phase === "previewing" && (

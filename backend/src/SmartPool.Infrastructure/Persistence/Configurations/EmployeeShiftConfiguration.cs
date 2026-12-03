@@ -27,6 +27,13 @@ public sealed class EmployeeShiftConfiguration : IEntityTypeConfiguration<Employ
         entity.Property(e => e.Status).HasMaxLength(50).HasDefaultValueSql("'Scheduled'::character varying").HasColumnName("status");
         entity.Property(e => e.UpdatedAt).HasDefaultValueSql("now()").HasColumnName("updated_at");
         entity.Property(e => e.WorkDate).HasColumnName("work_date");
+        entity.Property(e => e.CancellationReason).HasMaxLength(2000).HasColumnName("cancellation_reason");
+        entity.Property(e => e.CancelledBy).HasColumnName("cancelled_by");
+        entity.Property(e => e.CancelledAtUtc).HasColumnName("cancelled_at_utc");
+        entity.Property(e => e.StaffLeaveRequestId).HasColumnName("staff_leave_request_id");
+        entity.Property(e => e.RefillClosed).HasColumnName("refill_closed").HasDefaultValue(false);
+        entity.HasOne<StaffLeaveRequest>().WithMany().HasForeignKey(e => e.StaffLeaveRequestId).OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne<User>().WithMany().HasForeignKey(e => e.CancelledBy).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(d => d.Employee).WithMany(p => p.EmployeeShifts).HasForeignKey(d => d.EmployeeId).OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("employee_shifts_employee_id_fkey");
         entity.HasOne(d => d.Shift).WithMany(p => p.EmployeeShifts).HasForeignKey(d => d.ShiftId).OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("employee_shifts_shift_id_fkey");
     }

@@ -7,7 +7,6 @@ import {
   DatePicker,
   Descriptions,
   Empty,
-  Form,
   Grid,
   message,
   Modal,
@@ -17,7 +16,6 @@ import {
   Spin,
   Table,
   Tag,
-  TimePicker,
   Typography,
 } from "antd";
 import {
@@ -32,7 +30,6 @@ import "dayjs/locale/vi";
 import viDatePicker from "antd/locale/vi_VN";
 import { useAuthStore } from "../../../features/auth/store/authStore";
 import { useScheduleEmployees } from "../../../features/staff/hooks/useStaffs";
-import { useActiveShifts } from "../../../features/staff/hooks/useShifts";
 import operationalTaskService from "../../../features/staff/services/operationalTaskService";
 import { FIXED_INSPECTION_SHIFT_IDS } from "../../../features/equipments/inspectionConstants";
 import CreateWaterQualityLogModal from "../../../features/waterQuality/components/CreateWaterQualityLogModal";
@@ -160,36 +157,20 @@ export default function OperationalTasksPage() {
       ? linkedTask
       : null);
   const [showOverdue, setShowOverdue] = useState(false);
-  const [weekPreparationOpen, setWeekPreparationOpen] = useState(false);
-  const [weekPreparationForm] = Form.useForm();
   const [weekPreparationResult, setWeekPreparationResult] = useState(null);
   const handledDeepLink = useRef(null);
   const screens = Grid.useBreakpoint();
   const employees = useScheduleEmployees(isAdmin);
-  const shifts = useActiveShifts(isAdmin);
   const roster = employees.data || [];
-  const lifeguards = roster.filter(
-    (employee) => employee.roleName?.toUpperCase() === "LIFEGUARD",
-  );
-  const shiftOptions = shifts.data?.items || [];
-  const preparationWeekValue = Form.useWatch("weekStart", weekPreparationForm);
-  const preparationWeekStart = useMemo(
-    () => (preparationWeekValue ? weekMonday(preparationWeekValue) : null),
-    [preparationWeekValue],
-  );
-  const preparationWeekKey = preparationWeekStart?.format("YYYY-MM-DD");
   const weekConfiguration = useQuery({
-    queryKey: ["operational-task-week-configuration", preparationWeekKey],
+    queryKey: ["operational-task-week-configuration", weekStartKey],
     queryFn: ({ signal }) =>
-      operationalTaskService.getWeekConfiguration(preparationWeekKey, signal),
-    enabled: weekPreparationOpen && isAdmin && Boolean(preparationWeekKey),
+      operationalTaskService.getWeekConfiguration(weekStartKey, signal),
+    enabled: isAdmin,
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const preparedWeekConfiguration = weekConfiguration.data || null;
-  const preparationWeekIsPast =
-    preparationWeekStart?.add(6, "day").isBefore(dayjs(todayVietnam()), "day") ??
-    false;
+  const preparationWeekIsPast = weekStart.add(6, "day").isBefore(dayjs(todayVietnam()), "day");
   const taskParams = useMemo(
     () => ({
       pageIndex: 1,
@@ -261,24 +242,11 @@ export default function OperationalTasksPage() {
     mutationFn: operationalTaskService.ensureWeek,
     retry: false,
     onSuccess: (result) => {
-      const configuration = result.configuration;
       setWeekPreparationResult(result);
-      queryClient.setQueryData(
-        ["operational-task-week-configuration", configuration.weekStart],
-        configuration,
-      );
+      queryClient.invalidateQueries({ queryKey: ["operational-task-week-configuration"] });
       refreshTasks();
     },
   });
-  const preparationInputsDisabled =
-    Boolean(preparedWeekConfiguration) ||
-    weekConfiguration.isFetching ||
-    !weekConfiguration.isSuccess ||
-    ensureWeek.isPending;
-  const preparationSubmitDisabled =
-    weekConfiguration.isFetching ||
-    !weekConfiguration.isSuccess ||
-    ensureWeek.isPending;
   const updateSearch = useCallback(
     (update, replace = true) => {
       setSearchParams(
@@ -339,72 +307,6 @@ export default function OperationalTasksPage() {
     setTaskForAssignment(task);
     setSelectedEmployeeShiftId(task.employeeShiftId || undefined);
   };
-
-  const openWeekPreparation = () => {
-    setWeekPreparationResult(null);
-    const today = dayjs(todayVietnam());
-    const firstAvailableDay = Math.min(
-      7,
-      Math.max(1, today.diff(weekStart, "day") + 1),
-    );
-    weekPreparationForm.setFieldsValue({
-      weekStart,
-      startDayOfWeek: firstAvailableDay,
-      scheduledTime: dayjs().hour(8).minute(0).second(0),
-      shiftId: undefined,
-      preferredEmployeeId: undefined,
-    });
-    setWeekPreparationOpen(true);
-  };
-
-  const submitWeekPreparation = (values) => {
-    if (preparationSubmitDisabled) return;
-    const selectedWeekStart = weekMonday(values.weekStart);
-    ensureWeek.mutate({
-      weekStart: selectedWeekStart.format("YYYY-MM-DD"),
-      startDayOfWeek: values.startDayOfWeek,
-      scheduledTime: values.scheduledTime.format("HH:mm:ss"),
-      shiftId: values.shiftId,
-      preferredEmployeeId: values.preferredEmployeeId,
-    });
-  };
-
-  useEffect(() => {
-    if (!weekPreparationOpen || !weekConfiguration.isSuccess) return;
-    if (preparedWeekConfiguration) {
-      weekPreparationForm.setFieldsValue({
-        weekStart: dayjs(preparedWeekConfiguration.weekStart),
-        startDayOfWeek: preparedWeekConfiguration.startDayOfWeek,
-        scheduledTime: dayjs(
-          preparedWeekConfiguration.scheduledTime,
-          "HH:mm:ss",
-        ),
-        shiftId: preparedWeekConfiguration.shiftId,
-        preferredEmployeeId: preparedWeekConfiguration.preferredEmployeeId,
-      });
-      return;
-    }
-
-    const today = dayjs(todayVietnam());
-    const firstAvailableDay = Math.min(
-      7,
-      Math.max(1, today.diff(preparationWeekStart, "day") + 1),
-    );
-    weekPreparationForm.setFieldsValue({
-      weekStart: preparationWeekStart,
-      startDayOfWeek: firstAvailableDay,
-      scheduledTime: dayjs().hour(8).minute(0).second(0),
-      shiftId: undefined,
-      preferredEmployeeId: undefined,
-    });
-  }, [
-    preparedWeekConfiguration,
-    preparationWeekKey,
-    preparationWeekStart,
-    weekConfiguration.isSuccess,
-    weekPreparationForm,
-    weekPreparationOpen,
-  ]);
 
   const submitAssignment = () => {
     const candidate = (assignees.data || []).find(
@@ -667,6 +569,23 @@ export default function OperationalTasksPage() {
     [taskItems, weekStart],
   );
   const overdueItems = overdueTasks.data?.items || [];
+  const preparationWarnings =
+    weekPreparationResult?.weekStart === weekStartKey
+      ? weekPreparationResult.warnings
+      : weekConfiguration.data?.warnings;
+  const unassignedByDate = useMemo(() => {
+    const tasksByDate = new Map();
+    for (const warning of preparationWarnings || []) {
+      const taskIds = warning.unassignedTaskIds || [];
+      if (!taskIds.length) continue;
+      const tasks = tasksByDate.get(warning.date) || new Set();
+      taskIds.forEach((id) => tasks.add(id));
+      tasksByDate.set(warning.date, tasks);
+    }
+    return [...tasksByDate.entries()].sort(([left], [right]) =>
+      left.localeCompare(right),
+    );
+  }, [preparationWarnings]);
 
   const renderTask = (task) => {
     const [statusLabel, statusColor] = taskStatus(task.status);
@@ -830,7 +749,9 @@ export default function OperationalTasksPage() {
               <Button
                 icon={<CalendarOutlined />}
                 type="primary"
-                onClick={openWeekPreparation}
+                loading={ensureWeek.isPending}
+                disabled={preparationWeekIsPast}
+                onClick={() => ensureWeek.mutate({ weekStart: weekStartKey })}
               >
                 Chuẩn bị tuần
               </Button>
@@ -946,6 +867,24 @@ export default function OperationalTasksPage() {
           </div>
         </Space>
       </section>
+
+      <div className="staff-operational-feedback">
+        {isAdmin && weekConfiguration.isError && <Alert type="error" showIcon message="Không tải được tóm tắt tuần." action={<Button size="small" onClick={() => weekConfiguration.refetch()}>Thử lại</Button>} />}
+        {ensureWeek.isError && <Alert type="error" showIcon message="Không thể chuẩn bị tuần." description={ensureWeek.error?.response?.data?.message || "Vui lòng thử lại."} />}
+        {weekPreparationResult?.weekStart === weekStartKey && <Alert type="success" showIcon message="Đã chuẩn bị tuần" description={`Tạo ${weekPreparationResult.createdCount}, đã có ${weekPreparationResult.existingCount}, mới phân công ${weekPreparationResult.assignedCount}, chưa phân công ${weekPreparationResult.unassignedCount}.`} />}
+        {isAdmin && unassignedByDate.length > 0 && <Alert
+          className="staff-operational-unassigned-warning"
+          type="warning"
+          showIcon
+          message="Chưa phân công"
+          description={<div className="staff-operational-unassigned-description">
+            <span>Các ngày sau vẫn còn công việc chưa được phân công:</span>
+            <Space className="staff-operational-unassigned-tags" wrap size={[8, 8]}>
+              {unassignedByDate.map(([date, taskIds]) => <Tag key={date}>{dayjs(date).format("DD/MM")} · {taskIds.size} công việc</Tag>)}
+            </Space>
+          </div>}
+        />}
+      </div>
 
       <section
         className="service-list-table staff-schedule-table"
@@ -1194,199 +1133,7 @@ export default function OperationalTasksPage() {
             />
           </>
         )}
-      </Modal>
-
-      <Modal
-        className="staff-week-preparation-modal"
-        title="Chuẩn bị tuần"
-        open={weekPreparationOpen}
-        onCancel={() => setWeekPreparationOpen(false)}
-        width={800}
-        footer={[
-          <Button
-            key="cancel"
-            disabled={ensureWeek.isPending}
-            onClick={() => setWeekPreparationOpen(false)}
-          >
-            Đóng
-          </Button>,
-          <Button
-            key="submit"
-            type="primary"
-            disabled={preparationWeekIsPast || preparationSubmitDisabled}
-            loading={ensureWeek.isPending}
-            onClick={() => weekPreparationForm.submit()}
-          >
-            {preparedWeekConfiguration
-              ? "Bổ sung công việc còn thiếu"
-              : "Chuẩn bị tuần"}
-          </Button>,
-        ]}
-      >
-        <Form
-          form={weekPreparationForm}
-          layout="vertical"
-          onFinish={submitWeekPreparation}
-        >
-          <div className="staff-week-preparation-grid">
-            <Form.Item
-              name="weekStart"
-              label="Tuần bắt đầu"
-              rules={[{ required: true, message: "Chọn tuần cần chuẩn bị." }]}
-            >
-              <DatePicker
-                picker="week"
-                locale={viDatePicker.DatePicker}
-                format="DD/MM/YYYY"
-                disabled={preparationInputsDisabled}
-                disabledDate={(date) =>
-                  weekMonday(date)
-                    .add(6, "day")
-                    .isBefore(dayjs(todayVietnam()), "day")
-                }
-              />
-            </Form.Item>
-            <Form.Item
-              name="startDayOfWeek"
-              label="Ngày đo đầu tiên"
-              rules={[
-                { required: true, message: "Chọn ngày đo đầu tiên." },
-                {
-                  validator: (_, value) => {
-                    const selectedDate = preparationWeekStart?.add(
-                      Number(value) - 1,
-                      "day",
-                    );
-                    return selectedDate?.isBefore(
-                      dayjs(todayVietnam()),
-                      "day",
-                    )
-                      ? Promise.reject(
-                          new Error("Ngày đo đầu tiên không thể ở quá khứ."),
-                        )
-                      : Promise.resolve();
-                  },
-                },
-              ]}
-            >
-              <Select
-                disabled={preparationInputsDisabled}
-                options={Array.from({ length: 7 }, (_, index) => {
-                  const date = preparationWeekStart?.add(index, "day");
-                  return {
-                    value: index + 1,
-                    label: `${date?.locale("vi").format("dddd DD/MM") || `Thứ ${index + 1}`}`,
-                    disabled: date?.isBefore(dayjs(todayVietnam()), "day"),
-                  };
-                })}
-              />
-            </Form.Item>
-            <Form.Item
-              name="scheduledTime"
-              label="Giờ đo"
-              rules={[{ required: true, message: "Chọn giờ đo." }]}
-            >
-              <TimePicker
-                disabled={preparationInputsDisabled}
-                format="HH:mm"
-              />
-            </Form.Item>
-            <Form.Item
-              name="shiftId"
-              label="Ca làm"
-              rules={[{ required: true, message: "Chọn ca làm." }]}
-            >
-              <Select
-                disabled={preparationInputsDisabled}
-                loading={shifts.isLoading}
-                options={shiftOptions.map((item) => ({
-                  value: item.id,
-                  label: `${item.name} (${item.startTime}–${item.endTime})`,
-                }))}
-              />
-            </Form.Item>
-            <Form.Item
-              className="staff-week-preparation-employee"
-              name="preferredEmployeeId"
-              label="Nhân viên cứu hộ"
-              rules={[{ required: true, message: "Chọn nhân viên." }]}
-            >
-              <Select
-                disabled={preparationInputsDisabled}
-                showSearch
-                optionFilterProp="label"
-                loading={employees.isLoading}
-                options={lifeguards.map((item) => ({
-                  value: item.employeeId,
-                  label: item.name,
-                }))}
-              />
-            </Form.Item>
-          </div>
-        </Form>
-        {weekConfiguration.isFetching && (
-          <div className="staff-week-loading">
-            <Spin size="small" />
-            <Typography.Text>Đang tải cấu hình tuần...</Typography.Text>
-          </div>
-        )}
-        {weekConfiguration.isError && (
-          <Alert
-            className="staff-week-preparation-feedback"
-            type="error"
-            showIcon
-            message="Không tải được cấu hình tuần. Các trường vẫn bị khóa."
-            action={
-              <Button size="small" onClick={() => weekConfiguration.refetch()}>
-                Thử lại
-              </Button>
-            }
-          />
-        )}
-        {preparationWeekIsPast && (
-          <Alert
-            className="staff-week-preparation-feedback"
-            type="warning"
-            showIcon
-            message="Không thể chuẩn bị một tuần đã kết thúc."
-          />
-        )}
-        {ensureWeek.isError && (
-          <Alert
-            className="staff-week-preparation-feedback"
-            type="error"
-            showIcon
-            message="Không thể chuẩn bị công việc cho tuần."
-            description={
-              ensureWeek.error?.response?.data?.message ||
-              "Kiểm tra lại thông tin đã nhập rồi thử lại."
-            }
-          />
-        )}
-        {weekPreparationResult && (
-          <Alert
-            className="staff-week-preparation-feedback"
-            type="success"
-            showIcon
-            message="Kết quả chuẩn bị tuần"
-            description={
-              <Descriptions size="small" column={{ xs: 1, sm: 3 }}>
-                <Descriptions.Item label="Đã tạo">
-                  {weekPreparationResult.createdCount}
-                </Descriptions.Item>
-                <Descriptions.Item label="Đã có">
-                  {weekPreparationResult.existingCount}
-                </Descriptions.Item>
-                <Descriptions.Item label="Chưa phân công">
-                  {weekPreparationResult.unassignedCount}
-                </Descriptions.Item>
-              </Descriptions>
-            }
-          />
-        )}
-      </Modal>
-
-      {isLifeguard && (
+      </Modal>{isLifeguard && (
         <CreateWaterQualityLogModal
           key={measurementTask?.id || "measurement-closed"}
           visible={Boolean(measurementTask)}

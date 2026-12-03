@@ -84,6 +84,7 @@ public sealed class CreateEquipmentTests
     {
         var operations = new Mock<IEquipmentOperations>(MockBehavior.Strict);
         Equipment? saved = null;
+        operations.Setup(x => x.ExistsByNameAsync("Pump", null, null, It.IsAny<CancellationToken>())).ReturnsAsync(false);
         operations.Setup(x => x.AddAsync(It.IsAny<Equipment>(), It.IsAny<CancellationToken>()))
             .Callback<Equipment, CancellationToken>((entity, _) => saved = entity).Returns(Task.CompletedTask);
         var handler = new CreateEquipmentHandler(operations.Object, new CreateEquipmentValidator(), TimeProvider.System);
@@ -96,6 +97,7 @@ public sealed class CreateEquipmentTests
         Assert.Equal("New group", saved.Category);
         Assert.Equal(saved.Id, result.Id);
         Assert.Equal(saved.Category, result.Category);
+        operations.Verify(x => x.ExistsByNameAsync("Pump", null, null, It.IsAny<CancellationToken>()), Times.Once);
         operations.Verify(x => x.AddAsync(saved, It.IsAny<CancellationToken>()), Times.Once);
         operations.VerifyNoOtherCalls();
     }

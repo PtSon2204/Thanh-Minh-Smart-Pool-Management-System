@@ -126,7 +126,7 @@ public sealed class RedisStaffAttendanceSessionStore : IStaffAttendanceSessionSt
                 (item.Employee.Status == "Working" || action == StaffAttendanceQrAction.CheckOut && item.Employee.Status == "Inactive") &&
                 item.Employee.User.IsDeleted != true && item.Employee.User.Status != null &&
                 item.Employee.User.Status.ToUpper() == "ACTIVE" && item.Employee.User.Role != null && item.Employee.User.Role.IsDeleted != true && item.Employee.User.Role.Name != null &&
-                (item.Employee.User.Role.Name.ToUpper() == nameof(RoleEnum.SALES) || item.Employee.User.Role.Name.ToUpper() == nameof(RoleEnum.LIFEGUARD) || item.Employee.User.Role.Name.ToUpper() == nameof(RoleEnum.COACH)), cancellationToken);
+                (item.Employee.User.Role.Name.ToUpper() == nameof(RoleEnum.SALES) || item.Employee.User.Role.Name.ToUpper() == nameof(RoleEnum.LIFEGUARD)), cancellationToken);
         if (assignment is null || !StaffAttendanceQrAssignmentPolicy.SupportsAction(assignment, action))
             return null;
         var actionEndsAt = EnsureActionWindow(action, workDate, assignment.Shift, now.UtcDateTime);
@@ -145,7 +145,7 @@ public sealed class RedisStaffAttendanceSessionStore : IStaffAttendanceSessionSt
             (item.Employee.Status == "Working" || action == StaffAttendanceQrAction.CheckOut && item.Employee.Status == "Inactive") &&
             item.Employee.User.IsDeleted != true && item.Employee.User.Status != null && item.Employee.User.Status.ToUpper() == "ACTIVE" &&
             item.Employee.User.Role != null && item.Employee.User.Role.IsDeleted != true && item.Employee.User.Role.Name != null &&
-            (item.Employee.User.Role.Name.ToUpper() == nameof(RoleEnum.SALES) || item.Employee.User.Role.Name.ToUpper() == nameof(RoleEnum.LIFEGUARD) || item.Employee.User.Role.Name.ToUpper() == nameof(RoleEnum.COACH)) &&
+            (item.Employee.User.Role.Name.ToUpper() == nameof(RoleEnum.SALES) || item.Employee.User.Role.Name.ToUpper() == nameof(RoleEnum.LIFEGUARD)) &&
             (action == StaffAttendanceQrAction.CheckIn ? item.Status == "Scheduled" && item.CheckInTime == null : item.Status == "Present" && item.CheckInTime != null && item.CheckOutTime == null), cancellationToken);
 
     private DateTimeOffset EnsureActionWindow(StaffAttendanceQrAction action, DateOnly workDate, SmartPool.Domain.Entities.Shift shift, DateTime now)

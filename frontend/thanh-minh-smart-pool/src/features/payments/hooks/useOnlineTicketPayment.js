@@ -39,9 +39,10 @@ export default function useOnlineTicketPayment() {
     }
   }
 
+  //polling 3s gọi hàm GetMyOrders
   const statusQuery = useQuery({
     queryKey: queryKey(userId, orderId),
-    enabled: Boolean(open),
+    enabled: Boolean(open), // Chỉ chạy khi Modal thanh toán đang mở
     queryFn: async ({ signal }) => {
       const data = await ticketService.checkMyOrderStatus(orderId, signal)
       if (useAuthStore.getState().session?.id === userId && !signal.aborted) synchronizeClock(data)

@@ -1,15 +1,43 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using SmartPool.Application.Features.ManageStaffs.WorkPatterns;
 using SmartPool.Application.Interfaces.Services;
 using SmartPool.Domain.Entities;
 using SmartPool.Infrastructure.Persistence.DbContext;
+using SmartPool.Infrastructure.Persistence.Repositories.Staff;
+using SmartPool.Application.Features.ManageStaffs.Onboarding;
 using SmartPool.Infrastructure.StaffOnboarding;
 
 namespace SmartPool.IntegrationTests.ManageStaffs;
 
 public sealed class StaffScheduleDeliveryWorkerIntegrationTests
 {
+    [Fact]
+    public async Task Initial_contract_uses_compact_pattern_and_later_change_keeps_day_list()
+    {
+        await using var fixture = await StaffWorkPatternTestFixture.CreateAsync();
+        var contract = new ContractTerms("FULL_TIME", fixture.Today, fixture.Today.AddDays(180),
+            Enumerable.Range(1, 7).Select(day => new WeeklyPatternDay(day,
+                day is >= 1 and <= 5 ? [fixture.MorningShiftId] : [fixture.AfternoonShiftId])).ToList());
+        var shifts = new Dictionary<Guid, Shift>
+        {
+            [fixture.MorningShiftId] = await fixture.Context.Shifts.SingleAsync(item => item.Id == fixture.MorningShiftId),
+            [fixture.AfternoonShiftId] = await fixture.Context.Shifts.SingleAsync(item => item.Id == fixture.AfternoonShiftId)
+        };
+        var initialHtml = StaffOperations.BuildScheduleEmailContent(shifts, contract, "Synthetic ignored", "https://example.test/admin/staff/schedule");
+        Assert.Contains("Thời hạn hợp đồng:", initialHtml);
+        Assert.Contains("<table", initialHtml);
+        Assert.Contains("Thứ Hai", initialHtml);
+        Assert.Contains("Chủ Nhật", initialHtml);
+        Assert.Contains("<table", initialHtml);
+        Assert.DoesNotContain("Sáng", initialHtml);
+        Assert.DoesNotContain("Synthetic ignored", initialHtml);
+        var changeHtml = StaffOperations.BuildScheduleEmailContent(shifts, null, "Change <summary>", "https://example.test/admin/staff/schedule");
+        Assert.Contains("&lt;summary&gt;", changeHtml);
+        Assert.DoesNotContain("Change <summary>", changeHtml);
+    }
+
     [Fact]
     public async Task ExpiredLeaseCannotBeOverwrittenByTheOriginalSendingWorker()
     {

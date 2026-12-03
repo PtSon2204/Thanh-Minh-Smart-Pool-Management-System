@@ -117,11 +117,15 @@ public sealed class StaffAttendanceQrContractTests
         Assert.False(StaffAttendanceQrAssignmentPolicy.SupportsAction(assignment, StaffAttendanceQrAction.CheckIn));
     }
 
-    [Fact]
-    public async Task GivenNonStaffRoleOrInvalidQr_WhenPreviewingOrScanning_ThenTheControllerDoesNotSendAttendance()
+    [Theory]
+    [InlineData(RoleEnum.CUSTOMER)]
+    [InlineData(RoleEnum.COACH)]
+    public async Task GivenNonStaffRoleOrInvalidQr_WhenPreviewingOrScanning_ThenTheControllerDoesNotSendAttendance(RoleEnum role)
     {
         var sender = new CapturingSender();
-        var controller = CreateController(sender, RoleEnum.CUSTOMER);
+        var controller = CreateController(sender, role, store: new ResolvingSessionStore(Guid.NewGuid(), true));
+        if (role == RoleEnum.COACH)
+            ((ClaimsIdentity)controller.User.Identity!).AddClaim(new Claim(ClaimTypes.Role, "CUSTOMER"));
 
         var preview = await controller.Preview(new StaffAttendanceQrPayloadRequest { QrPayload = "invalid" }, CancellationToken.None);
         var scan = await controller.Scan(new StaffAttendanceQrPayloadRequest { QrPayload = "invalid" }, CancellationToken.None);
@@ -133,7 +137,7 @@ public sealed class StaffAttendanceQrContractTests
 
     [Theory]
     [InlineData(RoleEnum.SALES)]
-    [InlineData(RoleEnum.COACH)]
+    [InlineData(RoleEnum.LIFEGUARD)]
     public async Task GivenResolvedOwnAssignment_WhenEligibleEmployeeScans_ThenTheControllerSendsOnlyServerOwnedQrAttendanceValues(RoleEnum role)
     {
         var employeeId = Guid.NewGuid();

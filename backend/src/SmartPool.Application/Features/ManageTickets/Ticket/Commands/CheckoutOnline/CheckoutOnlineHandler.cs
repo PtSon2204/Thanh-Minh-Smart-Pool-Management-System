@@ -62,18 +62,6 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.CheckoutO
                 validatedItems.Add((ticketType, item.Quantity, isVeLuot ? entries : null));
             }
 
-            var hasMonthlyTicket = validatedItems.Any(item =>
-                string.Equals(item.Type.TicketCategory, TicketCategoryEnum.VE_THANG.ToString(), StringComparison.OrdinalIgnoreCase));
-
-            if (hasMonthlyTicket)
-            {
-                var profile = await _userOperations.GetUserProfileByUserIdAsync(request.UserId, cancellationToken);
-                if (profile == null || string.IsNullOrWhiteSpace(profile.FullName?.Trim()))
-                {
-                    throw new InvalidOperationException("Vui lòng cập nhật họ và tên trong hồ sơ cá nhân để mua vé tháng.");
-                }
-            }
-
             decimal discountAmount = 0;
             Guid? appliedVoucherId = null;
 

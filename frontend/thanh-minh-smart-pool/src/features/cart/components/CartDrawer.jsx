@@ -9,7 +9,6 @@ import { useVoucherClock } from '../../vouchers/hooks/useVoucherClock'
 import { getVoucherDiscount, getVoucherError, VoucherStatus } from '../../vouchers/utils/voucherValidity'
 import useOnlineTicketPayment from '../../payments/hooks/useOnlineTicketPayment'
 import OnlineTicketPaymentModal from '../../payments/components/OnlineTicketPaymentModal'
-import profileService from '../../profiles/services/profileService'
 import { poolAccessService } from '../../tickets/services/poolAccessService'
 import './CartDrawer.css'
 
@@ -88,26 +87,6 @@ export default function CartDrawer() {
         message.error(error)
         setSelectedVoucherCode(null)
         vouchersQuery.refetch()
-        return
-      }
-    }
-
-    // Kiểm tra họ tên nếu giỏ có ít nhất một vé tháng
-    const hasMonthlyTicket = items.some(item => item.ticketCategory === 'VE_THANG')
-    if (hasMonthlyTicket) {
-      try {
-        const cachedProfile = queryClient.getQueryData(['myProfile'])
-        const profile = cachedProfile || await profileService.getMyProfile()
-        if (!profile?.fullName?.trim()) {
-          message.warning('Vui lòng cập nhật họ và tên trong hồ sơ cá nhân để mua vé tháng.')
-          closeCart()
-          navigate('/ho-so')
-          return
-        }
-      } catch {
-        message.warning('Không thể kiểm tra thông tin hồ sơ. Vui lòng cập nhật họ và tên trước khi mua vé tháng.')
-        closeCart()
-        navigate('/ho-so')
         return
       }
     }

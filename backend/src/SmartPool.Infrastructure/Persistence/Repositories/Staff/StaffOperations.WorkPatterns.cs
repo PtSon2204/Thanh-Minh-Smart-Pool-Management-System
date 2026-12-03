@@ -78,6 +78,8 @@ public sealed partial class StaffOperations
             await context.Entry(employee.User).ReloadAsync(cancellationToken);
         }
         var isConfirm = request.Action is WorkPatternAction.Confirm or WorkPatternAction.ExceptionConfirm or WorkPatternAction.RenewalConfirm;
+        if (!IsEligibleEmploymentRole(employee.User.Role?.Name))
+            throw new StaffOnboardingException("EMPLOYEE_REQUIRED", 403);
         var previewKind = isRenewal ? "Renewal" : isException ? request.Kind! : "Pattern";
         var proposalHash = isRenewal ? ScheduleHash(new
         {
@@ -403,7 +405,7 @@ public sealed partial class StaffOperations
     {
         var employee = state.Employee;
         if (employee.ManualAccessEnabled && employee.Status == "Working") return;
-        if (!new[] { "SALES", "LIFEGUARD", "COACH" }.Contains(employee.User.Role?.Name, StringComparer.OrdinalIgnoreCase)) return;
+        if (!new[] { "SALES", "LIFEGUARD" }.Contains(employee.User.Role?.Name, StringComparer.OrdinalIgnoreCase)) return;
         var active = state.Today >= request.EffectiveFrom && state.Today >= request.Contract!.StartDate && state.Today <= request.Contract.EndDate;
         if (employee.Status == "Working" && !active)
         {
@@ -515,12 +517,12 @@ public sealed partial class StaffOperations
                 ScheduleChangeId = revision.Id, CreatedAt = OnboardingNow, UpdatedAt = OnboardingNow });
         var response = new WorkPatternResponse(contract, revision.AppliedVersion.Value,
             plan.Result with { Status = state.Eligible ? plan.Result.Status : "skipped_ineligible" });
-        await QueueScheduleChangeAsync(request, state, plan, response, cancellationToken);
+        await QueueScheduleChangeAsync(request, state, plan, response, contract, cancellationToken);
         return response.Result;
     }
 
     private async Task QueueScheduleChangeAsync(WorkPatternCommand request, ScheduleState state,
-        SchedulePlan plan, WorkPatternResponse response, CancellationToken cancellationToken)
+        SchedulePlan plan, WorkPatternResponse response, ContractTerms? initialContract, CancellationToken cancellationToken)
     {
         if (plan.Result.CreatedCount == 0 && plan.Result.CancelledCount == 0 && plan.Result.AffectedTasks.Count == 0) return;
         if (request.OperationId == Guid.Empty) throw new StaffOnboardingException("OPERATION_ID_REQUIRED", 400);
@@ -533,11 +535,11 @@ public sealed partial class StaffOperations
         var startDate = response.Contract?.StartDate;
         var endDate = response.Contract?.EndDate;
         var summary = $"Lịch làm việc {startDate:dd/MM/yyyy}–{endDate:dd/MM/yyyy}: tạo {plan.Result.CreatedCount} ca, hủy {plan.Result.CancelledCount}, bỏ qua {plan.Result.SkippedCount}, xung đột {plan.Result.ConflictCount}.";
-        var employeeMessage = $"{summary} {string.Join("; ", lines)} Mở lịch: {link}";
+        var employeeMessage = BuildScheduleEmailContent(state.Shifts, initialContract, $"{summary} {string.Join("; ", lines)}", link);
         var employee = context.Users.Local.SingleOrDefault(item => item.Id == request.EmployeeId);
         if (employee is null)
             employee = await context.Users.AsNoTracking().SingleAsync(item => item.Id == request.EmployeeId, cancellationToken);
-        AddScheduleNotification(request, employee.Id, employee.Email, "Cập nhật lịch làm việc", employeeMessage, link);
+        AddScheduleNotification(request, employee.Id, employee.Email, initialContract is null ? "Cập nhật lịch làm việc" : "Hợp đồng làm việc", employeeMessage, link, initialContract is not null);
 
         if (plan.Result.AffectedTasks.Count == 0) return;
         var admins = await context.Users.AsNoTracking().Where(item => item.IsDeleted != true && item.Status != null &&
@@ -562,7 +564,7 @@ public sealed partial class StaffOperations
     }
 
     private void AddScheduleNotification(WorkPatternCommand request, Guid recipientId, string? email,
-        string title, string content, string link)
+        string title, string content, string link, bool isInitialContract = false)
     {
         context.Notifications.Add(new Notification { Id = Guid.NewGuid(), UserId = recipientId, Title = title,
             Content = content, Type = "StaffSchedule", IsRead = false, CreatedAt = OnboardingNow });
@@ -575,7 +577,7 @@ public sealed partial class StaffOperations
             Channel = "EMAIL",
             RecipientEmail = email ?? "",
             Subject = title,
-            HtmlBody = $"<p>{WebUtility.HtmlEncode(content)}</p><p><a href=\"{WebUtility.HtmlEncode(link)}\">Mở lịch làm việc</a></p>",
+            HtmlBody = isInitialContract ? content : $"<p>{WebUtility.HtmlEncode(content)}</p><p><a href=\"{WebUtility.HtmlEncode(link)}\">Mở lịch làm việc</a></p>",
             Status = validEmail ? "Pending" : "Failed",
             AttemptCount = validEmail ? 0 : 3,
             CreatedAtUtc = OnboardingNow,
@@ -621,7 +623,29 @@ public sealed partial class StaffOperations
         }
         var response = new WorkPatternResponse(contract, version, plan.Result with { OperationId = request.OperationId });
         change.ResponseJson = ScheduleSerialize(response);
-        await QueueScheduleChangeAsync(request, state, plan, response, cancellationToken);
+        await QueueScheduleChangeAsync(request, state, plan, response, null, cancellationToken);
         return response;
+    }
+
+    public static string BuildScheduleEmailContent(IReadOnlyDictionary<Guid, Shift> shifts,
+        ContractTerms? initialContract, string changeSummary, string link)
+    {
+        if (initialContract is null)
+            return $"<p>{WebUtility.HtmlEncode(changeSummary)} Mở lịch: {WebUtility.HtmlEncode(link)}</p>";
+        var dayNames = new[] { "Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy" };
+        var groups = initialContract.WeeklyPattern.Where(item => item.ShiftIds.Count > 0)
+            .SelectMany(day => day.ShiftIds.Select(id => new { Day = day.DayOfWeek, Shift = shifts[id] }))
+            .GroupBy(item => item.Shift.Name).Select(group => new
+            {
+                ShiftName = group.Key,
+                WorkingDays = group.Select(item => item.Day).Distinct().Order()
+                    .Select(day => day == 7 ? dayNames[0] : dayNames[day]).ToList()
+            }).OrderBy(item => item.ShiftName, StringComparer.CurrentCulture);
+        var rows = groups.Select(group => $"<tr><td>{WebUtility.HtmlEncode(group.ShiftName)}</td><td>{WebUtility.HtmlEncode(string.Join(", ", group.WorkingDays))}</td></tr>");
+        var startDate = initialContract.StartDate.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        var endDate = initialContract.EndDate.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        return $"<p><strong>Thời hạn hợp đồng:</strong> {WebUtility.HtmlEncode(startDate)} - {WebUtility.HtmlEncode(endDate)}</p>" +
+            $"<table border=\"1\" cellpadding=\"4\" cellspacing=\"0\"><tr><th>Ca</th><th>Ngày làm việc</th></tr>{string.Concat(rows)}</table>" +
+            $"<p><a href=\"{WebUtility.HtmlEncode(link)}\">Mở lịch làm việc</a></p>";
     }
 }

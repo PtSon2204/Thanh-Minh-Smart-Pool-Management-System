@@ -13,6 +13,7 @@ namespace SmartPool.Application.Features.ManageStaffs.Queries.GetSchedule
         public bool IsShiftActive { get; set; }
         public DateOnly WorkDate { get; set; }
         public string Status { get; set; } = string.Empty;
+        public bool RefillClosed { get; set; }
         public DateTime? CheckInTime { get; set; }
         public DateTime? CheckOutTime { get; set; }
         public string? CheckInMethod { get; set; }
