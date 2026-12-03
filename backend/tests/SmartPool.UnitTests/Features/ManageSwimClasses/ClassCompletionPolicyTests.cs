@@ -9,21 +9,22 @@ public sealed class ClassCompletionPolicyTests
 
     [Fact]
     public void FinishedAndFullyMarkedClassCanClose() =>
-        ClassCompletionPolicy.EnsureCanComplete("Active", [Now.AddMinutes(-1)], false, false, Now);
+        ClassCompletionPolicy.EnsureCanComplete("Active", [Now.AddMinutes(-1)], false, false, false, Now);
 
     [Theory]
-    [InlineData("Completed", -1, false, false)]
-    [InlineData("Active", 1, false, false)]
-    [InlineData("Active", -1, true, false)]
-    [InlineData("Active", -1, false, true)]
+    [InlineData("Completed", -1, false, false, false)]
+    [InlineData("Active", 1, false, false, false)]
+    [InlineData("Active", -1, true, false, false)]
+    [InlineData("Active", -1, false, true, false)]
+    [InlineData("Active", -1, false, false, true)]
     public void ClassCannotCloseWhileNotReady(string status, int minutesFromNow,
-        bool pendingRegistration, bool missingAttendance) =>
+        bool hasScheduledSession, bool pendingRegistration, bool missingAttendance) =>
         Assert.Throws<SwimClassStateConflictException>(() =>
             ClassCompletionPolicy.EnsureCanComplete(status, [Now.AddMinutes(minutesFromNow)],
-                pendingRegistration, missingAttendance, Now));
+                hasScheduledSession, pendingRegistration, missingAttendance, Now));
 
     [Fact]
     public void ClassWithoutScheduledSessionsCannotClose() =>
         Assert.Throws<SwimClassStateConflictException>(() =>
-            ClassCompletionPolicy.EnsureCanComplete("Active", [], false, false, Now));
+            ClassCompletionPolicy.EnsureCanComplete("Active", [], false, false, false, Now));
 }

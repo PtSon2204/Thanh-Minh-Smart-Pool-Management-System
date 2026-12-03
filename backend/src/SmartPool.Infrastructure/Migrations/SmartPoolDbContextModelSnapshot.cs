@@ -254,7 +254,7 @@ namespace SmartPool.Infrastructure.Migrations
                         .HasColumnName("submitted_at")
                         .HasDefaultValueSql("now()");
 
-                    b.Property<Guid>("SubmittedByUserId")
+                    b.Property<Guid?>("SubmittedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("submitted_by_user_id");
 
@@ -279,6 +279,8 @@ namespace SmartPool.Infrastructure.Migrations
 
                     b.ToTable("class_attendances", "smart_pool", t =>
                         {
+                            t.HasCheckConstraint("ck_class_attendances_status", "status IN ('Verified', 'Absent')");
+
                             t.HasCheckConstraint("ck_class_attendances_status_image", "(status <> 'Verified' OR image_url IS NOT NULL) AND (status <> 'Absent' OR image_url IS NULL)");
                         });
                 });
@@ -447,6 +449,8 @@ namespace SmartPool.Infrastructure.Migrations
 
                     b.ToTable("class_sessions", "smart_pool", t =>
                         {
+                            t.HasCheckConstraint("ck_class_sessions_status", "status IN ('Scheduled', 'Completed', 'Cancelled')");
+
                             t.HasCheckConstraint("ck_class_sessions_time_order", "starts_at < ends_at");
                         });
                 });
@@ -3077,7 +3081,6 @@ namespace SmartPool.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("SubmittedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("class_attendances_submitted_by_user_id_fkey");
 
                     b.Navigation("Registration");

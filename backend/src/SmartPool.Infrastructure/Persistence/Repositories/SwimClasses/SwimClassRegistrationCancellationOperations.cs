@@ -33,7 +33,8 @@ public sealed partial class SwimClassOperations
         if (!wasPending)
         {
             firstScheduledStart = await context.ClassSessions.AsNoTracking()
-                .Where(item => item.ClassId == classId && item.Status == "Scheduled")
+                .Where(item => item.ClassId == classId &&
+                    (item.Status == "Scheduled" || item.Status == "Completed"))
                 .OrderBy(item => item.StartsAt)
                 .Select(item => (DateTime?)item.StartsAt)
                 .FirstOrDefaultAsync(cancellationToken);

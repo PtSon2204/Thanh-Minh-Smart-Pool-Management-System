@@ -14,6 +14,8 @@ using SmartPool.Application.Features.ManageSwimClasses.Commands.CancelMyClassReg
 using SmartPool.Application.Features.ManageSwimClasses.Queries.GetSwimClasses;
 using SmartPool.Application.Features.ManageSwimClasses.Queries.GetSwimClassById;
 using SmartPool.Application.Features.ManageSwimClasses.Queries.GetMySwimClasses;
+using SmartPool.Domain.Entities;
+using SmartPool.Infrastructure.Services;
 
 namespace SmartPool.IntegrationTests.ManageSwimClasses;
 
@@ -248,15 +250,140 @@ public sealed class SwimClassManagementApiTests
 
         var url = $"/api/swim-classes/{created.Id}";
         var detail = await f.Client.GetFromJsonAsync<SwimClassDetailResponse>(url);
-        Assert.True(detail!.CanComplete);
+        Assert.False(detail!.CanComplete);
         Assert.Equal(HttpStatusCode.Conflict, (await f.Client.PatchAsJsonAsync(url + "/deactivate",
             new { reason = "No sessions left", expectedUpdatedAt = Version(detail.UpdatedAt) })).StatusCode);
+        await using (var db = f.CreateDb())
+            Assert.Equal(1, await ClassSessionAutoCompletion.CompleteReadyAsync(db, DateTime.UtcNow));
+        detail = await f.Client.GetFromJsonAsync<SwimClassDetailResponse>(url);
+        Assert.True(detail!.CanComplete);
         Assert.Equal(HttpStatusCode.OK, (await f.Client.PostAsync(url + "/complete", null)).StatusCode);
         Assert.Contains(f.Emails, email => email.To == f.Owner.Email &&
             email.Subject == "Lớp dạy bơi đã kết thúc");
         await using var check = f.CreateDb();
         Assert.Equal("Completed", await check.SwimClasses.Where(item => item.Id == created.Id)
             .Select(item => item.Status).SingleAsync());
+        Assert.Equal("Completed", await check.ClassSessions.Where(item => item.Id == session.Id)
+            .Select(item => item.Status).SingleAsync());
+    }
+
+    [Fact]
+    public async Task SessionAutoCompletesOnlyAfterEndAndFullAttendance()
+    {
+        await using var f = await SwimClassFixture.CreateAsync();
+        var created = await f.CreateClassAsync();
+        var session = await f.AddSessionAsync(created.Id);
+        var classUrl = $"/api/swim-classes/{created.Id}";
+        Assert.Equal(HttpStatusCode.OK, (await f.Client.PostAsync(classUrl + "/activate", null)).StatusCode);
+
+        var now = DateTime.UtcNow;
+        var registrationId = Guid.NewGuid();
+        await using (var db = f.CreateDb())
+        {
+            db.ClassRegistrations.Add(new ClassRegistration
+            {
+                Id = registrationId, ClassId = created.Id, CustomerUserId = f.Student.Id,
+                Status = "Confirmed", RegisteredAt = now.AddHours(-3),
+                ConfirmedAt = now.AddHours(-2.5), CreatedAt = now.AddHours(-3), UpdatedAt = now
+            });
+            await db.SaveChangesAsync();
+            Assert.Equal(0, await ClassSessionAutoCompletion.CompleteReadyAsync(db, now));
+            var stored = await db.ClassSessions.SingleAsync(item => item.Id == session.Id);
+            stored.StartsAt = now.AddHours(-2);
+            stored.EndsAt = now.AddMinutes(-20);
+            await db.SaveChangesAsync();
+            Assert.Equal(0, await ClassSessionAutoCompletion.CompleteReadyAsync(db, now));
+        }
+
+        using (var form = new MultipartFormDataContent())
+        {
+            form.Add(new StringContent("Absent"), "status");
+            Assert.Equal(HttpStatusCode.OK, (await f.Client.PutAsync(
+                classUrl + $"/sessions/{session.Id}/attendances/registrations/{registrationId}", form)).StatusCode);
+        }
+        await using (var db = f.CreateDb())
+        {
+            Assert.Equal("Completed", await db.ClassSessions.AsNoTracking()
+                .Where(item => item.Id == session.Id).Select(item => item.Status).SingleAsync());
+            Assert.Equal(0, await ClassSessionAutoCompletion.CompleteReadyAsync(db, DateTime.UtcNow));
+        }
+
+        f.Use(f.Student);
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await f.Client.PatchAsync(classUrl + "/registrations/me/cancel", null)).StatusCode);
+        f.Use(f.Owner);
+        var detail = await f.Client.GetFromJsonAsync<SwimClassDetailResponse>(classUrl);
+        Assert.True(detail!.CanComplete);
+        await using var invalid = f.CreateDb();
+        var attendance = await invalid.ClassAttendances.SingleAsync(item =>
+            item.SessionId == session.Id && item.RegistrationId == registrationId);
+        attendance.Status = "Approved";
+        await Assert.ThrowsAsync<DbUpdateException>(() => invalid.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task UnmarkedStudentsBecomeAbsentThirtyMinutesAfterSessionEnds()
+    {
+        await using var f = await SwimClassFixture.CreateAsync();
+        var created = await f.CreateClassAsync();
+        var session = await f.AddSessionAsync(created.Id);
+        Assert.Equal(HttpStatusCode.OK,
+            (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/activate", null)).StatusCode);
+
+        var now = DateTime.UtcNow;
+        var alreadyMarkedId = Guid.NewGuid();
+        var missingId = Guid.NewGuid();
+        await using (var db = f.CreateDb())
+        {
+            var stored = await db.ClassSessions.SingleAsync(item => item.Id == session.Id);
+            stored.StartsAt = now.AddHours(-2);
+            stored.EndsAt = now.AddMinutes(-30);
+            db.ClassRegistrations.AddRange(
+                new ClassRegistration
+                {
+                    Id = alreadyMarkedId, ClassId = created.Id, CustomerUserId = f.Student.Id,
+                    Status = "Confirmed", RegisteredAt = now.AddHours(-3),
+                    ConfirmedAt = now.AddHours(-2.5), CreatedAt = now.AddHours(-3), UpdatedAt = now
+                },
+                new ClassRegistration
+                {
+                    Id = missingId, ClassId = created.Id, CustomerUserId = f.OrdinaryCustomer.Id,
+                    Status = "Confirmed", RegisteredAt = now.AddHours(-3),
+                    ConfirmedAt = now.AddHours(-2.5), CreatedAt = now.AddHours(-3), UpdatedAt = now
+                });
+            db.ClassAttendances.Add(new ClassAttendance
+            {
+                Id = Guid.NewGuid(), SessionId = session.Id, RegistrationId = alreadyMarkedId,
+                Status = "Absent", SubmittedByUserId = f.Owner.Id,
+                SubmittedAt = now.AddMinutes(-1), CreatedAt = now.AddMinutes(-1),
+                UpdatedAt = now.AddMinutes(-1)
+            });
+            await db.SaveChangesAsync();
+            Assert.Equal(0, await ClassSessionAutoCompletion.CompleteReadyAsync(db,
+                now.AddSeconds(-1)));
+            Assert.False(await db.ClassAttendances.AsNoTracking().AnyAsync(item =>
+                item.SessionId == session.Id && item.RegistrationId == missingId));
+            using (var form = new MultipartFormDataContent())
+            {
+                form.Add(new StringContent("Absent"), "status");
+                Assert.Equal(HttpStatusCode.Conflict, (await f.Client.PutAsync(
+                    $"/api/swim-classes/{created.Id}/sessions/{session.Id}/attendances/registrations/{missingId}",
+                    form)).StatusCode);
+            }
+            Assert.Equal(1, await ClassSessionAutoCompletion.CompleteReadyAsync(db, now));
+        }
+
+        await using var check = f.CreateDb();
+        var attendances = await check.ClassAttendances.AsNoTracking()
+            .Where(item => item.SessionId == session.Id).ToListAsync();
+        Assert.Equal(2, attendances.Count);
+        Assert.Equal(f.Owner.Id, attendances.Single(item => item.RegistrationId == alreadyMarkedId).SubmittedByUserId);
+        var generated = attendances.Single(item => item.RegistrationId == missingId);
+        Assert.Equal("Absent", generated.Status);
+        Assert.Null(generated.ImageUrl);
+        Assert.Null(generated.SubmittedByUserId);
+        Assert.Equal("Completed", await check.ClassSessions.AsNoTracking()
+            .Where(item => item.Id == session.Id).Select(item => item.Status).SingleAsync());
     }
 
     [Fact]

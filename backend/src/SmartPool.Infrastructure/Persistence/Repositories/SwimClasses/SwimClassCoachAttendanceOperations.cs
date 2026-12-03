@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using SmartPool.Application.Features.ManageSwimClasses;
 using SmartPool.Application.Features.ManageSwimClasses.Commands.RecordClassAttendance;
 using SmartPool.Domain.Entities;
+using SmartPool.Infrastructure.Services;
 
 namespace SmartPool.Infrastructure.Persistence.Repositories.SwimClasses;
 
@@ -45,10 +46,12 @@ public sealed partial class SwimClassOperations
             if (session.CoachUserId != coachUserId)
                 throw new UnauthorizedAccessException("Chỉ Coach phụ trách buổi được điểm danh.");
             var now = timeProvider.GetUtcNow().UtcDateTime;
-            if (session.Class.Status != "Active" || session.Status != "Scheduled")
+            if (session.Class.Status != "Active")
                 throw new SwimClassStateConflictException("Lớp hoặc buổi học không còn cho phép điểm danh.");
             if (now < session.StartsAt)
                 throw new SwimClassStateConflictException("Chỉ được điểm danh khi buổi học đã bắt đầu.");
+            // if (now >= session.EndsAt.AddMinutes(30))
+            //     throw new SwimClassStateConflictException("Đã quá 30 phút sau khi buổi học kết thúc; hệ thống sẽ tự điểm danh vắng.");
             if (request.Status == "Absent" && now <= session.EndsAt)
                 throw new SwimClassStateConflictException("Chỉ đánh dấu vắng sau khi buổi học kết thúc.");
             var registration = await context.ClassRegistrations.AsNoTracking()
@@ -88,6 +91,8 @@ public sealed partial class SwimClassOperations
             if (attendance.ImageUrl?.Length > 2048)
                 throw new InvalidOperationException("Đường dẫn ảnh điểm danh vượt quá giới hạn lưu trữ.");
             await context.SaveChangesAsync(cancellationToken);
+            await ClassSessionAutoCompletion.CompleteReadyAsync(context, now,
+                request.SessionId, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             committed = true;
             if (previousImageUrl is not null && previousImageUrl != attendance.ImageUrl)

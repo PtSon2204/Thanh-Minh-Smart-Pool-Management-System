@@ -19,9 +19,10 @@ public sealed partial class SwimClassOperations
             ?? throw new KeyNotFoundException("Không tìm thấy buổi học của lớp.");
         if (session.CoachUserId != coachUserId)
             throw new UnauthorizedAccessException("Chỉ Coach phụ trách buổi được ghi nhận xét.");
-        if (session.ClassStatus != "Active")
+        if (session.ClassStatus is not ("Active" or "Completed"))
             throw new SwimClassStateConflictException("Lớp không còn hoạt động, không thể ghi nhận xét.");
-        if (session.Status != "Scheduled" || timeProvider.GetUtcNow().UtcDateTime < session.EndsAt)
+        if (session.Status is not ("Scheduled" or "Completed") ||
+            timeProvider.GetUtcNow().UtcDateTime < session.EndsAt)
             throw new SwimClassStateConflictException("Chỉ ghi nhận xét sau khi buổi học kết thúc.");
 
         var attendance = await context.ClassAttendances
