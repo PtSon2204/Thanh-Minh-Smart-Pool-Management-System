@@ -23,10 +23,19 @@ public sealed class CreateEquipmentHandler(
         await validator.ValidateAndThrowAsync(request, cancellationToken);
         var name = request.Name.Trim();
         var location = string.IsNullOrWhiteSpace(request.Location) ? null : request.Location.Trim();
+        var category = request.Category.Trim();
+        var isRtspCamera = CameraMetadata.IsCamera(category) && request.CameraConnection?.Protocol != "Browser";
+        if (isRtspCamera)
+        {
+            if (cameras == null)
+                throw new CameraConnectionException("NotConfigured", "Dịch vụ camera chưa được cấu hình.");
+            var identity = await cameras.GetIdentityAsync(request.CameraConnection!, cancellationToken);
+            if (await equipmentOperations.CameraExistsAsync(identity, cancellationToken))
+                throw new CameraConnectionException("Duplicate", "Camera này đã được đăng ký trong hệ thống.");
+        }
         if (await equipmentOperations.ExistsByNameAsync(name, location, null, cancellationToken))
             throw new ValidationException([new ValidationFailure(nameof(request.Name), "Tên thiết bị đã tồn tại trong khu vực này.")]);
 
-        var category = request.Category.Trim();
         var browser = CameraMetadata.IsCamera(category) && request.CameraConnection?.Protocol == "Browser";
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
@@ -44,15 +53,10 @@ public sealed class CreateEquipmentHandler(
                 ? metadata.GetRawText() : null,
             Status = EquipmentStatuses.Active, IsDeleted = false, CreatedAt = now, UpdatedAt = now
         };
-        if (CameraMetadata.IsCamera(category) && !browser)
+        if (isRtspCamera)
         {
-            if (cameras == null)
-                throw new CameraConnectionException("NotConfigured", "Dịch vụ camera chưa được cấu hình.");
-            var identity = await cameras.GetIdentityAsync(request.CameraConnection!, cancellationToken);
-            if (await equipmentOperations.CameraExistsAsync(identity, cancellationToken))
-                throw new CameraConnectionException("Duplicate", "Camera này đã được đăng ký trong hệ thống.");
             // Network work finishes BEFORE opening the short database transaction.
-            await using var registration = await cameras.PrepareAsync(request.CameraConnection!, cancellationToken);
+            await using var registration = await cameras!.PrepareAsync(request.CameraConnection!, cancellationToken);
             equipment.Metadata = CameraMetadata.Pack(registration, equipment.Metadata);
             await equipmentOperations.RegisterCameraAsync(equipment, registration.Identity, () => registration.Publish(equipment.Id), cancellationToken);
             registration.Confirm();
