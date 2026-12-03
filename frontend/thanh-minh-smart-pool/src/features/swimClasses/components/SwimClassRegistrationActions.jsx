@@ -21,8 +21,8 @@ export default function SwimClassRegistrationActions({ swimClass, userId, now, r
   const pending = registration?.registrationStatus === 'PendingApproval'
   const rejected = registration?.registrationStatus === 'Rejected'
   const cancelled = registration?.registrationStatus === 'Cancelled'
-  const canViewAttendance = ['Active', 'Inactive', 'Completed'].includes(swimClass.status)
-  const canSelfCancel = swimClass.status === 'Active' && confirmed && !(swimClass.sessions || []).some(session =>
+  const canViewAttendance = ['Registering', 'Active', 'Inactive', 'Completed'].includes(swimClass.status)
+  const canSelfCancel = ['Registering', 'Active'].includes(swimClass.status) && confirmed && !(swimClass.sessions || []).some(session =>
     session.status === 'Scheduled' && Date.parse(session.startsAt) <= now)
 
   function openAttendance() {
@@ -80,12 +80,12 @@ export default function SwimClassRegistrationActions({ swimClass, userId, now, r
             {canSelfCancel && <Button danger icon={<StopOutlined />} loading={cancelRegistration.isPending}
               onClick={confirmCancel}>Hủy đăng ký</Button>}
           </div>}
-          {!canSelfCancel && swimClass.status === 'Active' && <p>Đã qua hạn tự hủy; vui lòng liên hệ Coach.</p>}
+          {!canSelfCancel && ['Registering', 'Active'].includes(swimClass.status) && <p>Đã qua hạn tự hủy; vui lòng liên hệ Coach.</p>}
         </>
         : pending ? <>
           <Alert type="info" showIcon title="Yêu cầu đang chờ Coach duyệt"
             description="Yêu cầu chưa giữ chỗ trong lớp. Bạn có thể rút yêu cầu khi chưa được duyệt." />
-          {swimClass.status === 'Active' && <Button danger icon={<StopOutlined />} loading={cancelRegistration.isPending}
+          {['Registering', 'Active'].includes(swimClass.status) && <Button danger icon={<StopOutlined />} loading={cancelRegistration.isPending}
             onClick={confirmCancel}>Rút yêu cầu</Button>}
         </> : (cancelled || rejected) ? <>
           <Alert type="warning" showIcon title={rejected ? 'Yêu cầu đã bị từ chối' : 'Đăng ký trước đã bị hủy'}

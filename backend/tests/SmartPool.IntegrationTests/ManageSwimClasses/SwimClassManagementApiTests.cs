@@ -154,7 +154,33 @@ public sealed class SwimClassManagementApiTests
         Assert.Equal(HttpStatusCode.Conflict,
             (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/activate", null)).StatusCode);
         await using var db = f.CreateDb();
-        Assert.Equal("Active", await db.SwimClasses.Where(c => c.Id == created.Id).Select(c => c.Status).SingleAsync());
+        Assert.Equal("Registering", await db.SwimClasses.Where(c => c.Id == created.Id).Select(c => c.Status).SingleAsync());
+    }
+
+    [Fact]
+    public async Task RegistrationDeadlineAutomaticallyActivatesClass()
+    {
+        await using var f = await SwimClassFixture.CreateAsync();
+        var created = await f.CreateClassAsync();
+        await f.AddSessionAsync(created.Id);
+        Assert.Equal(HttpStatusCode.OK,
+            (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/activate", null)).StatusCode);
+        var detailUrl = $"/api/swim-classes/{created.Id}";
+        Assert.Equal("Registering", (await f.Client.GetFromJsonAsync<SwimClassDetailResponse>(detailUrl))!.Status);
+
+        var now = DateTime.UtcNow;
+        await using (var db = f.CreateDb())
+        {
+            Assert.Equal(0, await SwimClassRegistrationLifecycle.ActivateReadyAsync(db, now));
+            var swimClass = await db.SwimClasses.SingleAsync(item => item.Id == created.Id);
+            swimClass.RegistrationStartAt = now.AddDays(-2);
+            swimClass.RegistrationEndAt = now.AddSeconds(-1);
+            await db.SaveChangesAsync();
+            Assert.Equal(1, await SwimClassRegistrationLifecycle.ActivateReadyAsync(db, now));
+            Assert.Equal(0, await SwimClassRegistrationLifecycle.ActivateReadyAsync(db, now));
+        }
+
+        Assert.Equal("Active", (await f.Client.GetFromJsonAsync<SwimClassDetailResponse>(detailUrl))!.Status);
     }
 
     [Fact, Trait("TestCaseId", "SC-UPDATE-01")]
@@ -240,6 +266,7 @@ public sealed class SwimClassManagementApiTests
         var session = await f.AddSessionAsync(created.Id);
         Assert.Equal(HttpStatusCode.OK,
             (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/activate", null)).StatusCode);
+        await f.FinishRegistrationAsync(created.Id);
         await using (var db = f.CreateDb())
         {
             var stored = await db.ClassSessions.SingleAsync(item => item.Id == session.Id);
@@ -275,6 +302,7 @@ public sealed class SwimClassManagementApiTests
         var session = await f.AddSessionAsync(created.Id);
         var classUrl = $"/api/swim-classes/{created.Id}";
         Assert.Equal(HttpStatusCode.OK, (await f.Client.PostAsync(classUrl + "/activate", null)).StatusCode);
+        await f.FinishRegistrationAsync(created.Id);
 
         var now = DateTime.UtcNow;
         var registrationId = Guid.NewGuid();
@@ -329,6 +357,7 @@ public sealed class SwimClassManagementApiTests
         var session = await f.AddSessionAsync(created.Id);
         Assert.Equal(HttpStatusCode.OK,
             (await f.Client.PostAsync($"/api/swim-classes/{created.Id}/activate", null)).StatusCode);
+        await f.FinishRegistrationAsync(created.Id);
 
         var now = DateTime.UtcNow;
         var alreadyMarkedId = Guid.NewGuid();

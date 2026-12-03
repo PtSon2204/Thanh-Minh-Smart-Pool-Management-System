@@ -15,7 +15,7 @@ public static class ClassRegistrationReviewPolicy
     public static void EnsureCanAccept(string classStatus, bool hasFutureSession,
         int confirmedCount, int capacity)
     {
-        if (classStatus != "Active")
+        if (classStatus is not ("Registering" or "Active"))
             throw new SwimClassStateConflictException("Lớp đã ngừng nhận học viên.");
         if (!hasFutureSession)
             throw new SwimClassStateConflictException("Lớp không còn buổi học sắp tới.");

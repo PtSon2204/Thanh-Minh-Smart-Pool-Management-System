@@ -102,7 +102,7 @@ public sealed partial class SwimClassOperations
                 item.RegisteredAt,
                 item.ConfirmedAt,
                 item.CancelledAt,
-                item.Class.Status == "Active" &&
+                (item.Class.Status == "Registering" || item.Class.Status == "Active") &&
                 (item.Status == "PendingApproval" ||
                  (item.Status == "Confirmed" &&
                   !item.Class.Sessions.Any(session =>
@@ -111,7 +111,7 @@ public sealed partial class SwimClassOperations
                 item.ReviewedAt,
                 item.ReviewNote,
                 item.CancelReason,
-                item.Status == "Rejected" && item.Class.Status == "Active" &&
+                item.Status == "Rejected" && item.Class.Status == "Registering" &&
                 item.Class.RegistrationStartAt <= now && now < item.Class.RegistrationEndAt &&
                 item.Class.CreatedByUserId != customerUserId &&
                 !item.Class.Sessions.Any(session => session.Status == "Scheduled" &&
@@ -155,7 +155,7 @@ public sealed partial class SwimClassOperations
         {
             var now = timeProvider.GetUtcNow().UtcDateTime;
             query = query.Where(swimClass =>
-                swimClass.Status == "Active" &&
+                swimClass.Status == "Registering" &&
                 swimClass.RegistrationStartAt <= now &&
                 now < swimClass.RegistrationEndAt &&
                 swimClass.Sessions.Any(session =>
@@ -317,13 +317,13 @@ public sealed partial class SwimClassOperations
         return role switch
         {
             "CUSTOMER" => query.Where(swimClass =>
-                swimClass.Status == "Active" ||
+                swimClass.Status == "Registering" || swimClass.Status == "Active" ||
                 (includeRegisteredInactive && (swimClass.Status == "Inactive" || swimClass.Status == "Completed") &&
                  swimClass.Registrations.Any(registration =>
                      registration.CustomerUserId == userId))),
             "COACH" => query.Where(swimClass =>
                 swimClass.CreatedByUserId == userId ||
-                ((swimClass.Status == "Active" || swimClass.Status == "Completed") &&
+                ((swimClass.Status == "Registering" || swimClass.Status == "Active" || swimClass.Status == "Completed") &&
                  swimClass.Sessions.Any(session => session.CoachUserId == userId))),
             _ => throw new UnauthorizedAccessException("Không có quyền xem lớp dạy bơi.")
         };

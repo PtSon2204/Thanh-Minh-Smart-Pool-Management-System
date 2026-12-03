@@ -19,8 +19,8 @@ public sealed partial class SwimClassOperations
         if (swimClass.UpdatedAt != request.ExpectedUpdatedAt.UtcDateTime)
             throw new SwimClassStateConflictException(
                 "Lớp đã được cập nhật. Vui lòng tải lại trước khi ngừng lớp.");
-        if (swimClass.Status is not ("Draft" or "Active"))
-            throw new SwimClassStateConflictException("Chỉ có thể ngừng lớp Draft hoặc Active.");
+        if (swimClass.Status is not ("Draft" or "Registering" or "Active"))
+            throw new SwimClassStateConflictException("Chỉ có thể ngừng lớp Draft, Registering hoặc Active.");
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var reason = request.Reason.Trim();

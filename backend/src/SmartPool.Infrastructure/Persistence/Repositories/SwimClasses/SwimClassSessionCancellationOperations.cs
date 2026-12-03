@@ -23,18 +23,18 @@ public sealed partial class SwimClassOperations
                 "Buổi học đã được cập nhật. Vui lòng tải lại trước khi hủy.");
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        if (session.Class.Status is not ("Draft" or "Active") ||
+        if (session.Class.Status is not ("Draft" or "Registering" or "Active") ||
             session.Status != "Scheduled" || session.StartsAt <= now)
             throw new SwimClassStateConflictException(
-                "Chỉ có thể hủy buổi Scheduled chưa bắt đầu của lớp Draft hoặc Active.");
+                "Chỉ có thể hủy buổi Scheduled chưa bắt đầu của lớp Draft, Registering hoặc Active.");
 
-        if (session.Class.Status == "Active" &&
+        if (session.Class.Status is "Registering" or "Active" &&
             !await context.ClassSessions.AsNoTracking().AnyAsync(item =>
                 item.ClassId == request.ClassId && item.Id != request.SessionId &&
                 item.Status == "Scheduled" && item.StartsAt > now,
                 cancellationToken))
             throw new SwimClassStateConflictException(
-                "Đây là buổi học sắp tới cuối cùng của lớp Active. Hãy ngừng lớp thay vì hủy riêng buổi này.");
+                "Đây là buổi học sắp tới cuối cùng của lớp. Hãy ngừng lớp thay vì hủy riêng buổi này.");
 
         var reason = request.Reason.Trim();
         // Resolve recipients before changing the session state.

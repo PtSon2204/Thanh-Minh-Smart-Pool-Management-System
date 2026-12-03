@@ -89,11 +89,11 @@ public sealed class CreateClassSessionsHandlerTests
     {
         var h = new Harness();
         h.Operations.Setup(x => x.CreateSessionsAsync(It.IsAny<CreateClassSessionsCommand>(), h.CoachId, h.Token))
-            .ThrowsAsync(new SwimClassStateConflictException("Chỉ có thể thêm buổi học cho lớp Draft hoặc Active."));
+            .ThrowsAsync(new SwimClassStateConflictException("Chỉ có thể thêm buổi học cho lớp Draft, Registering hoặc Active."));
 
         var error = await Assert.ThrowsAsync<SwimClassStateConflictException>(() => h.Handle());
 
-        Assert.Equal("Chỉ có thể thêm buổi học cho lớp Draft hoặc Active.", error.Message);
+        Assert.Equal("Chỉ có thể thêm buổi học cho lớp Draft, Registering hoặc Active.", error.Message);
     }
 
     [Fact(DisplayName = "UTCID08 (A) - Lịch bị trùng → truyền ClassSessionConflictException cùng conflicts")]

@@ -18,7 +18,7 @@ public sealed partial class SwimClassOperations
             .Select(item => new { item.Status, item.CreatedByUserId, item.Name })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new KeyNotFoundException("Không tìm thấy lớp dạy bơi.");
-        if (swimClass.Status != "Active")
+        if (swimClass.Status is not ("Registering" or "Active"))
             throw new SwimClassStateConflictException("Lớp không còn hoạt động, không thể hủy đăng ký.");
 
         var registration = await context.ClassRegistrations.SingleOrDefaultAsync(

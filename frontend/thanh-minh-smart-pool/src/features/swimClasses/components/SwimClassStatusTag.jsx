@@ -2,6 +2,7 @@ import { Tag } from 'antd'
 
 const display = {
   Draft: { label: 'Bản nháp', color: 'default' },
+  Registering: { label: 'Đang tuyển sinh', color: 'gold' },
   Active: { label: 'Đang hoạt động', color: 'success' },
   Inactive: { label: 'Ngừng hoạt động', color: 'error' },
   Completed: { label: 'Đã kết thúc', color: 'default' },

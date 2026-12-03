@@ -50,8 +50,8 @@ public sealed partial class SwimClassOperations
                 throw new SwimClassStateConflictException("Lớp hoặc buổi học không còn cho phép điểm danh.");
             if (now < session.StartsAt)
                 throw new SwimClassStateConflictException("Chỉ được điểm danh khi buổi học đã bắt đầu.");
-            // if (now >= session.EndsAt.AddMinutes(30))
-            //     throw new SwimClassStateConflictException("Đã quá 30 phút sau khi buổi học kết thúc; hệ thống sẽ tự điểm danh vắng.");
+            if (now >= session.EndsAt.AddMinutes(30))
+                throw new SwimClassStateConflictException("Đã quá 30 phút sau khi buổi học kết thúc; hệ thống sẽ tự điểm danh vắng.");
             if (request.Status == "Absent" && now <= session.EndsAt)
                 throw new SwimClassStateConflictException("Chỉ đánh dấu vắng sau khi buổi học kết thúc.");
             var registration = await context.ClassRegistrations.AsNoTracking()

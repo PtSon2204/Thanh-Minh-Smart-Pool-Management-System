@@ -18,8 +18,10 @@ public sealed class ClassSessionAutoCompletionWorker(
             {
                 using var scope = scopeFactory.CreateScope();
                 var context = scope.ServiceProvider.GetRequiredService<SmartPoolDbContext>();
-                await ClassSessionAutoCompletion.CompleteReadyAsync(context,
-                    timeProvider.GetUtcNow().UtcDateTime, cancellationToken: stoppingToken);
+                var now = timeProvider.GetUtcNow().UtcDateTime;
+                await SwimClassRegistrationLifecycle.ActivateReadyAsync(context, now, stoppingToken);
+                await ClassSessionAutoCompletion.CompleteReadyAsync(context, now,
+                    cancellationToken: stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -27,7 +29,7 @@ public sealed class ClassSessionAutoCompletionWorker(
             }
             catch (Exception exception)
             {
-                logger.LogWarning(exception, "Could not complete eligible class sessions.");
+                logger.LogWarning(exception, "Could not advance swim class and session statuses.");
             }
 
             try { await Task.Delay(TimeSpan.FromSeconds(30), timeProvider, stoppingToken); }
