@@ -20,6 +20,7 @@ public sealed class CreateEquipmentUseCaseTests
         var operations = new Mock<IEquipmentOperations>(MockBehavior.Strict);
         Equipment? saved = null;
         using var cts = new CancellationTokenSource();
+        operations.Setup(r => r.ExistsByNameAsync("Máy bơm", "Khu A", null, cts.Token)).ReturnsAsync(false);
         operations.Setup(r => r.AddAsync(It.IsAny<Equipment>(), cts.Token))
             .Callback<Equipment, CancellationToken>((entity, _) => saved = entity).Returns(Task.CompletedTask);
         var time = new FixedTime();
@@ -44,6 +45,7 @@ public sealed class CreateEquipmentUseCaseTests
         Assert.Equal(saved.Category, result.Category);
         Assert.Equal(saved.Location, result.Location);
         Assert.Equal("Active", result.Status);
+        operations.Verify(r => r.ExistsByNameAsync("Máy bơm", "Khu A", null, cts.Token), Times.Once);
         operations.Verify(r => r.AddAsync(saved, cts.Token), Times.Once);
         operations.VerifyNoOtherCalls();
     }
@@ -165,6 +167,47 @@ public sealed class CreateEquipmentUseCaseTests
             .Handle(new CreateEquipmentCommand { Name = "Pump", Category = "Pump" }, CancellationToken.None));
 
         Assert.Same(failure, actual);
+    }
+
+    [Fact(DisplayName = "UTCID12 (A) - Trùng tên thiết bị cùng khu vực -> ValidationException, không lưu")]
+    public async Task UTCID12_DuplicateNameInSameLocation_ThrowsValidationException()
+    {
+        var operations = new Mock<IEquipmentOperations>(MockBehavior.Strict);
+        operations.Setup(r => r.ExistsByNameAsync("Máy bơm", "Khu A", null, CancellationToken.None)).ReturnsAsync(true);
+
+        var error = await Assert.ThrowsAsync<ValidationException>(() => Handler(operations, TimeProvider.System)
+            .Handle(new CreateEquipmentCommand { Name = "  Máy bơm  ", Category = "Pump", Location = "  Khu A  " }, CancellationToken.None));
+
+        Assert.Contains(error.Errors, e => e.PropertyName == nameof(CreateEquipmentCommand.Name)
+            && e.ErrorMessage == "Tên thiết bị đã tồn tại trong khu vực này.");
+        operations.Verify(r => r.ExistsByNameAsync("Máy bơm", "Khu A", null, CancellationToken.None), Times.Once);
+        operations.VerifyNoOtherCalls();
+    }
+
+    [Fact(DisplayName = "UTCID13 (A) - Camera RTSP trùng stream -> Ưu tiên báo CameraConnectionException Duplicate trước check trùng tên")]
+    public async Task UTCID13_DuplicateRtspCamera_ThrowsCameraConnectionExceptionBeforeNameCheck()
+    {
+        var operations = new Mock<IEquipmentOperations>(MockBehavior.Strict);
+        operations.Setup(r => r.CameraExistsAsync("cam-id", CancellationToken.None)).ReturnsAsync(true);
+        var cameras = new Mock<SmartPool.Application.Interfaces.Services.ICameraService>(MockBehavior.Strict);
+        cameras.Setup(c => c.GetIdentityAsync(It.IsAny<SmartPool.Application.Features.ManageEquipments.Cameras.CameraConnectionConfiguration>(), CancellationToken.None))
+            .ReturnsAsync("cam-id");
+
+        var handler = new CreateEquipmentHandler(operations.Object, new CreateEquipmentValidator(), TimeProvider.System, cameras.Object);
+        var command = new CreateEquipmentCommand
+        {
+            Name = "Camera 1",
+            Category = "Camera",
+            CameraConnection = new() { Protocol = "RTSP", StreamUrl = "rtsp://127.0.0.1:8554/pool1" }
+        };
+
+        var error = await Assert.ThrowsAsync<SmartPool.Application.Features.ManageEquipments.CameraConnectionException>(
+            () => handler.Handle(command, CancellationToken.None));
+
+        Assert.Equal("Duplicate", error.Code);
+        operations.Verify(r => r.CameraExistsAsync("cam-id", CancellationToken.None), Times.Once);
+        operations.VerifyNoOtherCalls();
+        cameras.VerifyAll();
     }
 
     [Fact(DisplayName = "UTCID11 (A) - Sender ném exception hệ thống -> Controller trả HTTP 500, không lộ chi tiết lưu trữ")]
