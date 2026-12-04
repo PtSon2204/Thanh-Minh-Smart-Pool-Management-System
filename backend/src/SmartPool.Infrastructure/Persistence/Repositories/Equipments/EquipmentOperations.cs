@@ -22,6 +22,18 @@ public sealed class EquipmentOperations(SmartPoolDbContext db) : IEquipmentOpera
         return db.Equipments.AsNoTracking().AnyAsync(x => x.IsDeleted != true && x.Metadata != null && EF.Functions.JsonContains(x.Metadata, marker), cancellationToken);
     }
 
+    public Task<bool> ExistsByNameAsync(string name, string? location, Guid? excludeId, CancellationToken cancellationToken)
+    {
+        var normalizedName = name.Trim().ToLower();
+        var normalizedLocation = string.IsNullOrWhiteSpace(location) ? null : location.Trim().ToLower();
+        var query = db.Equipments.AsNoTracking().Where(x => x.IsDeleted != true && x.Name.ToLower() == normalizedName);
+        if (excludeId.HasValue) query = query.Where(x => x.Id != excludeId.Value);
+        query = normalizedLocation is null
+            ? query.Where(x => x.Location == null || x.Location == "")
+            : query.Where(x => x.Location != null && x.Location.ToLower() == normalizedLocation);
+        return query.AnyAsync(cancellationToken);
+    }
+
     public async Task<Equipment?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         return await db.Equipments.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
