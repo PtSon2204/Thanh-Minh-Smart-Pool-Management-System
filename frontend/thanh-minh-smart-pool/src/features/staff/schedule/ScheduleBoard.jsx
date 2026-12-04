@@ -1,5 +1,6 @@
 import { Button, Collapse, Empty, Space, Tag } from "antd";
 import { PlusOutlined, SwapOutlined } from "@ant-design/icons";
+import { canReplaceAssignment } from "./attendanceActions";
 import {
   formatDate,
   formatTime,
@@ -47,17 +48,19 @@ function AssignmentTag({
       )}
       {!pending && isAdmin && assignment.status === "Scheduled" && (
         <Space size={4}>
-          <Button
-            type="text"
-            size="small"
-            icon={<SwapOutlined />}
-            aria-label={`Thay nhân viên cho ca ${label}`}
-            onClick={() => onReplace(assignment)}
-            loading={replacePending}
-            disabled={actionsDisabled}
-          >
-            Thay
-          </Button>
+          {canReplaceAssignment(assignment) && (
+            <Button
+              type="text"
+              size="small"
+              icon={<SwapOutlined />}
+              aria-label={`Thay nhân viên cho ca ${label}`}
+              onClick={() => onReplace(assignment)}
+              loading={replacePending}
+              disabled={actionsDisabled}
+            >
+              Thay
+            </Button>
+          )}
           <Button
             type="text"
             size="small"
