@@ -60,6 +60,55 @@ public sealed class SwimClassManagementApiTests
         Assert.Equal(150000m, stored.Fee);
     }
 
+    [Fact]
+    public async Task ClassNameMustBeUniqueAcrossCoachesAndUpdates()
+    {
+        await using var f = await SwimClassFixture.CreateAsync();
+        var original = await f.CreateClassAsync();
+        f.Use(f.OtherCoach);
+        var duplicate = await f.Client.PostAsJsonAsync("/api/swim-classes",
+            f.NewClass($"  {original.Name.ToUpperInvariant()}  "));
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+
+        f.Use(f.Owner);
+        var secondResponse = await f.Client.PostAsJsonAsync("/api/swim-classes",
+            f.NewClass($"Another {f.Suffix}"));
+        Assert.Equal(HttpStatusCode.Created, secondResponse.StatusCode);
+        var second = (await secondResponse.Content.ReadFromJsonAsync<CreateSwimClassResponse>())!;
+        var url = $"/api/swim-classes/{second.Id}";
+        var stored = (await f.Client.GetFromJsonAsync<SwimClassDetailResponse>(url))!;
+        var payload = new
+        {
+            name = original.Name.ToUpperInvariant(), description = second.Description,
+            capacity = second.Capacity, fee = second.Fee,
+            expectedUpdatedAt = Version(stored.UpdatedAt),
+            registrationStartAt = Version(second.RegistrationStartAt),
+            registrationEndAt = Version(second.RegistrationEndAt)
+        };
+        Assert.Equal(HttpStatusCode.Conflict, (await f.Client.PutAsJsonAsync(url, payload)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await f.Client.PutAsJsonAsync(url,
+            new
+            {
+                name = second.Name, description = second.Description,
+                capacity = second.Capacity, fee = second.Fee,
+                expectedUpdatedAt = Version(stored.UpdatedAt),
+                registrationStartAt = Version(second.RegistrationStartAt),
+                registrationEndAt = Version(second.RegistrationEndAt)
+            })).StatusCode);
+
+        await using var db = f.CreateDb();
+        db.SwimClasses.Add(new SwimClass
+        {
+            Id = Guid.NewGuid(), Name = $"  {original.Name.ToUpperInvariant()}  ",
+            Capacity = 3, Fee = 0, CoachUserId = f.OtherCoach.Id,
+            CreatedByUserId = f.OtherCoach.Id, Status = "Draft",
+            RegistrationStartAt = original.RegistrationStartAt,
+            RegistrationEndAt = original.RegistrationEndAt,
+            CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
+        });
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
     [Fact, Trait("TestCaseId", "SC-CREATE-02")]
     public async Task InvalidClassFieldsDoNotPersistDraft()
     {

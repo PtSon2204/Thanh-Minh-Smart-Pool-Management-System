@@ -39,6 +39,7 @@ public sealed partial class SwimClassOperations
             request.Capacity, occupiedPlaces, swimClass.Fee, request.Fee, hasRegistration);
 
         var name = request.Name.Trim();
+        await EnsureUniqueClassNameAsync(name, request.ClassId, cancellationToken);
         var description = string.IsNullOrWhiteSpace(request.Description)
             ? null : request.Description.Trim();
         var registrationStartAt = request.RegistrationStartAt.UtcDateTime;
@@ -89,7 +90,12 @@ public sealed partial class SwimClassOperations
                 "swim_class_updated", now, cancellationToken);
         }
 
-        await context.SaveChangesAsync(cancellationToken);
+        try { await context.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException exception) when (IsDuplicateClassName(exception))
+        {
+            throw new SmartPool.Application.Features.ManageSwimClasses.SwimClassStateConflictException(
+                DuplicateClassNameMessage);
+        }
         await transaction.CommitAsync(cancellationToken);
 
         await PublishClassNotificationsAsync(request.ClassId, notifications);
