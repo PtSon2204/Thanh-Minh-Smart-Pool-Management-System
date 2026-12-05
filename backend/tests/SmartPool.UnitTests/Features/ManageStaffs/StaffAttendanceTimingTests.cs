@@ -13,6 +13,27 @@ namespace SmartPool.UnitTests.Features.ManageStaffs;
 
 public sealed class StaffAttendanceTimingTests
 {
+    [Theory]
+    [InlineData("SALES", true)]
+    [InlineData("CUSTOMER", true)]
+    [InlineData("ADMIN", false)]
+    public async Task ManualAttendanceRequiresAdminAndUserIdWithoutDispatch(string role, bool hasUserId)
+    {
+        var sender = new Mock<ISender>(MockBehavior.Strict);
+        var claims = new List<Claim> { new(ClaimTypes.Role, role) };
+        if (hasUserId) claims.Add(new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()));
+        var controller = new StaffsController(sender.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) }
+            }
+        };
+        Assert.IsType<ForbidResult>(await controller.CheckIn(Guid.NewGuid(), new RecordAttendanceCommand { Reason = "QR unavailable" }, default));
+        Assert.IsType<ForbidResult>(await controller.CheckOut(Guid.NewGuid(), new RecordAttendanceCommand { Reason = "QR unavailable" }, default));
+        sender.VerifyNoOtherCalls();
+    }
+
     [Fact]
     public void GivenEmptyAssignmentId_WhenValidatingRecordAttendance_ThenValidationFails()
     {

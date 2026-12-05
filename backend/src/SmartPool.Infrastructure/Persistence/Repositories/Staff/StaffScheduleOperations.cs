@@ -121,6 +121,15 @@ public sealed partial class StaffOperations
         if (assignment is null) throw new KeyNotFoundException("Không tìm thấy lịch làm việc.");
         if (request.OwnerId is not null && assignment.EmployeeId != request.OwnerId) throw new StaffForbiddenException("Bạn không có quyền chấm công cho lịch này.");
         var now = timeProvider.GetUtcNow().UtcDateTime;
+        var isManual = request.Method == "Manual";
+        if (isManual)
+        {
+            var workDay = VietnamTimeBoundary.GetUtcDayBounds(assignment.WorkDate);
+            if (now < workDay.StartUtc || now >= workDay.EndUtc)
+                throw new StaffConflictException("Chỉ có thể chấm công thủ công cho ngày làm việc hiện tại.");
+        }
+        if (isManual && !request.CheckIn && (assignment.CheckInTime is null || assignment.CheckInTime >= now))
+            throw new StaffConflictException("Giờ ra ca phải sau giờ vào ca.");
         if (request.CheckIn && !StaffAttendanceTiming.CanCheckIn(assignment, now, attendanceQrSettings.CheckInEarlyMinutes))
             throw new StaffConflictException($"Chỉ có thể check-in từ {attendanceQrSettings.CheckInEarlyMinutes} phút trước giờ bắt đầu đến trước giờ kết thúc ca.");
         if (!request.CheckIn && !StaffAttendanceTiming.CanCheckOut(assignment, now))
