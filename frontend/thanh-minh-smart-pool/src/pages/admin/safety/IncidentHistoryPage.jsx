@@ -20,7 +20,6 @@ import {
   Spin,
 } from 'antd'
 import {
-  AlertOutlined,
   ClockCircleOutlined,
   EyeOutlined,
   ReloadOutlined,
@@ -37,12 +36,6 @@ import './IncidentHistoryPage.css'
 
 const { Title, Text } = Typography
 const { RangePicker } = DatePicker
-
-const SEVERITIES = [
-  { value: 'Tất cả', label: 'Tất cả mức độ' },
-  { value: 'EMERGENCY', label: 'Khẩn cấp' },
-  { value: 'WARNING', label: 'Cảnh báo' },
-]
 
 const SOURCES = [
   { value: 'Tất cả', label: 'Tất cả nguồn' },
@@ -61,7 +54,6 @@ export default function IncidentHistoryPage() {
 
   // Filters
   const [searchText, setSearchText] = useState('')
-  const [selectedSeverity, setSelectedSeverity] = useState('Tất cả')
   const [selectedSource, setSelectedSource] = useState('Tất cả')
   const [dateRange, setDateRange] = useState(null)
 
@@ -86,7 +78,6 @@ export default function IncidentHistoryPage() {
           pageNumber: page,
           pageSize,
           search: searchText.trim() || undefined,
-          severityLevel: selectedSeverity !== 'Tất cả' ? selectedSeverity : undefined,
           sourceType: selectedSource !== 'Tất cả' ? selectedSource : undefined,
           fromDate: dateRange?.[0] ? dateRange[0].startOf('day').toISOString() : undefined,
           toDate: dateRange?.[1] ? dateRange[1].endOf('day').toISOString() : undefined,
@@ -116,7 +107,7 @@ export default function IncidentHistoryPage() {
     return () => {
       ignore = true
     }
-  }, [page, pageSize, searchText, selectedSeverity, selectedSource, dateRange, refreshKey])
+  }, [page, pageSize, searchText, selectedSource, dateRange, refreshKey])
 
   useIncidentEvents(triggerRefresh)
 
@@ -167,20 +158,6 @@ export default function IncidentHistoryPage() {
             {zone || 'Chưa xác định'}
           </Tag>
         ),
-      },
-      {
-        title: 'Mức độ',
-        dataIndex: 'severityLevel',
-        key: 'severityLevel',
-        width: 140,
-        render: (level) => {
-          const isEmergency = String(level).toUpperCase() === 'EMERGENCY'
-          return (
-            <Tag color={isEmergency ? 'error' : 'warning'} icon={<AlertOutlined />}>
-              {isEmergency ? 'Khẩn cấp' : 'Cảnh báo'}
-            </Tag>
-          )
-        },
       },
       {
         title: 'Thao tác',
@@ -241,14 +218,6 @@ export default function IncidentHistoryPage() {
               onChange={(e) => { setSearchText(e.target.value); setPage(1) }}
               onPressEnter={triggerRefresh}
               allowClear
-            />
-          </Col>
-          <Col xs={12} sm={6} xl={5}>
-            <Select
-              value={selectedSeverity}
-              onChange={value => { setSelectedSeverity(value); setPage(1) }}
-              options={SEVERITIES}
-              style={{ width: '100%' }}
             />
           </Col>
           <Col xs={12} sm={6} xl={5}>
@@ -336,21 +305,6 @@ export default function IncidentHistoryPage() {
               <Descriptions.Item label="Thời gian xảy ra" span={1}>
                 {dayjs(selectedIncident.incidentTime).format('HH:mm:ss DD/MM/YYYY')}
               </Descriptions.Item>
-              <Descriptions.Item label="Mức độ" span={1}>
-                <Tag
-                  color={
-                    String(selectedIncident.severityLevel).toUpperCase() === 'EMERGENCY'
-                      ? 'error'
-                      : 'warning'
-                  }
-                  icon={<AlertOutlined />}
-                >
-                  {String(selectedIncident.severityLevel).toUpperCase() === 'EMERGENCY'
-                    ? 'Khẩn cấp'
-                    : 'Cảnh báo'}
-                </Tag>
-              </Descriptions.Item>
-
               <Descriptions.Item label="Nguồn phát hiện" span={1}>
                 {selectedIncident.sourceType === 'Camera AI giám sát' ? (
                   <Tag color="purple" icon={<VideoCameraOutlined />}>

@@ -2,34 +2,84 @@ namespace SmartPool.Infrastructure.Cameras;
 
 internal sealed record BufferedRtpFrame(uint Timestamp, DateTimeOffset CapturedAt, ReadOnlyMemory<byte>[] Parts);
 
-// A picture may arrive as several callbacks/slices sharing one RTP timestamp.
-// Close the access unit only when the next timestamp arrives (one frame of latency).
+// Một ảnh có thể đến qua nhiều callback hoặc lát cắt cùng RTP timestamp.
+// Chỉ đóng access unit khi timestamp kế tiếp xuất hiện để giữ nguyên độ trễ một frame.
 internal sealed class CameraRtpFrameBuffer
 {
-    private uint? timestamp;
-    private DateTimeOffset capturedAt;
-    private readonly List<ReadOnlyMemory<byte>> parts = [];
-    private int length;
-    private bool discarded;
+    private const int MaximumFrameBytes = 4 * 1024 * 1024;
+    private const int MaximumSlicesPerFrame = 1024;
 
-    public BufferedRtpFrame? Push(uint next, DateTimeOffset observed, IEnumerable<ReadOnlyMemory<byte>> data)
+    private uint? currentTimestamp;
+    private DateTimeOffset firstSliceCapturedAt;
+    private readonly List<ReadOnlyMemory<byte>> frameSlices = [];
+    private int frameBytes;
+    private bool isCurrentFrameDiscarded;
+
+    public BufferedRtpFrame? Push(
+        uint nextTimestamp,
+        DateTimeOffset observedAt,
+        IEnumerable<ReadOnlyMemory<byte>> incomingSlices)
     {
-        BufferedRtpFrame? complete = null;
-        if (timestamp.HasValue && timestamp != next)
+        var completedFrame = CompletePreviousFrameIfTimestampChanged(nextTimestamp);
+        StartFrameIfNeeded(nextTimestamp, observedAt);
+
+        // Khi một frame vượt giới hạn, bỏ toàn bộ frame thay vì phát ra dữ liệu không đầy đủ.
+        if (isCurrentFrameDiscarded) return completedFrame;
+
+        foreach (var slice in incomingSlices)
         {
-            if (!discarded && parts.Count > 0) complete = new(timestamp.Value, capturedAt, parts.ToArray());
-            parts.Clear(); length = 0; discarded = false; timestamp = null;
+            if (slice.IsEmpty) continue;
+
+            var exceedsByteLimit = slice.Length > MaximumFrameBytes - frameBytes;
+            var exceedsSliceLimit = frameSlices.Count >= MaximumSlicesPerFrame;
+            if (exceedsByteLimit || exceedsSliceLimit)
+            {
+                DiscardCurrentFrame();
+                break;
+            }
+
+            // RTSP library sở hữu buffer callback dạng pooled; phải copy trước khi callback kết thúc.
+            frameSlices.Add(slice.ToArray());
+            frameBytes += slice.Length;
         }
-        if (!timestamp.HasValue) { timestamp = next; capturedAt = observed; }
-        if (discarded) return complete;
-        foreach (var part in data)
+
+        return completedFrame;
+    }
+
+    private BufferedRtpFrame? CompletePreviousFrameIfTimestampChanged(uint nextTimestamp)
+    {
+        if (!currentTimestamp.HasValue || currentTimestamp.Value == nextTimestamp) return null;
+
+        BufferedRtpFrame? completedFrame = null;
+        if (!isCurrentFrameDiscarded && frameSlices.Count > 0)
         {
-            if (part.IsEmpty) continue;
-            if (part.Length > 4 * 1024 * 1024 - length || parts.Count >= 1024)
-            { parts.Clear(); discarded = true; break; }
-            // The RTSP library owns pooled callback buffers; keep our own immutable bytes.
-            parts.Add(part.ToArray()); length += part.Length;
+            completedFrame = new(currentTimestamp.Value, firstSliceCapturedAt, frameSlices.ToArray());
         }
-        return complete;
+
+        ResetCurrentFrame();
+        return completedFrame;
+    }
+
+    private void StartFrameIfNeeded(uint timestamp, DateTimeOffset capturedAt)
+    {
+        if (currentTimestamp.HasValue) return;
+
+        currentTimestamp = timestamp;
+        firstSliceCapturedAt = capturedAt;
+    }
+
+    private void DiscardCurrentFrame()
+    {
+        frameSlices.Clear();
+        frameBytes = 0;
+        isCurrentFrameDiscarded = true;
+    }
+
+    private void ResetCurrentFrame()
+    {
+        frameSlices.Clear();
+        frameBytes = 0;
+        isCurrentFrameDiscarded = false;
+        currentTimestamp = null;
     }
 }

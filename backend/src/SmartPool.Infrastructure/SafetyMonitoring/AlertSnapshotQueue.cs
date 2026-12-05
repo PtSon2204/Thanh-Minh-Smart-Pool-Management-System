@@ -16,6 +16,13 @@ internal sealed record SnapshotFrame(RecordRiskCommand Command, byte[] Jpeg, byt
 // Inference chỉ stage byte ảnh; render/upload/persist chạy ở SnapshotUploadWorker.
 public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<MonitoringOptions> options, ILogger<AlertSnapshotQueue> logger)
 {
+    private const int MaximumJpegBytes = 4 * 1024 * 1024;
+    private const int StagingCapacity = 16;
+    private const int ReadySemaphoreCapacity = 3;
+    private const int MaximumMemoryKeys = 8192;
+    private const int MemoryTrimCount = 4096;
+    private const int WarningIntervalSeconds = 15;
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly Dictionary<string, long> staged = new();
@@ -26,18 +33,18 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
     public long RejectedSnapshots => Interlocked.Read(ref rejected);
     private readonly object stagingGate = new();
     private readonly Dictionary<string, long> queued = new();
-    private readonly SemaphoreSlim ready = new(0, 3);
+    private readonly SemaphoreSlim ready = new(0, ReadySemaphoreCapacity);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> priorities = new();
-    private readonly Channel<SnapshotFrame> staging = Channel.CreateBounded<SnapshotFrame>(new BoundedChannelOptions(16) {
+    private readonly Channel<SnapshotFrame> staging = Channel.CreateBounded<SnapshotFrame>(new BoundedChannelOptions(StagingCapacity) {
         FullMode = BoundedChannelFullMode.Wait, SingleReader = true });
     // Warnings cannot consume the RAM or disk reserve for LIVE escalations.
-    private readonly Channel<SnapshotFrame> criticalStaging = Channel.CreateBounded<SnapshotFrame>(new BoundedChannelOptions(16) {
+    private readonly Channel<SnapshotFrame> criticalStaging = Channel.CreateBounded<SnapshotFrame>(new BoundedChannelOptions(StagingCapacity) {
         FullMode = BoundedChannelFullMode.Wait, SingleReader = true });
     internal ChannelReader<SnapshotFrame> Staging => staging.Reader;
     internal ChannelReader<SnapshotFrame> CriticalStaging => criticalStaging.Reader;
     internal void CompleteStaging() { staging.Writer.TryComplete(); criticalStaging.Writer.TryComplete(); }
     internal Task<bool> WaitForWorkAsync(CancellationToken ct) => ready.WaitAsync(TimeSpan.FromMilliseconds(200), ct);
-    private static bool ValidRendered(byte[] jpeg) => jpeg.Length is >= 4 and <= 4 * 1024 * 1024 && jpeg[0] == 0xff && jpeg[1] == 0xd8;
+    private static bool ValidRendered(byte[] jpeg) => jpeg.Length is >= 4 and <= MaximumJpegBytes && jpeg[0] == 0xff && jpeg[1] == 0xd8;
 
     // Hot path LIVE: no filesystem, no await, no image copies. Capture buffers are immutable.
     public bool TryStage(RecordRiskCommand command, byte[] jpeg, byte[]? renderedJpeg = null)
@@ -58,12 +65,13 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
                 if (DateTime.UtcNow >= nextStagingWarning)
                 {
                     logger.LogWarning("Snapshot RAM backlog full; {RejectedSnapshots} observations refused. Producer must retry; no imageless warning was inserted.", RejectedSnapshots);
-                    nextStagingWarning = DateTime.UtcNow.AddSeconds(15);
+                    nextStagingWarning = DateTime.UtcNow.AddSeconds(WarningIntervalSeconds);
                 }
                 return false;
             }
             queued[key] = slot;
-            if (queued.Count > 8192) foreach (var old in queued.Keys.Take(4096).ToArray()) queued.Remove(old);
+            if (queued.Count > MaximumMemoryKeys)
+                foreach (var old in queued.Keys.Take(MemoryTrimCount).ToArray()) queued.Remove(old);
             return true;
         }
     }
@@ -85,7 +93,7 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
             if (Directory.EnumerateFiles(files.Root, "*-pending-alert.json").Take(capacity).Count() >= capacity)
             {
                 if (DateTime.UtcNow >= nextFullWarning)
-                { logger.LogWarning("Snapshot outbox is full; no alert without an image will be inserted."); nextFullWarning = DateTime.UtcNow.AddSeconds(15); }
+                { logger.LogWarning("Snapshot outbox is full; no alert without an image will be inserted."); nextFullWarning = DateTime.UtcNow.AddSeconds(WarningIntervalSeconds); }
                 return false;
             }
             await File.WriteAllBytesAsync(files.PathFor($"{id:N}-source.jpg"), jpeg, ct);
@@ -96,8 +104,8 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
             pendingKeys[id] = key;
             try { ready.Release(); } catch (SemaphoreFullException) { }
             // Giữ bộ nhớ hữu hạn cả khi nhiều job/track đã kết thúc.
-            if (staged.Count > 8192)
-                foreach (var old in staged.Keys.Take(4096).ToArray()) staged.Remove(old);
+            if (staged.Count > MaximumMemoryKeys)
+                foreach (var old in staged.Keys.Take(MemoryTrimCount).ToArray()) staged.Remove(old);
             return true;
         }
         finally { gate.Release(); }

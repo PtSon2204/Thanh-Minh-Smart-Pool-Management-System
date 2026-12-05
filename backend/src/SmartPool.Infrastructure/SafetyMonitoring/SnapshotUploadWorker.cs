@@ -12,7 +12,11 @@ namespace SmartPool.Infrastructure.SafetyMonitoring;
 public sealed partial class SnapshotUploadWorker(IServiceScopeFactory scopes, MonitoringFiles files, AlertSnapshotQueue outbox, Cloudinary cloudinary, IOptions<MonitoringOptions> options,
     ILogger<SnapshotUploadWorker> logger) : BackgroundService
 {
-    private static readonly TimeSpan UploadTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan UploadTimeout = TimeSpan.FromSeconds(UploadTimeoutSeconds);
+    private const int UploadTimeoutSeconds = 30;
+    private const int MaximumRetryAttempts = 30;
+    private const int MaximumBackoffSeconds = 60;
+    private const int MaximumBackoffExponent = 6;
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> activeEpisodes = new();
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -84,8 +88,14 @@ public sealed partial class SnapshotUploadWorker(IServiceScopeFactory scopes, Mo
             {
                 if (job != null)
                 {
-                    job = job with { Attempts = Math.Min(job.Attempts + 1, 30),
-                        NextAttemptAt = DateTimeOffset.UtcNow.AddSeconds(Math.Min(60, Math.Pow(2, Math.Min(job.Attempts + 1, 6)))) };
+                    // Backoff lũy tiến theo số lần thất bại, chặn trần tại MaximumBackoffSeconds.
+                    var nextAttempt = job.Attempts + 1;
+                    job = job with
+                    {
+                        Attempts = Math.Min(nextAttempt, MaximumRetryAttempts),
+                        NextAttemptAt = DateTimeOffset.UtcNow.AddSeconds(
+                            Math.Min(MaximumBackoffSeconds, Math.Pow(2, Math.Min(nextAttempt, MaximumBackoffExponent))))
+                    };
                     await outbox.SaveAsync(job, ct);
                     logger.LogWarning("Snapshot {SnapshotId} deferred ({FailureType}); alert has not been saved without an image.", job.Id, exception.GetType().Name);
                 }

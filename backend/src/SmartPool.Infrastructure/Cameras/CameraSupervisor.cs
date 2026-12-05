@@ -22,11 +22,11 @@ public sealed class CameraSupervisor(IServiceScopeFactory scopes, CameraService 
                 var equipment = await db.Equipments.AsNoTracking()
                     .Where(x => x.IsDeleted != true && x.Status == "Active" && x.Category.ToLower() == "camera")
                     .Select(x => new { x.Id, x.Metadata }).ToListAsync(stoppingToken);
-                await cameras.ReconcileAsync(equipment.Select(x => x.Id).ToHashSet());
+                await cameras.ReconcileAsync(equipment.Select(x => x.Id).ToHashSet());//đồng bộ hóa danh sách camera trong cơ sở dữ liệu với danh sách camera hiện có trong hệ thống
                 foreach (var item in equipment)
                 {
                     if (!CameraMetadata.TryGetProtectedConfiguration(item.Metadata, out var configuration)) continue;
-                    try { await cameras.RestoreAsync(item.Id, configuration, stoppingToken); }
+                    try { await cameras.RestoreAsync(item.Id, configuration, stoppingToken); }//khôi phục kết nối camera từ cấu hình được bảo vệ trong cơ sở dữ liệu
                     catch (Exception) when (!stoppingToken.IsCancellationRequested) { logger.LogWarning("Unable to restore camera {EquipmentId}; check camera configuration and encryption keys.", item.Id); }
                 }
             }

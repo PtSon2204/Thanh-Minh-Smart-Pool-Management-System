@@ -40,7 +40,7 @@ namespace SmartPool.API
                     .AllowAnyMethod()
                     .WithExposedHeaders("Retry-After")
                     .AllowCredentials()));
-
+            //đăng kí các tầng
             builder.Services.AddApplicationServices(builder.Configuration);     // Application/DependencyInjection.cs
             builder.Services.AddInfrastructureServices(builder.Configuration);  // Infrastructure/DependencyInjection.cs
             builder.Services.AddApiAuthorization();

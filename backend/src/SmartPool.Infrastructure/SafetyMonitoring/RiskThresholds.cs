@@ -76,7 +76,7 @@ public sealed class RiskThresholds(IServiceScopeFactory scopes, IOptions<RiskOpt
             await tx.CommitAsync(ct);
 
             // Áp nóng SAU khi đã lưu DB: đổi ngưỡng chỉ có hiệu lực khi persist thành công.
-            _current.CopyFrom(options);
+            _current.CopyFrom(options);//cập nhật ngưỡng hiện tại bằng các giá trị mới từ options, đảm bảo rằng các engine AI sẽ sử dụng ngưỡng mới ngay lập tức mà không cần khởi động lại hoặc reset trạng thái theo dõi.
             appliedVersion = version;
             logger.LogInformation("Đã lưu và áp dụng ngưỡng giám sát an toàn version {Version} bởi {UpdatedBy}.", version, updatedBy);
             return options.ToDto(version, "DATABASE", updatedBy, row.UpdatedAt);

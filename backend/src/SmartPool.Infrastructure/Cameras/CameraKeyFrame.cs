@@ -2,68 +2,142 @@ using SharpRTSPClient;
 
 namespace SmartPool.Infrastructure.Cameras;
 
-// Parameter sets may arrive in SDP, in RTP, or both. Copy callback data before the
-// library returns its pooled buffers. FFmpeg receives one independent Annex B frame.
+// Tham số codec có thể đến từ SDP, RTP hoặc cả hai. Copy dữ liệu callback trước khi
+// thư viện trả lại pooled buffer. FFmpeg nhận một frame Annex B độc lập.
 internal sealed class CameraKeyFrame
 {
-    private const int Limit = 4 * 1024 * 1024; //giới hạn kích thước khung hình 4MB, tránh lỗi OutOfMemoryException khi nhận khung hình quá lớn
-    private readonly Dictionary<int, byte[]> parameters = []; //lưu trữ các tham số của codec (SPS, PPS, VPS) để ghép vào khung hình khi cần thiết
-    private string? format;//lưu trữ định dạng codec của khung hình (h264, h265, mjpeg)
+    private const int MaximumFrameBytes = 4 * 1024 * 1024;
+    private const int MaximumParameterSetBytes = 64 * 1024;
+    private static readonly byte[] AnnexBStartCode = [0, 0, 0, 1];
+
+    private readonly Dictionary<int, byte[]> parameterSets = [];
+    private string? frameFormat;
 
     public void Configure(string codec, IStreamConfigurationData? configuration)
     {
-        format = codec.ToUpperInvariant() switch { "H264" => "h264", "H265" => "hevc", "JPEG" => "mjpeg", _ => null };
-        parameters.Clear();
-        if (configuration is H264StreamConfigurationData h264) { Set(7, h264.SPS); Set(8, h264.PPS); }
-        if (configuration is H265StreamConfigurationData h265) { Set(32, h265.VPS); Set(33, h265.SPS); Set(34, h265.PPS); }
+        frameFormat = codec.ToUpperInvariant() switch
+        {
+            "H264" => "h264",
+            "H265" => "hevc",
+            "JPEG" => "mjpeg",
+            _ => null
+        };
+
+        parameterSets.Clear();
+        if (configuration is H264StreamConfigurationData h264)
+        {
+            StoreParameterSet(7, h264.SPS);
+            StoreParameterSet(8, h264.PPS);
+        }
+
+        if (configuration is H265StreamConfigurationData h265)
+        {
+            StoreParameterSet(32, h265.VPS);
+            StoreParameterSet(33, h265.SPS);
+            StoreParameterSet(34, h265.PPS);
+        }
     }
 
-    public (byte[] Data, string Format, bool IsKeyFrame)? Read(IEnumerable<ReadOnlyMemory<byte>> segments, bool capture, bool keyFramesOnly = true)
+    public (byte[] Data, string Format, bool IsKeyFrame)? Read(
+        IEnumerable<ReadOnlyMemory<byte>> segments,
+        bool capture,
+        bool keyFramesOnly = true)
     {
-        if (format == null) return null;
-        var parts = new List<ReadOnlyMemory<byte>>();
-        var length = 0;//lưu trữ tổng kích thước của các phần dữ liệu khung hình
-        var keyFrame = format == "mjpeg";
-        var hasPicture = format == "mjpeg";
+        if (frameFormat is null || !capture) return null;
+
+        var normalizedSegments = new List<ReadOnlyMemory<byte>>();
+        var totalBytes = 0;
+        var isKeyFrame = frameFormat == "mjpeg";
+        var containsPicture = frameFormat == "mjpeg";
+
         foreach (var segment in segments)
         {
-            var part = format == "mjpeg" ? segment : StripStartCode(segment);
-            if (part.IsEmpty) continue;
-            length += part.Length + 4;//tăng tổng kích thước của các phần dữ liệu khung hình, cộng thêm 4 byte cho start code
-            if (length > Limit) return null;
-            var type = format == "hevc" ? (part.Span[0] >> 1) & 63 : part.Span[0] & 31;
-            if (format == "hevc" && type is 32 or 33 or 34 || format == "h264" && type is 7 or 8)
-                Set(type, part.ToArray());
-            keyFrame |= format == "hevc" ? type is >= 16 and <= 21 : format == "h264" && type == 5;
-            hasPicture |= format == "hevc" ? type <= 31 : format == "h264" && type is >= 1 and <= 5;
-            parts.Add(part);
+            var normalizedSegment = frameFormat == "mjpeg" ? segment : StripStartCode(segment);
+            if (normalizedSegment.IsEmpty) continue;
+
+            totalBytes += normalizedSegment.Length + AnnexBStartCode.Length;
+            if (totalBytes > MaximumFrameBytes) return null;
+
+            var nalType = GetNalType(normalizedSegment);
+            UpdateParameterSet(nalType, normalizedSegment);
+            isKeyFrame |= IsKeyFrameNal(nalType);
+            containsPicture |= IsPictureNal(nalType);
+            normalizedSegments.Add(normalizedSegment);
         }
-        // SPS/PPS/AUD/SEI update codec state but are not pictures. Forwarding those as
-        // frames makes the JPEG timestamp queue drift and sends empty RTP video frames.
-        if (!capture || !hasPicture || (keyFramesOnly && !keyFrame) || parts.Count == 0) return null;
-        var prefix = format == "mjpeg" || !keyFrame ? [] : parameters.OrderBy(x => x.Key).Select(x => x.Value).ToArray();
-        length += prefix.Sum(x => x.Length + 4);
-        if (length > Limit) return null;
-        using var output = new MemoryStream(length);
-        foreach (var part in prefix) { output.Write(new byte[] { 0, 0, 0, 1 }); output.Write(part); }
-        foreach (var part in parts)
-        {
-            if (format != "mjpeg") output.Write(new byte[] { 0, 0, 0, 1 });
-            output.Write(part.Span);
-        }
-        return (output.ToArray(), format, keyFrame);
+
+        // SPS/PPS/AUD/SEI cập nhật trạng thái codec nhưng không phải picture.
+        // Nếu phát chúng như frame, hàng đợi timestamp JPEG sẽ lệch và tạo frame rỗng.
+        if (!containsPicture || (keyFramesOnly && !isKeyFrame) || normalizedSegments.Count == 0) return null;
+
+        // Fix sẵn thứ tự parameter set theo key trước khi tính kích thước và ghi,
+        // để giữ đúng byte order như phiên bản ban đầu.
+        var parameterPrefix = frameFormat == "mjpeg" || !isKeyFrame
+            ? Array.Empty<ReadOnlyMemory<byte>>()
+            : parameterSets.OrderBy(entry => entry.Key)
+                .Select(entry => new ReadOnlyMemory<byte>(entry.Value))
+                .ToArray();
+        totalBytes += parameterPrefix.Sum(parameterSet => parameterSet.Length + AnnexBStartCode.Length);
+        if (totalBytes > MaximumFrameBytes) return null;
+
+        using var output = new MemoryStream(totalBytes);
+        WriteParts(output, parameterPrefix, includeStartCode: true);
+        WriteParts(output, normalizedSegments, includeStartCode: frameFormat != "mjpeg");
+        return (output.ToArray(), frameFormat, isKeyFrame);
     }
 
-    private void Set(int type, byte[]? data)
+    private void StoreParameterSet(int nalType, byte[]? data)
     {
-        if (data is { Length: > 0 and <= 65536 }) parameters[type] = data.ToArray();
+        if (data is { Length: > 0 and <= MaximumParameterSetBytes })
+        {
+            parameterSets[nalType] = data.ToArray();
+        }
+    }
+
+    private void UpdateParameterSet(int nalType, ReadOnlyMemory<byte> segment)
+    {
+        if (frameFormat == "h264" && nalType is 7 or 8 || frameFormat == "hevc" && nalType is 32 or 33 or 34)
+        {
+            StoreParameterSet(nalType, segment.ToArray());
+        }
+    }
+
+    private bool IsKeyFrameNal(int nalType) => frameFormat == "hevc"
+        ? nalType is >= 16 and <= 21
+        : frameFormat == "h264" && nalType == 5;
+
+    private bool IsPictureNal(int nalType) => frameFormat == "hevc"
+        ? nalType <= 31
+        : frameFormat == "h264" && nalType is >= 1 and <= 5;
+
+    private int GetNalType(ReadOnlyMemory<byte> segment) => frameFormat == "hevc"
+        ? (segment.Span[0] >> 1) & 63
+        : segment.Span[0] & 31;
+
+    private static void WriteParts(
+        Stream output,
+        IEnumerable<ReadOnlyMemory<byte>> parts,
+        bool includeStartCode)
+    {
+        foreach (var part in parts)
+        {
+            if (includeStartCode) output.Write(AnnexBStartCode);
+            output.Write(part.Span);
+        }
     }
 
     private static ReadOnlyMemory<byte> StripStartCode(ReadOnlyMemory<byte> data)
     {
         var span = data.Span;
-        if (span.Length >= 4 && span[0] == 0 && span[1] == 0 && span[2] == 0 && span[3] == 1) return data[4..];
-        if (span.Length >= 3 && span[0] == 0 && span[1] == 0 && span[2] == 1) return data[3..];
+        if (span.Length >= 4 && span[0] == 0 && span[1] == 0 && span[2] == 0 && span[3] == 1)
+        {
+            return data[4..];
+        }
+
+        if (span.Length >= 3 && span[0] == 0 && span[1] == 0 && span[2] == 1)
+        {
+            return data[3..];
+        }
+
         return data;
     }
 }
