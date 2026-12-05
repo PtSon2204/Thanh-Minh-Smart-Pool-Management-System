@@ -19,9 +19,9 @@ public sealed partial class SwimClassOperations
 
         EnsureClassOwner(swimClass, coachUserId);
 
-        if (swimClass.Status is not ("Draft" or "Active"))
+        if (swimClass.Status is not ("Draft" or "Registering" or "Active"))
             throw new SmartPool.Application.Features.ManageSwimClasses.SwimClassStateConflictException(
-                "Chỉ có thể sửa thông tin lớp Draft hoặc Active.");
+                "Chỉ có thể sửa thông tin lớp Draft, Registering hoặc Active.");
 
         if (swimClass.UpdatedAt != request.ExpectedUpdatedAt.UtcDateTime)
             throw new SmartPool.Application.Features.ManageSwimClasses.SwimClassStateConflictException(
@@ -39,6 +39,7 @@ public sealed partial class SwimClassOperations
             request.Capacity, occupiedPlaces, swimClass.Fee, request.Fee, hasRegistration);
 
         var name = request.Name.Trim();
+        await EnsureUniqueClassNameAsync(name, request.ClassId, cancellationToken);
         var description = string.IsNullOrWhiteSpace(request.Description)
             ? null : request.Description.Trim();
         var registrationStartAt = request.RegistrationStartAt.UtcDateTime;
@@ -46,7 +47,7 @@ public sealed partial class SwimClassOperations
         if (registrationStartAt != swimClass.RegistrationStartAt && registrationStartAt <= now)
             throw new FluentValidation.ValidationException(
                 "Thời gian bắt đầu đăng ký phải trong tương lai.");
-        if (swimClass.Status == "Active")
+        if (swimClass.Status is "Registering" or "Active")
         {
             var firstUpcomingSession = await context.ClassSessions.AsNoTracking()
                 .Where(item => item.ClassId == request.ClassId && item.Status == "Scheduled" && item.StartsAt > now)
@@ -68,6 +69,8 @@ public sealed partial class SwimClassOperations
         swimClass.Fee = request.Fee;
         swimClass.RegistrationStartAt = registrationStartAt;
         swimClass.RegistrationEndAt = registrationEndAt;
+        if (swimClass.Status != "Draft")
+            swimClass.Status = registrationEndAt > now ? "Registering" : "Active";
         swimClass.UpdatedAt = NextVersionTimestamp(now, swimClass.UpdatedAt);
 
         var notifications = new List<SmartPool.Domain.Entities.Notification>();
@@ -87,7 +90,12 @@ public sealed partial class SwimClassOperations
                 "swim_class_updated", now, cancellationToken);
         }
 
-        await context.SaveChangesAsync(cancellationToken);
+        try { await context.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException exception) when (IsDuplicateClassName(exception))
+        {
+            throw new SmartPool.Application.Features.ManageSwimClasses.SwimClassStateConflictException(
+                DuplicateClassNameMessage);
+        }
         await transaction.CommitAsync(cancellationToken);
 
         await PublishClassNotificationsAsync(request.ClassId, notifications);

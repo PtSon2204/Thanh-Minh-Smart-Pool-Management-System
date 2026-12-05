@@ -12,7 +12,7 @@ public sealed class StaffAttendanceAtomicIntegrationTests
     private static readonly DateOnly WorkDate = new(2026, 10, 19);
 
     [Fact]
-    public async Task GivenManualCheckInOutsideTheActionWindow_WhenRecording_ThenStateAndHistoryStayUnchanged()
+    public async Task GivenManualCheckInOutsideTheShift_WhenRecordingOnCurrentWorkDate_ThenStateAndHistoryStayUnchanged()
     {
         await using var fixture = await StaffEmploymentFixture.CreateAsync();
         var assignmentId = Guid.NewGuid();
@@ -31,7 +31,44 @@ public sealed class StaffAttendanceAtomicIntegrationTests
                     CheckIn = true,
                     Method = "Manual",
                     PerformedByUserId = fixture.EligibleAdminUserId,
-                    Reason = "Outside attendance window"
+                    Reason = "Manual attendance outside scheduled shift"
+                }, CancellationToken.None));
+            }
+
+            await using var verifyContext = fixture.CreateContext();
+            var assignment = await verifyContext.EmployeeShifts.AsNoTracking().SingleAsync(item => item.Id == assignmentId);
+            Assert.Equal("Scheduled", assignment.Status);
+            Assert.Null(assignment.CheckInTime);
+            Assert.Null(assignment.CheckInMethod);
+            Assert.Empty(await verifyContext.AttendanceLogs.Where(item => item.EmployeeShiftId == assignmentId).ToListAsync());
+        }
+        finally
+        {
+            await CleanupAsync(fixture, assignmentId, shiftId);
+        }
+    }
+
+    [Fact]
+    public async Task GivenQrCheckInOutsideTheShift_WhenRecording_ThenStateAndHistoryStayUnchanged()
+    {
+        await using var fixture = await StaffEmploymentFixture.CreateAsync();
+        var assignmentId = Guid.NewGuid();
+        var shiftId = Guid.NewGuid();
+
+        try
+        {
+            await SeedAssignmentAsync(fixture, assignmentId, shiftId, "Scheduled", null, null, null, null,
+                shiftStart: new TimeOnly(8, 0), shiftEnd: new TimeOnly(10, 0));
+            await using (var operationContext = fixture.CreateContext())
+            {
+                var operations = fixture.CreateOperations(operationContext, new FixedTimeProvider(Now));
+                await Assert.ThrowsAsync<StaffConflictException>(() => operations.RecordAttendanceAsync(new RecordAttendanceCommand
+                {
+                    Id = assignmentId,
+                    CheckIn = true,
+                    Method = "QR",
+                    OwnerId = fixture.AttachedStaffUserId,
+                    PerformedByUserId = fixture.AttachedStaffUserId
                 }, CancellationToken.None));
             }
 
@@ -253,6 +290,106 @@ public sealed class StaffAttendanceAtomicIntegrationTests
         {
             await CleanupAsync(fixture, assignmentId, shiftId);
         }
+    }
+
+    [Theory]
+    [InlineData(true, 0, 12, 29, false)]
+    [InlineData(true, 0, 12, 30, true)]
+    [InlineData(true, 0, 20, 0, true)] // No correction shift-end upper bound.
+    [InlineData(true, -1, 12, 30, false)]
+    [InlineData(true, 1, 12, 30, false)]
+    [InlineData(false, 0, 14, 30, true)]
+    [InlineData(false, 0, 17, 0, true)]
+    [InlineData(false, 0, 19, 30, true)]
+    [InlineData(false, 0, 22, 0, true)]
+    [InlineData(false, 0, 14, 0, false)] // Equal to effective unchanged check-in.
+    [InlineData(false, 0, 13, 59, false)]
+    [InlineData(false, -1, 22, 0, false)]
+    [InlineData(false, 1, 1, 0, false)] // Following day is past, but not the saved date.
+    public async Task A3CorrectionUsesSavedDateAndFieldSpecificLimits(bool updateCheckIn, int dayOffset, int hour, int minute, bool accepted)
+    {
+        await using var fixture = await StaffEmploymentFixture.CreateAsync();
+        var assignmentId = Guid.NewGuid();
+        var shiftId = Guid.NewGuid();
+        var originalCheckIn = new DateTimeOffset(WorkDate.ToDateTime(new TimeOnly(14, 0)), TimeSpan.FromHours(7)).UtcDateTime;
+        var originalCheckOut = new DateTimeOffset(WorkDate.ToDateTime(new TimeOnly(23, 0)), TimeSpan.FromHours(7)).UtcDateTime;
+        var version = Now.AddMinutes(-5);
+        var entered = new DateTimeOffset(WorkDate.AddDays(dayOffset).ToDateTime(new TimeOnly(hour, minute)), TimeSpan.FromHours(7));
+        try
+        {
+            await SeedAssignmentAsync(fixture, assignmentId, shiftId, "Completed", originalCheckIn, originalCheckOut,
+                "QR", "QR", version.UtcDateTime, new TimeOnly(13, 30), new TimeOnly(19, 30));
+            await using (var operationContext = fixture.CreateContext())
+            {
+                var operations = fixture.CreateOperations(operationContext, new FixedTimeProvider(Now.AddDays(1)));
+                var command = new ManualAttendanceCorrectionCommand
+                {
+                    AssignmentId = assignmentId, PerformedByUserId = fixture.EligibleAdminUserId,
+                    UpdateCheckIn = updateCheckIn, CheckInTime = updateCheckIn ? entered : null,
+                    UpdateCheckOut = !updateCheckIn, CheckOutTime = !updateCheckIn ? entered : null,
+                    ExpectedUpdatedAtUtc = version, Reason = "A3 field-specific correction policy"
+                };
+                if (accepted) await operations.CorrectAttendanceAsync(command, default);
+                else await Assert.ThrowsAsync<StaffConflictException>(() => operations.CorrectAttendanceAsync(command, default));
+            }
+            await using var verify = fixture.CreateContext();
+            var saved = await verify.EmployeeShifts.AsNoTracking().SingleAsync(s => s.Id == assignmentId);
+            Assert.Equal(accepted && updateCheckIn ? entered.UtcDateTime : originalCheckIn, saved.CheckInTime);
+            Assert.Equal(accepted && !updateCheckIn ? entered.UtcDateTime : originalCheckOut, saved.CheckOutTime);
+            Assert.Equal("Completed", saved.Status);
+            Assert.Equal(accepted && updateCheckIn ? "Manual" : "QR", saved.CheckInMethod);
+            Assert.Equal(accepted && !updateCheckIn ? "Manual" : "QR", saved.CheckOutMethod);
+            var logs = await verify.AttendanceLogs.Where(s => s.EmployeeShiftId == assignmentId).ToListAsync();
+            Assert.Equal(accepted ? 1 : 0, logs.Count);
+            if (accepted)
+            {
+                Assert.Equal("A3 field-specific correction policy", logs[0].Reason);
+                Assert.Equal(originalCheckIn, logs[0].BeforeCheckInTime);
+                Assert.Equal(originalCheckOut, logs[0].BeforeCheckOutTime);
+                Assert.Equal(fixture.EligibleAdminUserId, logs[0].PerformedByUserId);
+            }
+            else Assert.Equal(version.UtcDateTime, saved.UpdatedAt);
+        }
+        finally { await CleanupAsync(fixture, assignmentId, shiftId); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A3CorrectionPreservesUntouchedLegacyCrossMidnightValues(bool modifyCheckIn)
+    {
+        await using var fixture = await StaffEmploymentFixture.CreateAsync();
+        var assignmentId = Guid.NewGuid();
+        var shiftId = Guid.NewGuid();
+        var originalCheckIn = new DateTimeOffset(WorkDate.ToDateTime(new TimeOnly(22, 0)), TimeSpan.FromHours(7)).UtcDateTime;
+        var originalCheckOut = originalCheckIn.AddHours(8);
+        var version = Now.AddMinutes(-5);
+        try
+        {
+            await SeedAssignmentAsync(fixture, assignmentId, shiftId, "Completed", originalCheckIn, originalCheckOut,
+                "QR", "QR", version.UtcDateTime, new TimeOnly(22, 0), new TimeOnly(6, 0));
+            await using (var operationContext = fixture.CreateContext())
+            {
+                var operations = fixture.CreateOperations(operationContext, new FixedTimeProvider(Now.AddDays(1)));
+                var command = new ManualAttendanceCorrectionCommand
+                {
+                    AssignmentId = assignmentId, PerformedByUserId = fixture.EligibleAdminUserId,
+                    UpdateCheckIn = modifyCheckIn,
+                    CheckInTime = modifyCheckIn ? new DateTimeOffset(originalCheckIn, TimeSpan.Zero).AddMinutes(30).ToOffset(TimeSpan.FromHours(7)) : null,
+                    UpdateCheckOut = !modifyCheckIn,
+                    CheckOutTime = !modifyCheckIn ? new DateTimeOffset(WorkDate.ToDateTime(new TimeOnly(6, 0)), TimeSpan.FromHours(7)) : null,
+                    ExpectedUpdatedAtUtc = version, Reason = "A3 legacy cross-midnight preservation"
+                };
+                if (modifyCheckIn) await operations.CorrectAttendanceAsync(command, default);
+                else await Assert.ThrowsAsync<StaffConflictException>(() => operations.CorrectAttendanceAsync(command, default));
+            }
+            await using var verify = fixture.CreateContext();
+            var saved = await verify.EmployeeShifts.AsNoTracking().SingleAsync(s => s.Id == assignmentId);
+            Assert.Equal(modifyCheckIn ? originalCheckIn.AddMinutes(30) : originalCheckIn, saved.CheckInTime);
+            Assert.Equal(originalCheckOut, saved.CheckOutTime); // Never rewrite the untouched next-day timestamp.
+            Assert.Equal(modifyCheckIn ? 1 : 0, await verify.AttendanceLogs.CountAsync(s => s.EmployeeShiftId == assignmentId));
+        }
+        finally { await CleanupAsync(fixture, assignmentId, shiftId); }
     }
 
     private static async Task<bool> TryCorrectAsync(StaffEmploymentFixture fixture, Guid assignmentId,

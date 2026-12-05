@@ -14,6 +14,16 @@ public static class ManualAttendanceCorrectionPolicy
         return daysAgo >= 0 && daysAgo <= lookbackDays;
     }
 
+    public static TimeOnly EarliestCheckIn(TimeOnly shiftStart) =>
+        TimeOnly.FromTimeSpan(shiftStart.ToTimeSpan() < TimeSpan.FromHours(1)
+            ? TimeSpan.Zero : shiftStart.ToTimeSpan() - TimeSpan.FromHours(1));
+
+    public static bool IsOnWorkDate(DateTimeOffset value, DateOnly workDate) => VietnamDate(value) == workDate;
+
+    public static bool IsAllowedCheckIn(DateTimeOffset value, DateOnly workDate, TimeOnly shiftStart) =>
+        IsOnWorkDate(value, workDate) &&
+        TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(value, VietnamTimeZone).DateTime) >= EarliestCheckIn(shiftStart);
+
     public static DateOnly VietnamDate(DateTimeOffset utcNow) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(utcNow, VietnamTimeZone).DateTime);
 }

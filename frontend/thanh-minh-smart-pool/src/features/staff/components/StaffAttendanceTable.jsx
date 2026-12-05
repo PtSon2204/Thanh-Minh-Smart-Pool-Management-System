@@ -1,6 +1,7 @@
 import { Avatar, Button, Grid, Table, Tag } from "antd";
 import { UserOutlined } from "@ant-design/icons";
 import { statusColor, statusLabel } from "../schedule/scheduleUtils";
+import { manualAttendanceAction } from "../schedule/attendanceActions";
 
 const vietnamDateTime = new Intl.DateTimeFormat("vi-VN", {
   dateStyle: "full",
@@ -10,22 +11,6 @@ const vietnamDateTime = new Intl.DateTimeFormat("vi-VN", {
 
 function formatDateTime(value) {
   return value ? vietnamDateTime.format(new Date(value)) : "-";
-}
-
-function actionFor(assignment) {
-  if (
-    assignment.status === "Scheduled" &&
-    !assignment.checkInTime &&
-    !assignment.checkOutTime
-  )
-    return "check-in";
-  if (
-    assignment.status === "Present" &&
-    assignment.checkInTime &&
-    !assignment.checkOutTime
-  )
-    return "check-out";
-  return null;
 }
 
 function sourceLabel(value) {
@@ -53,7 +38,7 @@ function AttendanceActions({
   onHistory,
   correctionAvailable,
 }) {
-  const action = actionFor(assignment);
+  const action = manualAttendanceAction(assignment);
   return (
     <div className="staff-attendance-row-actions">
       {action && (

@@ -49,7 +49,8 @@ export default function SwimClassEditModal({ swimClass, open, onClose, onReload 
   return <Modal rootClassName="swim-class-action-modal" title="Chỉnh sửa thông tin lớp" open={open} onCancel={onClose} footer={null}
     width={720} destroyOnHidden maskClosable={!update.isPending} closable={!update.isPending}>
     {error && <Alert className="swim-class-form-alert" type="error" showIcon title={error}
-      action={update.isError && update.error?.response?.status === 409
+      action={update.isError && update.error?.response?.status === 409 &&
+        !update.error?.response?.data?.message?.startsWith('Tên lớp đã tồn tại')
         ? <Button size="small" onClick={() => { onClose(); onReload() }}>Tải lại dữ liệu</Button> : undefined} />}
     <Form form={form} layout="vertical" onFinish={submit} disabled={update.isPending}>
       <div className="swim-class-form-grid">

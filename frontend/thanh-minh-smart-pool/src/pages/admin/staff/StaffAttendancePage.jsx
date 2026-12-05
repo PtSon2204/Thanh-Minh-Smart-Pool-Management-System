@@ -12,6 +12,7 @@ import {
   message,
   Modal,
   Spin,
+  TimePicker,
 } from "antd";
 import { useSearchParams } from "react-router-dom";
 import { useAuthStore } from "../../../features/auth/store/authStore";
@@ -28,9 +29,10 @@ import {
   vietnamToday,
 } from "../../../features/staff/schedule/scheduleUtils";
 import {
-  formatVietnamLocalDateTime,
-  isAfterVietnamLocalDateTime,
-  serializeVietnamLocalDateTime,
+  formatVietnamTime,
+  serializeCorrectionTime,
+  correctionTimeAllowed,
+  earliestCorrectionCheckIn,
 } from "../../../features/staff/schedule/attendanceCorrectionForm";
 import { ServiceListHeader } from "../../../features/services/components/ServiceListChrome";
 import "../../../features/services/styles/serviceManagement.css";
@@ -50,6 +52,30 @@ const vietnamDateTime = new Intl.DateTimeFormat("vi-VN", {
   timeStyle: "short",
   timeZone: "Asia/Ho_Chi_Minh",
 });
+
+function correctionDisabledTime(assignment, field, now) {
+  const allowed = (hour, minute) => correctionTimeAllowed(
+    `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+    assignment.workDate,
+    assignment.startTime,
+    field,
+    now,
+  );
+  return {
+    disabledHours: () => Array.from({ length: 24 }, (_, hour) => hour)
+      .filter((hour) => !Array.from({ length: 60 }, (_, minute) => minute).some((minute) => allowed(hour, minute))),
+    disabledMinutes: (hour) => Array.from({ length: 60 }, (_, minute) => minute)
+      .filter((minute) => !allowed(hour, minute)),
+    disabledSeconds: () => Array.from({ length: 59 }, (_, second) => second + 1),
+  };
+}
+
+function correctionTimeRanges(assignment) {
+  return {
+    shift: `${formatTime(assignment.startTime)} – ${formatTime(assignment.endTime)}`,
+    earliest: earliestCorrectionCheckIn(assignment.startTime),
+  };
+}
 
 function isValidDate(value) {
   if (!DATE_PATTERN.test(value)) return false;
@@ -233,9 +259,9 @@ export default function StaffAttendancePage() {
     setCorrectionForm({
       assignment,
       updateCheckIn: !assignment.checkInTime,
-      checkIn: formatVietnamLocalDateTime(assignment.checkInTime),
+      checkIn: formatVietnamTime(assignment.checkInTime),
       updateCheckOut: !assignment.checkOutTime,
-      checkOut: formatVietnamLocalDateTime(assignment.checkOutTime),
+      checkOut: formatVietnamTime(assignment.checkOutTime),
       reason: "",
     });
   };
@@ -255,18 +281,20 @@ export default function StaffAttendancePage() {
       checkOut: localCheckOut,
       reason,
     } = correctionForm;
+    const { workDate, startTime } = assignment;
+    const now = new Date();
     const checkInTime = updateCheckIn
-      ? serializeVietnamLocalDateTime(localCheckIn)
+      ? serializeCorrectionTime(localCheckIn, workDate, startTime, "checkIn", now)
       : null;
     const checkOutTime = updateCheckOut
-      ? serializeVietnamLocalDateTime(localCheckOut)
+      ? serializeCorrectionTime(localCheckOut, workDate, startTime, "checkOut", now)
       : null;
     const resultingCheckIn = updateCheckIn
-      ? localCheckIn
-      : formatVietnamLocalDateTime(assignment.checkInTime);
+      ? checkInTime
+      : assignment.checkInTime;
     const resultingCheckOut = updateCheckOut
-      ? localCheckOut
-      : formatVietnamLocalDateTime(assignment.checkOutTime);
+      ? checkOutTime
+      : assignment.checkOutTime;
     if (!reason.trim()) {
       message.error("Nhập lý do bổ sung hoặc điều chỉnh.");
       return;
@@ -276,7 +304,7 @@ export default function StaffAttendancePage() {
       return;
     }
     if ((updateCheckIn && !checkInTime) || (updateCheckOut && !checkOutTime)) {
-      message.error("Nhập thời gian hợp lệ cho từng trường đã chọn.");
+      message.error("Chọn HH:mm trong ngày phân công, không trong tương lai; giờ vào không sớm hơn giới hạn hiển thị.");
       return;
     }
     if (resultingCheckOut && !resultingCheckIn) {
@@ -285,7 +313,7 @@ export default function StaffAttendancePage() {
     }
     if (
       resultingCheckOut &&
-      !isAfterVietnamLocalDateTime(resultingCheckOut, resultingCheckIn)
+      !(Date.parse(resultingCheckOut) > Date.parse(resultingCheckIn))
     ) {
       message.error("Giờ ra phải sau giờ vào.");
       return;
@@ -347,6 +375,10 @@ export default function StaffAttendancePage() {
     )
       setManualAction(null);
   };
+
+  const correctionRanges = correctionForm
+    ? correctionTimeRanges(correctionForm.assignment)
+    : null;
 
   if (!isAdmin)
     return (
@@ -550,11 +582,18 @@ export default function StaffAttendancePage() {
             <p>
               {correctionForm.assignment.employeeName || "Nhân viên"} ·{" "}
               {correctionForm.assignment.shiftName || "Ca làm việc"} ·{" "}
-              {formatWorkDate(correctionForm.assignment.workDate)}
+                  {formatWorkDate(correctionForm.assignment.workDate)}
             </p>
             <p className="staff-attendance-helper">
-              Thời gian theo múi giờ Việt Nam (UTC+07:00). Giới hạn: ngày hôm
-              nay và 7 ngày trước.
+              Ngày chấm công: {formatWorkDate(correctionForm.assignment.workDate)} (chỉ đọc). Thời gian Việt Nam (UTC+07:00).
+              <br />
+              <strong>Ca làm việc:</strong> {correctionRanges.shift}
+              <br />
+              <strong>Giờ vào sớm nhất:</strong> {correctionRanges.earliest}
+              <br />
+              <strong>Giờ ra:</strong> Sau giờ vào, có thể trước hoặc sau giờ kết thúc ca.
+              <br />
+              Chỉ điều chỉnh trong ngày phân công. Không hỗ trợ chuyển sang ngày khác. Giờ tương lai không được phép.
             </p>
             {correctionForm.stale && (
               <Alert
@@ -584,15 +623,18 @@ export default function StaffAttendancePage() {
                 </small>
               )}
               {correctionForm.updateCheckIn && (
-                <Input
+                <TimePicker
                   aria-label="Giờ vào thực tế theo giờ Việt Nam"
-                  type="datetime-local"
-                  max={formatVietnamLocalDateTime(new Date().toISOString())}
-                  value={correctionForm.checkIn}
-                  onChange={(event) =>
+                  format="HH:mm"
+                  minuteStep={1}
+                  showNow={false}
+                  needConfirm={false}
+                  value={correctionForm.checkIn ? dayjs(`${correctionForm.assignment.workDate}T${correctionForm.checkIn}:00`) : null}
+                  disabledTime={() => correctionDisabledTime(correctionForm.assignment, "checkIn", new Date())}
+                  onChange={(value) =>
                     setCorrectionForm((form) => ({
                       ...form,
-                      checkIn: event.target.value,
+                      checkIn: value?.format("HH:mm") || "",
                     }))
                   }
                 />
@@ -618,15 +660,18 @@ export default function StaffAttendancePage() {
                 </small>
               )}
               {correctionForm.updateCheckOut && (
-                <Input
+                <TimePicker
                   aria-label="Giờ ra thực tế theo giờ Việt Nam"
-                  type="datetime-local"
-                  max={formatVietnamLocalDateTime(new Date().toISOString())}
-                  value={correctionForm.checkOut}
-                  onChange={(event) =>
+                  format="HH:mm"
+                  minuteStep={1}
+                  showNow={false}
+                  needConfirm={false}
+                  value={correctionForm.checkOut ? dayjs(`${correctionForm.assignment.workDate}T${correctionForm.checkOut}:00`) : null}
+                  disabledTime={() => correctionDisabledTime(correctionForm.assignment, "checkOut", new Date())}
+                  onChange={(value) =>
                     setCorrectionForm((form) => ({
                       ...form,
-                      checkOut: event.target.value,
+                      checkOut: value?.format("HH:mm") || "",
                     }))
                   }
                 />

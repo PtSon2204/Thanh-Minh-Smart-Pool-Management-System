@@ -109,6 +109,11 @@ internal static class IntegrationTestDatabase
                 CREATE EXTENSION IF NOT EXISTS pgcrypto;
                 """);
             await context.Database.EnsureCreatedAsync();
+            // EnsureCreated does not install expression indexes defined by SQL migrations.
+            await context.Database.ExecuteSqlRawAsync("""
+                CREATE UNIQUE INDEX IF NOT EXISTS ux_swim_classes_name_normalized
+                    ON smart_pool.swim_classes (lower(btrim(name)));
+                """);
             await context.Database.ExecuteSqlRawAsync(
                 "ALTER TABLE smart_pool.tickets ADD COLUMN IF NOT EXISTS remaining_entries integer NULL");
 

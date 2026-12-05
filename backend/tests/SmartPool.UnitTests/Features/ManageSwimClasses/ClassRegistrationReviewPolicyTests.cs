@@ -28,9 +28,11 @@ public sealed class ClassRegistrationReviewPolicyTests
         Assert.Equal("Chỉ có thể duyệt yêu cầu đang chờ.", error.Message);
     }
 
-    [Fact(DisplayName = "UTCID04 (N) - Lớp Active, có buổi tương lai và còn chỗ → được chấp nhận")]
-    public void EnsureCanAccept_EligibleClass_Allows() =>
-        ClassRegistrationReviewPolicy.EnsureCanAccept("Active", true, 2, 5);
+    [Theory(DisplayName = "UTCID04 (N) - Lớp đang tuyển sinh hoặc hoạt động, có buổi tương lai và còn chỗ → được chấp nhận")]
+    [InlineData("Registering")]
+    [InlineData("Active")]
+    public void EnsureCanAccept_EligibleClass_Allows(string status) =>
+        ClassRegistrationReviewPolicy.EnsureCanAccept(status, true, 2, 5);
 
     [Fact(DisplayName = "UTCID05 (A) - Lớp Draft/Inactive → không chấp nhận")]
     public void EnsureCanAccept_ClassNotActive_Rejects()

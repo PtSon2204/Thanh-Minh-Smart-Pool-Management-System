@@ -39,6 +39,8 @@ public sealed partial class StaffOperations
             var enteredCheckIn = request.CheckInTime ?? throw new StaffConflictException("Phải cung cấp giờ vào cần điều chỉnh.");
             if (!ManualAttendanceCorrectionPolicy.IsNotFuture(enteredCheckIn, now))
                 throw new StaffConflictException("Giờ vào không được nằm trong tương lai.");
+            if (!ManualAttendanceCorrectionPolicy.IsAllowedCheckIn(enteredCheckIn, assignment.WorkDate, assignment.Shift.StartTime))
+                throw new StaffConflictException("Giờ vào phải thuộc ngày phân công và không sớm hơn 60 phút trước ca (sớm nhất 00:00).");
             checkInTime = enteredCheckIn.UtcDateTime;
         }
 
@@ -48,6 +50,8 @@ public sealed partial class StaffOperations
             var enteredCheckOut = request.CheckOutTime ?? throw new StaffConflictException("Phải cung cấp giờ ra cần điều chỉnh.");
             if (!ManualAttendanceCorrectionPolicy.IsNotFuture(enteredCheckOut, now))
                 throw new StaffConflictException("Giờ ra không được nằm trong tương lai.");
+            if (!ManualAttendanceCorrectionPolicy.IsOnWorkDate(enteredCheckOut, assignment.WorkDate))
+                throw new StaffConflictException("Giờ ra điều chỉnh phải thuộc ngày phân công; không hỗ trợ điều chỉnh sang ngày khác.");
             checkOutTime = enteredCheckOut.UtcDateTime;
         }
         if (checkInTime is null && checkOutTime is not null)

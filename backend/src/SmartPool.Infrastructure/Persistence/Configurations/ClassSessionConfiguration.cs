@@ -9,7 +9,11 @@ public sealed class ClassSessionConfiguration : IEntityTypeConfiguration<ClassSe
     public void Configure(EntityTypeBuilder<ClassSession> entity)
     {
         entity.ToTable("class_sessions", "smart_pool", table =>
-            table.HasCheckConstraint("ck_class_sessions_time_order", "starts_at < ends_at"));
+        {
+            table.HasCheckConstraint("ck_class_sessions_time_order", "starts_at < ends_at");
+            table.HasCheckConstraint("ck_class_sessions_status",
+                "status IN ('Scheduled', 'Completed', 'Cancelled')");
+        });
 
         entity.HasKey(e => e.Id).HasName("class_sessions_pkey");
         entity.Property(e => e.Id).HasColumnName("id").HasDefaultValueSql("uuid_generate_v4()");

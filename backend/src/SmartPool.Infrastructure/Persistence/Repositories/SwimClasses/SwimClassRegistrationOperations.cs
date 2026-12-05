@@ -17,7 +17,7 @@ public sealed partial class SwimClassOperations
             .SingleOrDefaultAsync(item => item.Id == classId, cancellationToken)
             ?? throw new KeyNotFoundException("Không tìm thấy lớp dạy bơi.");
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        if (swimClass.Status != "Active" || now < swimClass.RegistrationStartAt ||
+        if (swimClass.Status != "Registering" || now < swimClass.RegistrationStartAt ||
             now >= swimClass.RegistrationEndAt)
             throw new SwimClassStateConflictException("Lớp không trong thời gian nhận đăng ký.");
         if (swimClass.CreatedByUserId == customerUserId ||

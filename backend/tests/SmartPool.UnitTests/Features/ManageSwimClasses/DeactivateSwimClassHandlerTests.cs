@@ -100,7 +100,7 @@ public sealed class DeactivateSwimClassHandlerTests
     {
         var h = new Harness();
         h.Operations.Setup(x => x.DeactivateAsync(It.IsAny<DeactivateSwimClassCommand>(), h.CoachId, h.Token))
-            .ThrowsAsync(new SwimClassStateConflictException("Chỉ có thể ngừng lớp Draft hoặc Active."));
+            .ThrowsAsync(new SwimClassStateConflictException("Chỉ có thể ngừng lớp Draft, Registering hoặc Active."));
 
         await Assert.ThrowsAsync<SwimClassStateConflictException>(() => h.Handle());
     }

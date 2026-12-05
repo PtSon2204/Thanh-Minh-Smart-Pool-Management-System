@@ -30,7 +30,7 @@ public sealed partial class SwimClassOperations
                 "Buổi học đã được người khác cập nhật. Vui lòng tải lại trước khi lưu.");
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        if (session.Class.Status is not ("Draft" or "Active") ||
+        if (session.Class.Status is not ("Draft" or "Registering" or "Active") ||
             session.Status != "Scheduled" || session.StartsAt <= now)
             throw new SwimClassStateConflictException(
                 "Chỉ có thể sửa buổi đã lên lịch và chưa diễn ra của lớp đang hoạt động hoặc bản nháp.");
@@ -43,9 +43,9 @@ public sealed partial class SwimClassOperations
                 new ValidationFailure(nameof(request.StartsAt), "Buổi học phải bắt đầu trong tương lai.")
             });
 
-        if (session.Class.Status == "Active" && startsAt < session.Class.RegistrationEndAt)
+        if (session.Class.Status is "Registering" or "Active" && startsAt < session.Class.RegistrationEndAt)
             throw new SwimClassStateConflictException(
-                "Buổi học của lớp Active không được bắt đầu trước hạn kết thúc đăng ký.");
+                "Buổi học không được bắt đầu trước hạn kết thúc đăng ký.");
 
         await LockCoachesForClassScheduleAsync(
             request.ClassId, session.CoachUserId, cancellationToken);

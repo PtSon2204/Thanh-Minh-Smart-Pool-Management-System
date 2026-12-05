@@ -22,6 +22,11 @@ export function classServerMessage(error, fallback) {
 }
 
 export function applyClassServerErrors(form, error) {
+  const message = error?.response?.data?.message
+  if (error?.response?.status === 409 && message?.startsWith('Tên lớp đã tồn tại')) {
+    form.setFields([{ name: 'name', errors: [message] }])
+    return
+  }
   const errors = error?.response?.data?.errors
   if (!errors || typeof errors !== 'object') return
   form.setFields(Object.entries(errors).map(([key, messages]) => {

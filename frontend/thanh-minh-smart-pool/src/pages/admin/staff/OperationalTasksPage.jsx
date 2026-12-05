@@ -10,7 +10,6 @@ import {
   Grid,
   message,
   Modal,
-  Segmented,
   Select,
   Space,
   Spin,
@@ -31,6 +30,7 @@ import viDatePicker from "antd/locale/vi_VN";
 import { useAuthStore } from "../../../features/auth/store/authStore";
 import { useScheduleEmployees } from "../../../features/staff/hooks/useStaffs";
 import operationalTaskService from "../../../features/staff/services/operationalTaskService";
+import { isChecklistExpired } from "../../../features/staff/schedule/operationalTaskEligibility";
 import { FIXED_INSPECTION_SHIFT_IDS } from "../../../features/equipments/inspectionConstants";
 import CreateWaterQualityLogModal from "../../../features/waterQuality/components/CreateWaterQualityLogModal";
 import { ServiceListHeader } from "../../../features/services/components/ServiceListChrome";
@@ -124,7 +124,6 @@ export default function OperationalTasksPage() {
   }, [searchParams, linkedTask]);
   const weekStartKey = weekStart.format("YYYY-MM-DD");
   const weekEndKey = weekStart.add(6, "day").format("YYYY-MM-DD");
-  const view = searchParams.get("view") === "table" ? "table" : "list";
   const taskTypeFilter = searchParams.get("taskType") || undefined;
   const statusFilter = searchParams.get("status") || undefined;
   const employeeFilter = isAdmin
@@ -133,15 +132,27 @@ export default function OperationalTasksPage() {
   const [taskForAssignment, setTaskForAssignment] = useState(null);
   const [selectedEmployeeShiftId, setSelectedEmployeeShiftId] = useState();
   const [selectedMeasurementTask, setMeasurementTask] = useState(null);
+  const [selectedTaskDetails, setTaskDetails] = useState(null);
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const refreshClock = () => setClock(Date.now());
+    const timer = window.setInterval(refreshClock, 1000);
+    window.addEventListener("focus", refreshClock);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshClock);
+    };
+  }, []);
   const canExecuteTask = useCallback(
     (task) => {
       if (!task || terminal(task.status)) return false;
       if (task.taskType === "EquipmentChecklist") {
+        if (isChecklistExpired(task, Math.max(clock, Date.now()))) return false;
         return isAdmin || (isLifeguard && task.assignedEmployeeId === session?.id);
       }
       return isLifeguard && task.assignedEmployeeId === session?.id;
     },
-    [isAdmin, isLifeguard, session?.id],
+    [isAdmin, isLifeguard, session?.id, clock],
   );
   const measurementTask =
     selectedMeasurementTask ||
@@ -260,19 +271,20 @@ export default function OperationalTasksPage() {
     },
     [setSearchParams],
   );
+  const taskDetails = selectedTaskDetails || (
+    linkedTask?.taskType === "EquipmentChecklist" &&
+    !terminal(linkedTask.status) && !canExecuteTask(linkedTask)
+      ? linkedTask
+      : null
+  );
+  useEffect(() => {
+    if (!taskId && searchParams.has("view")) updateSearch((params) => params.delete("view"));
+  }, [searchParams, taskId, updateSearch]);
   const selectWeek = (nextWeek, replace = false) =>
     updateSearch((params) => {
       params.delete("taskId");
       params.set("week", weekMonday(nextWeek).format("YYYY-MM-DD"));
-      if (view === "list") params.delete("view");
-      else params.set("view", view);
     }, replace);
-  const selectView = (nextView) =>
-    updateSearch((params) => {
-      params.delete("taskId");
-      if (nextView === "list") params.delete("view");
-      else params.set("view", nextView);
-    });
   const updateFilter = (key, value) =>
     updateSearch((params) => {
       params.delete("taskId");
@@ -359,14 +371,13 @@ export default function OperationalTasksPage() {
       const returnParams = new URLSearchParams(searchParams);
       returnParams.delete("taskId");
       returnParams.set("week", weekMonday(taskWeek).format("YYYY-MM-DD"));
-      if (view === "list") returnParams.delete("view");
-      else returnParams.set("view", view);
+      returnParams.delete("view");
       const returnTo = `/admin/staff/tasks?${returnParams.toString()}`;
       navigate("/admin/equipments/daily-inspections", {
         state: { returnTo, task, taskId: task.id, shiftId },
       });
     },
-    [navigate, searchParams, view],
+    [navigate, searchParams],
   );
 
   const openTask = useCallback(
@@ -376,7 +387,10 @@ export default function OperationalTasksPage() {
         openResult(task);
         return;
       }
-      if (!canExecuteTask(task)) return;
+      if (!canExecuteTask(task)) {
+        setTaskDetails(task);
+        return;
+      }
       if (task.taskType === "EquipmentChecklist") {
         openChecklist(task, taskWeek);
         return;
@@ -395,12 +409,16 @@ export default function OperationalTasksPage() {
     handledDeepLink.current = taskId;
     const resolvedWeek = weekMonday(linkedTask.dutyDate);
     const nextSearchParams = new URLSearchParams(searchParams);
+    nextSearchParams.delete("view");
     nextSearchParams.set("week", resolvedWeek.format("YYYY-MM-DD"));
     if (
       linkedTask.taskType === "EquipmentChecklist" &&
       !terminal(linkedTask.status)
     ) {
-      openChecklist(linkedTask, resolvedWeek);
+      if (canExecuteTask(linkedTask)) openChecklist(linkedTask, resolvedWeek);
+      else {
+        setSearchParams(nextSearchParams, { replace: true });
+      }
       return;
     }
     if (terminal(linkedTask.status)) {
@@ -415,6 +433,7 @@ export default function OperationalTasksPage() {
     setSearchParams(nextSearchParams, { replace: true });
   }, [
     linkedTask,
+    canExecuteTask,
     navigate,
     openChecklist,
     searchParams,
@@ -482,13 +501,8 @@ export default function OperationalTasksPage() {
       : task.unassignedReason === "NO_ELIGIBLE_WORK_SHIFT"
         ? "Chưa có ca phù hợp"
         : "Chưa phân công";
-    const action = (canExecute) => (
+    const action = (
       <Space wrap size={4}>
-        {canExecute && !terminal(task.status) && (
-          <Button type="primary" size="small" onClick={() => openTask(task)}>
-            Mở
-          </Button>
-        )}
         {isAdmin && !terminal(task.status) && (
           <>
             <Button size="small" onClick={() => openAssignment(task)}>
@@ -546,7 +560,7 @@ export default function OperationalTasksPage() {
           {assigneeLabel}
         </Typography.Text>
         {resultLabel && <Tag>{resultLabel}</Tag>}
-        {action(canExecuteTask(task))}
+        {action}
       </div>
     );
   };
@@ -852,19 +866,6 @@ export default function OperationalTasksPage() {
               />
             )}
           </Space>
-          <div className="staff-schedule-view-control">
-            <span>Hiển thị</span>
-            <Segmented
-              className="staff-schedule-view-switch"
-              aria-label="Cách hiển thị công việc"
-              value={view}
-              onChange={selectView}
-              options={[
-                { label: "Danh sách", value: "list" },
-                { label: "Bảng tuần", value: "table" },
-              ]}
-            />
-          </div>
         </Space>
       </section>
 
@@ -933,7 +934,7 @@ export default function OperationalTasksPage() {
                 </Button>
               )}
             </div>
-            {view === "table" && screens.lg ? (
+            {screens.lg ? (
               <Table
                 className="staff-week-table"
                 rowKey="key"
@@ -975,6 +976,22 @@ export default function OperationalTasksPage() {
           <div className="staff-week-board staff-week-board--stacked">
             {overdueItems.map(renderTask)}
           </div>
+        )}
+      </Modal>
+
+      <Modal title="Chi tiết công việc" open={Boolean(taskDetails)} onCancel={() => {
+        setTaskDetails(null);
+        if (taskId) updateSearch((params) => params.delete("taskId"));
+      }} footer={null}>
+        {taskDetails && (
+          <Descriptions size="small" column={1}>
+            <Descriptions.Item label="Công việc">{taskTypeLabel(taskDetails.taskType)}</Descriptions.Item>
+            <Descriptions.Item label="Ngày">{displayDate(taskDetails.dutyDate)}</Descriptions.Item>
+            <Descriptions.Item label="Trạng thái">{taskStatus(taskDetails.status)[0]}</Descriptions.Item>
+            <Descriptions.Item label="Nhân viên">{taskDetails.assignedEmployeeName || "Chưa phân công"}</Descriptions.Item>
+            {taskDetails.dueAtUtc && <Descriptions.Item label="Hạn hoàn thành">{displayDate(taskDetails.dueAtUtc)} · {displayTime(taskDetails.dueAtUtc)}</Descriptions.Item>}
+            {taskDetails.notes && <Descriptions.Item label="Ghi chú / Đề xuất">{taskDetails.notes}</Descriptions.Item>}
+          </Descriptions>
         )}
       </Modal>
 

@@ -17,6 +17,7 @@ using SmartPool.Application.Interfaces.Services;
 using SmartPool.Domain.Entities;
 using SmartPool.Infrastructure;
 using SmartPool.Infrastructure.Persistence.DbContext;
+using SmartPool.Infrastructure.Services;
 
 namespace SmartPool.IntegrationTests.ManageSwimClasses;
 
@@ -160,6 +161,17 @@ internal sealed class SwimClassFixture : IAsyncDisposable
         var swimClass = await db.SwimClasses.SingleAsync(item => item.Id == classId);
         swimClass.RegistrationStartAt = DateTime.UtcNow.AddMinutes(-1);
         await db.SaveChangesAsync();
+    }
+
+    public async Task FinishRegistrationAsync(Guid classId)
+    {
+        await using var db = CreateDb();
+        var swimClass = await db.SwimClasses.SingleAsync(item => item.Id == classId);
+        var now = DateTime.UtcNow;
+        swimClass.RegistrationStartAt = now.AddDays(-2);
+        swimClass.RegistrationEndAt = now.AddDays(-1);
+        await db.SaveChangesAsync();
+        await SwimClassRegistrationLifecycle.ActivateReadyAsync(db, now);
     }
 
     public static DateTimeOffset SessionAt(int days, int hour = 7) =>

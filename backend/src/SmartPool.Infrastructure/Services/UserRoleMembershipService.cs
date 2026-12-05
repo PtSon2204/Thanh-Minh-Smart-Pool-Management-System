@@ -60,7 +60,7 @@ public sealed class UserRoleMembershipService(SmartPoolDbContext context) : IUse
                 item.Id == roleId && item.Name == "COACH", cancellationToken))
             throw new InvalidOperationException("Không thể thu hồi COACH khi đây là vai trò chính.");
         if (await context.SwimClasses.AnyAsync(item => item.CreatedByUserId == userId &&
-            (item.Status == "Draft" || item.Status == "Active"), cancellationToken))
+            (item.Status == "Draft" || item.Status == "Registering" || item.Status == "Active"), cancellationToken))
             throw new InvalidOperationException("Coach phải ngừng các lớp đang quản lý trước khi thu hồi quyền.");
         user.IsCoach = false;
         user.UpdatedAt = DateTime.UtcNow;
