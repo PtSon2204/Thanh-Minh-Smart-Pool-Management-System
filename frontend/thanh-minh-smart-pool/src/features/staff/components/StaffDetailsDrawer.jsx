@@ -9,7 +9,6 @@ import {
   Drawer,
   Pagination,
   Select,
-  Segmented,
   Space,
   Spin,
   Table,
@@ -21,6 +20,7 @@ import dayjs from "dayjs";
 import { useStaffSchedule } from "../hooks/useStaffs";
 import StaffWorkPatternPanel from "./StaffWorkPatternPanel";
 import staffService from "../services/staffService";
+import { EMPLOYEE_STATUS_OPTIONS, toScheduleAttendanceRows } from "../schedule/scheduleAttendance";
 import { USER_ROLES } from "../../users/utils/userManagement";
 
 function formatDate(value) {
@@ -31,17 +31,7 @@ function formatDate(value) {
     : "-";
 }
 
-function formatAttendanceTime(value) {
-  return value
-    ? new Intl.DateTimeFormat("vi-VN", {
-        dateStyle: "short",
-        timeStyle: "short",
-        timeZone: "Asia/Ho_Chi_Minh",
-      }).format(new Date(value))
-    : "-";
-}
-
-function QueryTable({ query, columns, emptyText, pagination, onPageChange }) {
+function QueryTable({ query, rows, columns, emptyText, pagination, onPageChange }) {
   if (query.isLoading)
     return (
       <div className="admin-management-state">
@@ -66,8 +56,9 @@ function QueryTable({ query, columns, emptyText, pagination, onPageChange }) {
     <>
       <Table
         rowKey="id"
+        tableLayout="fixed"
         columns={columns}
-        dataSource={query.data?.items || []}
+        dataSource={rows ?? (query.data?.items || [])}
         pagination={false}
         scroll={{ x: true }}
         locale={{ emptyText }}
@@ -87,7 +78,7 @@ function QueryTable({ query, columns, emptyText, pagination, onPageChange }) {
   );
 }
 
-function ScheduleContent({ employeeId, attendance }) {
+function ScheduleContent({ employeeId }) {
   const [date, setDate] = useState();
   const [status, setStatus] = useState();
   const [pageIndex, setPageIndex] = useState(1);
@@ -97,37 +88,39 @@ function ScheduleContent({ employeeId, attendance }) {
     { date, status, pageIndex, pageSize },
     true,
   );
-  const columns = attendance
-    ? [
-        { title: "Ngày", dataIndex: "workDate", render: formatDate },
-        { title: "Ca", dataIndex: "shiftName" },
-        {
-          title: "Vào ca",
-          dataIndex: "checkInTime",
-          render: formatAttendanceTime,
-        },
-        {
-          title: "Ra ca",
-          dataIndex: "checkOutTime",
-          render: formatAttendanceTime,
-        },
-        {
-          title: "Trạng thái",
-          dataIndex: "status",
-          render: (value) => <Tag>{value}</Tag>,
-        },
-      ]
-    : [
-        { title: "Ngày làm", dataIndex: "workDate", render: formatDate },
-        { title: "Ca", dataIndex: "shiftName" },
-        { title: "Bắt đầu", dataIndex: "startTime" },
-        { title: "Kết thúc", dataIndex: "endTime" },
-        {
-          title: "Trạng thái",
-          dataIndex: "status",
-          render: (value) => <Tag>{value}</Tag>,
-        },
-      ];
+  const rows = toScheduleAttendanceRows(query.data?.items || []);
+  const columns = [
+    { title: "Ngày làm", dataIndex: "workDateLabel", width: 108 },
+    {
+      title: "Ca",
+      dataIndex: "shiftName",
+      width: 110,
+      render: (value) => (
+        <span
+          title={value}
+          style={{
+            display: "block",
+            maxWidth: 110,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {value || "-"}
+        </span>
+      ),
+    },
+    { title: "Bắt đầu ca", dataIndex: "startLabel", width: 100 },
+    { title: "Giờ vào", dataIndex: "checkInLabel", width: 88 },
+    { title: "Kết thúc ca", dataIndex: "endLabel", width: 104 },
+    { title: "Giờ ra", dataIndex: "checkOutLabel", width: 88 },
+    {
+      title: "Trạng thái",
+      dataIndex: "statusText",
+      width: 118,
+      render: (text, row) => <Tag color={row.statusTone}>{text}</Tag>,
+    },
+  ];
   return (
     <>
       <div className="service-list-filters">
@@ -148,18 +141,14 @@ function ScheduleContent({ employeeId, attendance }) {
             setPageIndex(1);
           }}
           placeholder="Lọc trạng thái"
-          options={[
-            { value: "Scheduled", label: "Đã lên lịch" },
-            { value: "Present", label: "Có mặt" },
-            { value: "Completed", label: "Hoàn thành" },
-            { value: "Cancelled", label: "Đã hủy" },
-          ]}
+          options={EMPLOYEE_STATUS_OPTIONS}
         />
       </div>
       <QueryTable
         query={query}
+        rows={rows}
         columns={columns}
-        emptyText={attendance ? "Chưa có chấm công." : "Chưa có lịch làm việc."}
+        emptyText="Chưa có lịch làm việc hoặc chấm công."
         pagination={{ pageIndex, pageSize }}
         onPageChange={(page, size) => {
           setPageIndex(page);
@@ -172,7 +161,6 @@ function ScheduleContent({ employeeId, attendance }) {
 
 export default function StaffDetailsDrawer({ open, onClose, staff }) {
   const [tab, setTab] = useState("profile");
-  const [mode, setMode] = useState("schedule");
   const protectedQuery = useQuery({
     queryKey: ["staff-edit", staff?.userId],
     queryFn: ({ signal }) => staffService.getEdit(staff.userId, signal),
@@ -244,7 +232,9 @@ export default function StaffDetailsDrawer({ open, onClose, staff }) {
             label: "Lịch & Chấm công",
             title: "Lịch làm việc",
             children:
-              open && tab === "schedule" ? (<div className="staff-contract-stack"><Segmented aria-label="Chọn chế độ xem" value={mode} onChange={setMode} options={[{ label: "Lịch", value: "schedule" }, { label: "Chấm công", value: "attendance" }]} /><ScheduleContent key={`${staff.userId}:${mode}`} employeeId={staff.userId} attendance={mode === "attendance"} /></div>) : null,
+              open && tab === "schedule" ? (
+                <ScheduleContent key={staff.userId} employeeId={staff.userId} />
+              ) : null,
           },
           {
             key: "work-pattern",
