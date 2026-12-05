@@ -86,7 +86,7 @@ export default function SwimClassDetailView() {
                 onOk: async () => { try { await swimClassService.completeClass(swimClass.id); message.success('Đã kết thúc lớp.'); await invalidateClassQueries(queryClient) }
                   catch (error) { message.error(error?.response?.data?.message || 'Không thể kết thúc lớp.') } }
               })}>Kết thúc lớp</Button>}
-            {isOwner && ['Draft', 'Active'].includes(swimClass.status) && <>
+            {isOwner && ['Draft', 'Registering', 'Active'].includes(swimClass.status) && <>
               <Button icon={<EditOutlined />} onClick={() => setEditingClass(true)}>Sửa thông tin lớp</Button>
               {hasRemainingSession && <Button danger icon={<StopOutlined />} onClick={() => setDeactivating(true)}>Ngừng lớp</Button>}
             </>}
@@ -97,14 +97,14 @@ export default function SwimClassDetailView() {
         <SwimClassDetailSummary swimClass={swimClass} now={now} showRegistrationInfo={showRegistrationInfo} />
         {swimClass.status === 'Inactive' && swimClass.inactiveReason &&
           <Alert type="warning" showIcon title="Lớp đã ngừng hoạt động" description={`Lý do: ${swimClass.inactiveReason}`} />}
-        {isOwner && ['Draft', 'Active'].includes(swimClass.status) && <SwimClassDraftActions swimClass={swimClass} now={now} />}
+        {isOwner && ['Draft', 'Registering', 'Active'].includes(swimClass.status) && <SwimClassDraftActions swimClass={swimClass} now={now} />}
         <SwimClassSessionSchedule sessions={swimClass.sessions || []} now={now}
           attendanceCoachUserId={session?.id}
           onViewAttendance={role === 'COACH' ? item => navigate(
             `/coach/classes/${swimClass.id}/sessions/${item.id}/attendances`,
             { state: { startsAt: item.startsAt, endsAt: item.endsAt, classStatus: swimClass.status } }) : undefined}
-          onEditSession={isOwner && ['Draft', 'Active'].includes(swimClass.status) ? setEditingSession : undefined}
-          onCancelSession={isOwner && ['Draft', 'Active'].includes(swimClass.status) ? setCancellingSession : undefined} />
+          onEditSession={isOwner && ['Draft', 'Registering', 'Active'].includes(swimClass.status) ? setEditingSession : undefined}
+          onCancelSession={isOwner && ['Draft', 'Registering', 'Active'].includes(swimClass.status) ? setCancellingSession : undefined} />
         {isOwner && editingClass && <SwimClassEditModal swimClass={swimClass} open
           onClose={() => setEditingClass(false)} onReload={() => detail.refetch()} />}
         {isOwner && editingSession && <SwimClassSessionEditModal classId={swimClass.id} session={editingSession}

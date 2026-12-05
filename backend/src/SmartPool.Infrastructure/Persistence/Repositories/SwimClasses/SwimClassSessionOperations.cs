@@ -24,8 +24,8 @@ public sealed partial class SwimClassOperations
 
         EnsureClassOwner(swimClass, coachUserId);
 
-        if (swimClass.Status is not ("Draft" or "Active"))
-            throw new SwimClassStateConflictException("Chỉ có thể thêm buổi học cho lớp Draft hoặc Active.");
+        if (swimClass.Status is not ("Draft" or "Registering" or "Active"))
+            throw new SwimClassStateConflictException("Chỉ có thể thêm buổi học cho lớp Draft, Registering hoặc Active.");
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var expiredStarts = request.Sessions
@@ -45,7 +45,7 @@ public sealed partial class SwimClassOperations
         if (
             proposed.Any(item => item.StartsAt < swimClass.RegistrationEndAt))
             throw new SwimClassStateConflictException(
-                "Buổi học của lớp Active không được bắt đầu trước hạn kết thúc đăng ký.");
+                "Buổi học không được bắt đầu trước hạn kết thúc đăng ký.");
 
         await LockCoachesForClassScheduleAsync(
             request.ClassId, coachUserId, cancellationToken);
@@ -93,7 +93,7 @@ public sealed partial class SwimClassOperations
 
         context.ClassSessions.AddRange(sessions);
         swimClass.UpdatedAt = NextVersionTimestamp(now, swimClass.UpdatedAt);
-        var notifications = swimClass.Status == "Active"
+        var notifications = swimClass.Status is "Registering" or "Active"
             ? await AddClassNotificationsAsync(request.ClassId, [coachUserId],
                 "Lịch lớp dạy bơi thay đổi",
                 $"Lịch học của lớp {swimClass.Name} đã có buổi mới. Vui lòng xem lại thời khóa biểu.",
@@ -161,7 +161,7 @@ if (swimClass.RegistrationEndAt > earliestStart)
     throw new SwimClassStateConflictException(
         "Hạn đăng ký phải kết thúc không muộn hơn buổi học đầu tiên.");
 
-        swimClass.Status = "Active";
+        swimClass.Status = now < swimClass.RegistrationEndAt ? "Registering" : "Active";
         swimClass.UpdatedAt = NextVersionTimestamp(now, swimClass.UpdatedAt);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

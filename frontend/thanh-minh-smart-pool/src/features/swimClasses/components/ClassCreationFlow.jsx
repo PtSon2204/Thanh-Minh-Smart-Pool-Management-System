@@ -24,7 +24,7 @@ export default function ClassCreationFlow() {
   const draft = detail.data || (storedDraft && {
     ...storedDraft, sessions: storedDraft.sessions.filter(item => !item.isLocal),
   })
-  const stage = draft?.status === 'Active' ? 2 : draft ? 1 : 0
+  const stage = draft && draft.status !== 'Draft' ? 2 : draft ? 1 : 0
   const createClass = useCreateSwimClass()
 
   function updateDraft(next) {

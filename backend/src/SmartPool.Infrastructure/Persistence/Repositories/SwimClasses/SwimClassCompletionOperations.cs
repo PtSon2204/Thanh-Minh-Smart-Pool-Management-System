@@ -17,12 +17,14 @@ public sealed partial class SwimClassOperations
         if (swimClass.Status != "Active")
             throw new SwimClassStateConflictException("Chỉ có thể kết thúc lớp đang hoạt động.");
         var sessions = await context.ClassSessions.AsNoTracking()
-            .Where(item => item.ClassId == classId && item.Status == "Scheduled")
-            .Select(item => new { item.Id, item.EndsAt })
+            .Where(item => item.ClassId == classId && item.Status != "Cancelled")
+            .Select(item => new { item.Id, item.EndsAt, item.Status })
             .ToListAsync(cancellationToken);
+        var completedSessions = sessions.Where(item => item.Status == "Completed").ToList();
+        var hasScheduledSessions = sessions.Any(item => item.Status != "Completed");
         var now = timeProvider.GetUtcNow().UtcDateTime;
         ClassCompletionPolicy.EnsureCanComplete(swimClass.Status,
-            sessions.Select(item => item.EndsAt).ToArray(), false, false, now);
+            completedSessions.Select(item => item.EndsAt).ToArray(), hasScheduledSessions, false, false, now);
         var hasPendingRegistrations = await context.ClassRegistrations.AsNoTracking().AnyAsync(item =>
             item.ClassId == classId && item.Status == "PendingApproval", cancellationToken);
         var registrations = await context.ClassRegistrations.AsNoTracking()
@@ -33,13 +35,14 @@ public sealed partial class SwimClassOperations
             .Where(item => item.Session.ClassId == classId)
             .Select(item => new { item.SessionId, item.RegistrationId, item.Status })
             .ToListAsync(cancellationToken);
-        var marked = attendances.Where(item => item.Status is "Verified" or "Absent" or "Approved")
+        var marked = attendances.Where(item => item.Status is "Verified" or "Absent")
             .Select(item => (item.SessionId, item.RegistrationId)).ToHashSet();
-        var hasMissingAttendances = sessions.Any(session => registrations.Any(registration =>
+        var hasMissingAttendances = completedSessions.Any(session => registrations.Any(registration =>
                 (registration.ConfirmedAt is null || registration.ConfirmedAt <= session.EndsAt) &&
                 !marked.Contains((session.Id, registration.Id))));
         ClassCompletionPolicy.EnsureCanComplete(swimClass.Status,
-            sessions.Select(item => item.EndsAt).ToArray(), hasPendingRegistrations, hasMissingAttendances, now);
+            completedSessions.Select(item => item.EndsAt).ToArray(), hasScheduledSessions,
+            hasPendingRegistrations, hasMissingAttendances, now);
         swimClass.Status = "Completed";
         swimClass.UpdatedAt = NextVersionTimestamp(now, swimClass.UpdatedAt);
         var notifications = await AddClassNotificationsAsync(classId, [coachUserId],

@@ -5,7 +5,7 @@ namespace SmartPool.Application.Features.ManageSwimClasses.Queries.GetClassSessi
 public sealed class GetClassSessionAttendancesValidator
     : AbstractValidator<GetClassSessionAttendancesQuery>
 {
-    private static readonly string[] AllowedStatuses = ["NotMarked", "PendingReview", "Verified", "Rejected", "Absent"];
+    private static readonly string[] AllowedStatuses = ["NotMarked", "Verified", "Absent"];
 
     public GetClassSessionAttendancesValidator()
     {

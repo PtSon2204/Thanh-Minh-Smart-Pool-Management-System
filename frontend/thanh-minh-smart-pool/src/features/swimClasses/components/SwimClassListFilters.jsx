@@ -3,6 +3,7 @@ import { ClearOutlined, SearchOutlined } from '@ant-design/icons'
 
 const statusOptions = [
   { value: 'Draft', label: 'Bản nháp' },
+  { value: 'Registering', label: 'Đang tuyển sinh' },
   { value: 'Active', label: 'Đang hoạt động' },
   { value: 'Inactive', label: 'Ngừng hoạt động' },
   { value: 'Completed', label: 'Đã kết thúc' },

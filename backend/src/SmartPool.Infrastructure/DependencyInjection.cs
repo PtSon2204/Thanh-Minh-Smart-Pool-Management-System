@@ -160,6 +160,7 @@ namespace SmartPool.Infrastructure
             services.AddScoped<StaffOnboarding.StaffOnboardingServices>();
             services.AddHostedService<StaffOnboarding.StaffScheduleDeliveryWorker>();
             services.AddHostedService<StaffOnboarding.OperationalTaskMaterializerWorker>();
+            services.AddHostedService<ClassSessionAutoCompletionWorker>();
 
             // Email — Brevo HTTP API (nếu có EmailSettings:BrevoApiKey) hoặc MailKit SMTP
             services.AddHttpClient<IEmailService, EmailService>(client =>

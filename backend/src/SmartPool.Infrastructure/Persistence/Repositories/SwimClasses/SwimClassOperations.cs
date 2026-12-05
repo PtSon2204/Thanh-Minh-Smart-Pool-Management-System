@@ -40,10 +40,12 @@ public sealed partial class SwimClassOperations(
             });
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
+        var name = request.Name.Trim();
+        await EnsureUniqueClassNameAsync(name, null, cancellationToken);
         var swimClass = new SwimClass
         {
             Id = Guid.NewGuid(),
-            Name = request.Name.Trim(),
+            Name = name,
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
             Capacity = request.Capacity,
             Fee = request.Fee,
@@ -57,7 +59,12 @@ public sealed partial class SwimClassOperations(
         };
 
         context.SwimClasses.Add(swimClass);
-        await context.SaveChangesAsync(cancellationToken);
+        try { await context.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException exception) when (IsDuplicateClassName(exception))
+        {
+            throw new SmartPool.Application.Features.ManageSwimClasses.SwimClassStateConflictException(
+                DuplicateClassNameMessage);
+        }
         await transaction.CommitAsync(cancellationToken);
 
         return new CreateSwimClassResponse(

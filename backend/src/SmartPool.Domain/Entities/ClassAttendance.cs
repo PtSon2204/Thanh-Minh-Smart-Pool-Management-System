@@ -14,7 +14,8 @@ public class ClassAttendance
 
     public string Status { get; set; } = null!;
 
-    public Guid SubmittedByUserId { get; set; }
+    // Null means the system marked an unattended student absent.
+    public Guid? SubmittedByUserId { get; set; }
 
     public DateTime SubmittedAt { get; set; }
 
@@ -26,6 +27,6 @@ public class ClassAttendance
 
     public virtual ClassRegistration Registration { get; set; } = null!;
 
-    public virtual User SubmittedByUser { get; set; } = null!;
+    public virtual User? SubmittedByUser { get; set; }
 
 }

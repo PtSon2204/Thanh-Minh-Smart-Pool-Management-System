@@ -101,7 +101,7 @@ public sealed class CancelClassSessionHandlerTests
     {
         var h = new Harness();
         h.Operations.Setup(x => x.CancelSessionAsync(It.IsAny<CancelClassSessionCommand>(), h.CoachId, h.Token))
-            .ThrowsAsync(new SwimClassStateConflictException("Chỉ có thể hủy buổi Scheduled chưa bắt đầu của lớp Draft hoặc Active."));
+            .ThrowsAsync(new SwimClassStateConflictException("Chỉ có thể hủy buổi Scheduled chưa bắt đầu của lớp Draft, Registering hoặc Active."));
 
         await Assert.ThrowsAsync<SwimClassStateConflictException>(() => h.Handle());
     }

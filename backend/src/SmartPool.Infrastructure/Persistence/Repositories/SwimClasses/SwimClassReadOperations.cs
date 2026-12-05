@@ -102,14 +102,16 @@ public sealed partial class SwimClassOperations
                 item.RegisteredAt,
                 item.ConfirmedAt,
                 item.CancelledAt,
-                item.Status == "PendingApproval" ||
-                (item.Status == "Confirmed" &&
-                 !item.Class.Sessions.Any(session =>
-                    session.Status == "Scheduled" && session.StartsAt <= now)),
+                (item.Class.Status == "Registering" || item.Class.Status == "Active") &&
+                (item.Status == "PendingApproval" ||
+                 (item.Status == "Confirmed" &&
+                  !item.Class.Sessions.Any(session =>
+                      (session.Status == "Scheduled" || session.Status == "Completed") &&
+                      session.StartsAt <= now))),
                 item.ReviewedAt,
                 item.ReviewNote,
                 item.CancelReason,
-                item.Status == "Rejected" && item.Class.Status == "Active" &&
+                item.Status == "Rejected" && item.Class.Status == "Registering" &&
                 item.Class.RegistrationStartAt <= now && now < item.Class.RegistrationEndAt &&
                 item.Class.CreatedByUserId != customerUserId &&
                 !item.Class.Sessions.Any(session => session.Status == "Scheduled" &&
@@ -153,7 +155,7 @@ public sealed partial class SwimClassOperations
         {
             var now = timeProvider.GetUtcNow().UtcDateTime;
             query = query.Where(swimClass =>
-                swimClass.Status == "Active" &&
+                swimClass.Status == "Registering" &&
                 swimClass.RegistrationStartAt <= now &&
                 now < swimClass.RegistrationEndAt &&
                 swimClass.Sessions.Any(session =>
@@ -260,11 +262,12 @@ public sealed partial class SwimClassOperations
             .ToListAsync(cancellationToken);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var scheduledSessions = sessions.Where(session => session.Status == "Scheduled").ToList();
+        var completedSessions = sessions.Where(session => session.Status == "Completed").ToList();
         var canComplete = false;
         if (role == "COACH" && swimClass.CreatedByUserId == userId &&
-            swimClass.Status == "Active" && scheduledSessions.Count > 0 &&
-            scheduledSessions.All(session => session.EndsAt < now))
+            swimClass.Status == "Active" && completedSessions.Count > 0 &&
+            sessions.All(session => session.Status is "Completed" or "Cancelled") &&
+            completedSessions.All(session => session.EndsAt < now))
         {
             var hasPendingRegistrations = await context.ClassRegistrations.AsNoTracking().AnyAsync(item =>
                 item.ClassId == classId && item.Status == "PendingApproval", cancellationToken);
@@ -276,11 +279,11 @@ public sealed partial class SwimClassOperations
                     .ToListAsync(cancellationToken);
                 var attendances = await context.ClassAttendances.AsNoTracking()
                     .Where(item => item.Session.ClassId == classId &&
-                        (item.Status == "Verified" || item.Status == "Absent" || item.Status == "Approved"))
+                        (item.Status == "Verified" || item.Status == "Absent"))
                     .Select(item => new { item.SessionId, item.RegistrationId })
                     .ToListAsync(cancellationToken);
                 var marked = attendances.Select(item => (item.SessionId, item.RegistrationId)).ToHashSet();
-                canComplete = scheduledSessions.All(session => registrations.All(registration =>
+                canComplete = completedSessions.All(session => registrations.All(registration =>
                     (registration.ConfirmedAt is not null && registration.ConfirmedAt > session.EndsAt) ||
                     marked.Contains((session.Id, registration.Id))));
             }
@@ -314,13 +317,13 @@ public sealed partial class SwimClassOperations
         return role switch
         {
             "CUSTOMER" => query.Where(swimClass =>
-                swimClass.Status == "Active" ||
+                swimClass.Status == "Registering" || swimClass.Status == "Active" ||
                 (includeRegisteredInactive && (swimClass.Status == "Inactive" || swimClass.Status == "Completed") &&
                  swimClass.Registrations.Any(registration =>
                      registration.CustomerUserId == userId))),
             "COACH" => query.Where(swimClass =>
                 swimClass.CreatedByUserId == userId ||
-                ((swimClass.Status == "Active" || swimClass.Status == "Completed") &&
+                ((swimClass.Status == "Registering" || swimClass.Status == "Active" || swimClass.Status == "Completed") &&
                  swimClass.Sessions.Any(session => session.CoachUserId == userId))),
             _ => throw new UnauthorizedAccessException("Không có quyền xem lớp dạy bơi.")
         };

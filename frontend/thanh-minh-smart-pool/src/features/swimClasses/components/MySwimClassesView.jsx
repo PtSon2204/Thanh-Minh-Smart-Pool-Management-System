@@ -28,6 +28,7 @@ import { formatVietnamTime } from "../utils/classSchedule";
 import { useMySwimClasses } from "../hooks/useMySwimClasses";
 import { useCancelMyClassRegistration, useResubmitClassRegistration } from "../hooks/useClassRegistration";
 import { classServerMessage } from "../utils/classDisplay";
+import SwimClassStatusTag from "./SwimClassStatusTag";
 import "../styles/mySwimClasses.css";
 
 const filters = [
@@ -73,7 +74,7 @@ export default function MySwimClassesView() {
     .filter(
       (item) =>
         item.registrationStatus === "Confirmed" &&
-        item.classStatus === "Active" &&
+        ["Registering", "Active"].includes(item.classStatus) &&
         item.nextSessionAt &&
         new Date(item.nextSessionAt).getTime() > now,
     )
@@ -234,7 +235,7 @@ export default function MySwimClassesView() {
               <div className="my-swim-classes-grid">
                 {items.map((item) => {
                   const state = registrationState(item);
-                  const canOpen = ['Active', 'Inactive', 'Completed'].includes(item.classStatus);
+                  const canOpen = ['Registering', 'Active', 'Inactive', 'Completed'].includes(item.classStatus);
                   return (
                     <article
                       className="my-swim-class-card"
@@ -242,9 +243,7 @@ export default function MySwimClassesView() {
                     >
                       <div className="my-swim-class-card-top">
                         <Tag color={state.color}>{state.text}</Tag>
-                        {item.classStatus !== "Active" && (
-                          <Tag color="default">Lớp ngừng hoạt động</Tag>
-                        )}
+                        <SwimClassStatusTag status={item.classStatus} />
                       </div>
                       <h2>{item.className}</h2>
                       <div className="my-swim-class-next-session">
