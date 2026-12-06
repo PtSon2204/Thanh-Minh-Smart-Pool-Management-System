@@ -23,6 +23,12 @@ public static class WaterQualityConstants
     public const decimal TrendChlorineLowMargin = 1.40m;
     public const decimal TrendChlorineLowBufferDrop = 0.25m;
 
+    // Ngưỡng độ lệch của ngày giữa so với hai đầu mút (D-2, D) khi phân loại hình dạng xu hướng.
+    // Dưới ngưỡng: xu hướng "có dao động"; từ ngưỡng trở lên: "dao động mạnh", chỉ ghi nhận, không kết luận xu hướng.
+    // Đây là tham số cảnh báo sớm do nhóm tự chọn, không phải tiêu chuẩn chuyên ngành.
+    public const decimal TrendPhFluctuationThreshold = 0.20m;
+    public const decimal TrendChlorineFluctuationThreshold = 0.40m;
+
     // Các trạng thái Status hợp lệ theo Database Check Constraint
     public const string StatusWithinLimits = "WithinLimits";
     public const string StatusWarning = "Warning";
