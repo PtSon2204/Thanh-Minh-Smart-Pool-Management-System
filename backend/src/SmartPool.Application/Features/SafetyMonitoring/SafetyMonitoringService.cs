@@ -63,7 +63,7 @@ public sealed class SafetyMonitoringService(IMonitoringRepository repository, IN
                 var camera = await session.GetCameraAsync(cameraId, token);
                 var incident = CreateIncident(warning, camera, userId, Now);
                 session.AddIncident(incident);
-                warning.IncidentId = incident.Id;
+                warning.IncidentId = incident.Id;//tạo liên kết giữa cảnh báo và incident để tránh tạo incident trùng lặp cho cùng một cảnh báo.
                 return true;
             }
 

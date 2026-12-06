@@ -29,13 +29,16 @@ public sealed partial class SnapshotUploadWorker(IServiceScopeFactory scopes, Mo
 
     private async Task RunOutboxAsync(CancellationToken ct, bool criticalOnly = false)
     {
-        try {
-            while (!ct.IsCancellationRequested) {
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
                 try { if (await ProcessOneOutboxAsync(ct, criticalOnly)) continue; }
                 catch (Exception) when (!ct.IsCancellationRequested) { logger.LogWarning("Snapshot outbox unavailable; retrying."); }
                 await outbox.WaitForWorkAsync(ct);
             }
-        } catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
     }
 
     private async Task<bool> ProcessOneOutboxAsync(CancellationToken ct, bool criticalOnly = false)
@@ -48,7 +51,7 @@ public sealed partial class SnapshotUploadWorker(IServiceScopeFactory scopes, Mo
             string? episodeKey = null;
             try
             {
-                lease = new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                lease = new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);// Giữ lease trên đĩa để tránh nhiều worker cùng xử lý một snapshot.
                 job = await outbox.ReadAsync(path, ct);
                 if (criticalOnly && job.Command.Decision.Severity != "CRITICAL") continue;
                 if (job.NextAttemptAt > DateTimeOffset.UtcNow) continue;
@@ -89,7 +92,7 @@ public sealed partial class SnapshotUploadWorker(IServiceScopeFactory scopes, Mo
                 if (job != null)
                 {
                     // Backoff lũy tiến theo số lần thất bại, chặn trần tại MaximumBackoffSeconds.
-                    var nextAttempt = job.Attempts + 1;
+                    var nextAttempt = job.Attempts + 1;//tăng số lần thử tiếp theo
                     job = job with
                     {
                         Attempts = Math.Min(nextAttempt, MaximumRetryAttempts),
@@ -134,8 +137,13 @@ public sealed partial class SnapshotUploadWorker(IServiceScopeFactory scopes, Mo
 
     private async Task RenderAsync(Guid id, CancellationToken ct)
     {
-        var start = new ProcessStartInfo(options.Value.PythonPath) { CreateNoWindow = true, UseShellExecute = false,
-            RedirectStandardOutput = true, RedirectStandardError = true };
+        var start = new ProcessStartInfo(options.Value.PythonPath)
+        {
+            CreateNoWindow = true,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
         foreach (var arg in new[] { Path.Combine(Path.GetDirectoryName(options.Value.WorkerPath)!, "snapshot.py"),
             files.PathFor($"{id:N}-source.jpg"), files.PathFor($"{id:N}-boxes.json"), files.PathFor($"{id:N}.jpg"), options.Value.FontPath }) start.ArgumentList.Add(arg);
         using var process = Process.Start(start) ?? throw new IOException("Snapshot renderer unavailable.");
