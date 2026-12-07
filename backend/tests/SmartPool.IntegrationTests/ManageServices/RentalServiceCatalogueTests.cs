@@ -21,6 +21,36 @@ namespace SmartPool.IntegrationTests.ManageServices;
 public sealed class RentalServiceCatalogueTests
 {
     [Fact]
+    public async Task FractionalCataloguePriceRejectsCreateAndUpdateWithoutPartialWrites()
+    {
+        var options = await IntegrationTestDatabase.CreateOptionsAsync();
+        await using var context = new SmartPoolDbContext(options);
+        var name = $"Fractional catalogue {Guid.NewGuid():N}";
+        var mapper = CreateMapper();
+        var create = CreateHandler(context, mapper);
+        await Assert.ThrowsAsync<ValidationException>(() => create.Handle(new()
+        { Name = name, Price = 10000.5m, StockQuantity = 3 }, default));
+        Assert.False(await context.Products.AnyAsync(x => x.Name == name));
+        var valid = await create.Handle(new() { Name = name, Price = 10000m, StockQuantity = 3 }, default);
+        try
+        {
+            var update = new SmartPool.Application.Features.ManageServices.Commands.UpdateService.UpdateServiceHandler(
+                new ServiceOperations(context, mapper, TimeProvider.System, Options.Create(new SePayOptions())),
+                new SmartPool.Application.Features.ManageServices.Commands.UpdateService.UpdateServiceValidator());
+            await Assert.ThrowsAsync<ValidationException>(() => update.Handle(new()
+            { Id = valid.Id, Name = "Must not save", Price = 10000.5m }, default));
+            var stored = await context.Products.AsNoTracking().SingleAsync(x => x.Id == valid.Id);
+            Assert.Equal(name, stored.Name);
+            Assert.Equal(10000m, stored.Price);
+            Assert.Equal(3, stored.StockQuantity);
+        }
+        finally
+        {
+            await context.Products.Where(x => x.Id == valid.Id).ExecuteDeleteAsync();
+        }
+    }
+
+    [Fact]
     public async Task NewlyCreatedRentalItemCanBeListedRentedAndReturnedWithItsInitialQuantity()
     {
         var options = await IntegrationTestDatabase.CreateOptionsAsync();
