@@ -165,14 +165,14 @@ public sealed class OperationalTaskMaterializationTests
         var user = await context.Users.SingleAsync(item => item.Id == fixture.EmployeeId);
         user.RoleId = roleId;
         await context.SaveChangesAsync();
-        var firstAssignment = await fixture.AddAssignmentAsync(monday, FixedShifts.Morning.Id);
-        var nextAssignment = await fixture.AddAssignmentAsync(monday.AddDays(1), FixedShifts.Morning.Id);
+        var firstAssignment = await fixture.AddAssignmentAsync(monday, FixedShifts.Afternoon.Id);
+        var nextAssignment = await fixture.AddAssignmentAsync(monday.AddDays(1), FixedShifts.Afternoon.Id);
         var existingChecklist = new PoolDutySchedule
         {
-            Id = Guid.NewGuid(), DutyDate = monday.AddDays(1), ShiftId = FixedShifts.Morning.Id,
-            TaskType = PoolDutyTaskTypes.EquipmentChecklist, InspectionWindow = PoolDutyInspectionWindows.Morning,
-            ScheduledAtUtc = LocalUtc(monday.AddDays(1), FixedShifts.Morning.StartTime).AddMinutes(-30),
-            DueAtUtc = LocalUtc(monday.AddDays(1), FixedShifts.Morning.EndTime),
+            Id = Guid.NewGuid(), DutyDate = monday.AddDays(1), ShiftId = FixedShifts.Afternoon.Id,
+            TaskType = PoolDutyTaskTypes.EquipmentChecklist, InspectionWindow = PoolDutyInspectionWindows.Afternoon,
+            ScheduledAtUtc = LocalUtc(monday.AddDays(1), FixedShifts.Afternoon.StartTime).AddMinutes(-30),
+            DueAtUtc = LocalUtc(monday.AddDays(1), FixedShifts.Afternoon.EndTime),
             AssignedEmployeeId = fixture.EmployeeId, EmployeeShiftId = nextAssignment.Id,
             Status = "Scheduled", Revision = 4, CreatedAt = fixture.Clock.GetUtcNow().UtcDateTime,
             UpdatedAt = fixture.Clock.GetUtcNow().UtcDateTime
@@ -182,9 +182,9 @@ public sealed class OperationalTaskMaterializationTests
         var operations = new WaterQualityOperations(context, fixture.Clock);
         var result = await operations.EnsureOperationalTaskWeekAsync(new(monday) { ActorId = fixture.AdminId }, default);
 
-        var firstMorning = result.Tasks.Where(item => item.DutyDate == monday && item.ShiftId == FixedShifts.Morning.Id).ToList();
-        Assert.Equal(fixture.EmployeeId, Assert.Single(firstMorning, item => item.TaskType == PoolDutyTaskTypes.Measurement).AssignedEmployeeId);
-        Assert.Equal("Unassigned", Assert.Single(firstMorning, item => item.TaskType == PoolDutyTaskTypes.EquipmentChecklist).Status);
+        var firstAfternoon = result.Tasks.Where(item => item.DutyDate == monday && item.ShiftId == FixedShifts.Afternoon.Id).ToList();
+        Assert.Equal(fixture.EmployeeId, Assert.Single(firstAfternoon, item => item.TaskType == PoolDutyTaskTypes.Measurement).AssignedEmployeeId);
+        Assert.Equal("Unassigned", Assert.Single(firstAfternoon, item => item.TaskType == PoolDutyTaskTypes.EquipmentChecklist).Status);
         Assert.Equal("Unassigned", Assert.Single(result.Tasks, item => item.DutyDate == monday.AddDays(1) && item.TaskType == PoolDutyTaskTypes.Measurement).Status);
         var preserved = Assert.Single(result.Tasks, item => item.Id == existingChecklist.Id);
         Assert.Equal(fixture.EmployeeId, preserved.AssignedEmployeeId);
@@ -197,12 +197,12 @@ public sealed class OperationalTaskMaterializationTests
         var additionalUser = await context.Users.SingleAsync(item => item.Id == additionalId);
         additionalUser.RoleId = roleId;
         await context.SaveChangesAsync();
-        await fixture.AddAssignmentAsync(monday, FixedShifts.Morning.Id, employeeId: additionalId);
+        await fixture.AddAssignmentAsync(monday, FixedShifts.Afternoon.Id, employeeId: additionalId);
         var repeated = await operations.EnsureOperationalTaskWeekAsync(new(monday) { ActorId = fixture.AdminId }, default);
         Assert.Equal(0, repeated.CreatedCount);
         Assert.Equal(1, repeated.AssignedCount);
         Assert.Equal(additionalId, Assert.Single(repeated.Tasks, item => item.DutyDate == monday &&
-            item.ShiftId == FixedShifts.Morning.Id && item.TaskType == PoolDutyTaskTypes.EquipmentChecklist).AssignedEmployeeId);
+            item.ShiftId == FixedShifts.Afternoon.Id && item.TaskType == PoolDutyTaskTypes.EquipmentChecklist).AssignedEmployeeId);
         Assert.Equal(fixture.EmployeeId, Assert.Single(repeated.Tasks, item => item.DutyDate == monday && item.TaskType == PoolDutyTaskTypes.Measurement).AssignedEmployeeId);
         firstAssignment.Status = "Cancelled";
         await context.SaveChangesAsync();
@@ -212,7 +212,7 @@ public sealed class OperationalTaskMaterializationTests
         Assert.Null(invalidated.EmployeeShiftId);
         Assert.Equal("Unassigned", invalidated.Status);
         Assert.Equal(additionalId, Assert.Single(corrected.Tasks, item => item.DutyDate == monday &&
-            item.ShiftId == FixedShifts.Morning.Id && item.TaskType == PoolDutyTaskTypes.EquipmentChecklist).AssignedEmployeeId);
+            item.ShiftId == FixedShifts.Afternoon.Id && item.TaskType == PoolDutyTaskTypes.EquipmentChecklist).AssignedEmployeeId);
     }
 
     [Fact]
@@ -230,17 +230,18 @@ public sealed class OperationalTaskMaterializationTests
         var request = new EnsureOperationalTaskWeekCommand(monday) { ActorId = fixture.AdminId };
         var responses = await Task.WhenAll(first.EnsureOperationalTaskWeekAsync(request, default),
             second.EnsureOperationalTaskWeekAsync(request, default));
-        Assert.Equal(13, responses.Sum(item => item.CreatedCount));
+        // Wednesday afternoon has two tasks; Thursday through Sunday have three each.
+        Assert.Equal(14, responses.Sum(item => item.CreatedCount));
         Assert.All(responses, response => Assert.DoesNotContain(response.Tasks,
             item => item.DutyDate < date || (item.DutyDate == date && item.ShiftId == FixedShifts.Morning.Id)));
         await Task.WhenAll(first.MaterializeDueOperationalTasksAsync(default), second.EnsureOperationalTaskWeekAsync(request, default));
         var rows = await fixture.Context.PoolDutySchedules.AsNoTracking()
             .Where(item => item.DutyDate >= monday && item.DutyDate <= monday.AddDays(6)).ToListAsync();
-        Assert.Equal(13, rows.Count);
+        Assert.Equal(14, rows.Count);
         Assert.Equal(rows.Count, rows.Select(item => (item.DutyDate, item.ShiftId, item.TaskType)).Distinct().Count());
         var summary = await first.GetOperationalTaskWeekConfigurationAsync(monday, default);
         Assert.Equal(0, summary!.MissingCount);
-        Assert.Equal(13, summary.UnassignedCount);
+        Assert.Equal(14, summary.UnassignedCount);
     }
 
     [Fact]
