@@ -44,12 +44,14 @@ public sealed class StaffScheduleDeliveryWorkerIntegrationTests
         await using var fixture = await StaffWorkPatternTestFixture.CreateAsync();
         var now = fixture.Clock.GetUtcNow().UtcDateTime;
         var operationId = Guid.NewGuid();
+        var oldestBatchTimestamp = new DateTime(1800, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var deliveries = new[]
         {
-            (Id: Guid.NewGuid(), RecipientId: fixture.EmployeeId, CreatedAtUtc: now),
-            (Id: Guid.NewGuid(), RecipientId: fixture.AdminId, CreatedAtUtc: now.AddSeconds(1))
+            (Id: Guid.NewGuid(), RecipientId: fixture.EmployeeId, CreatedAtUtc: oldestBatchTimestamp),
+            (Id: Guid.NewGuid(), RecipientId: fixture.AdminId, CreatedAtUtc: oldestBatchTimestamp.AddSeconds(1))
         };
         var firstDeliveryId = deliveries[0].Id;
+        var secondDeliveryId = deliveries[1].Id;
         foreach (var delivery in deliveries)
             fixture.Context.StaffScheduleDeliveries.Add(new StaffScheduleDelivery
             {
@@ -68,7 +70,7 @@ public sealed class StaffScheduleDeliveryWorkerIntegrationTests
         await fixture.Context.SaveChangesAsync();
 
         var options = await IntegrationTestDatabase.CreateOptionsAsync();
-        var mail = new LeasedEmailService(options, firstDeliveryId, fixture.Clock.GetUtcNow().AddMinutes(3).UtcDateTime);
+        var mail = new LeasedEmailService(options, firstDeliveryId, secondDeliveryId, fixture.Clock.GetUtcNow().AddMinutes(3).UtcDateTime);
         var logger = new CapturingLogger();
         var services = new ServiceCollection()
             .AddLogging()
@@ -136,17 +138,17 @@ public sealed class StaffScheduleDeliveryWorkerIntegrationTests
     }
 
     private sealed class LeasedEmailService(DbContextOptions<SmartPoolDbContext> options, Guid firstDeliveryId,
-        DateTime expiredAtUtc) : IEmailService
+        Guid secondDeliveryId, DateTime expiredAtUtc) : IEmailService
     {
-        private int calls;
+        private readonly string firstDeliveryEmail = $"{firstDeliveryId:N}@example.test";
+        private readonly string secondDeliveryEmail = $"{secondDeliveryId:N}@example.test";
         public TaskCompletionSource<bool> FirstSendStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource<bool> ReleaseFirstSend { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource<bool> SecondSendStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
         {
-            var call = Interlocked.Increment(ref calls);
-            if (call == 1)
+            if (string.Equals(to, firstDeliveryEmail, StringComparison.OrdinalIgnoreCase))
             {
                 await using var context = new SmartPoolDbContext(options);
                 await context.StaffScheduleDeliveries.Where(item => item.Id == firstDeliveryId && item.Status == "Sending" &&
@@ -160,7 +162,10 @@ public sealed class StaffScheduleDeliveryWorkerIntegrationTests
                 return;
             }
 
-            SecondSendStarted.TrySetResult(true);
+            if (string.Equals(to, secondDeliveryEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                SecondSendStarted.TrySetResult(true);
+            }
         }
 
         public Task SendAsync(IEnumerable<string> recipients, string subject, string htmlBody,
