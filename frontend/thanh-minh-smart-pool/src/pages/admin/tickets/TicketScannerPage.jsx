@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ExclamationCircleOutlined, QrcodeOutlined, SearchOutlined, UsergroupAddOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Descriptions, Input, InputNumber, Modal, Segmented, Space, Spin } from 'antd'
+import { Alert, Button, Card, Descriptions, Input, InputNumber, Modal, Segmented, Space, Spin, Tag } from 'antd'
 import { useQueryClient } from '@tanstack/react-query'
 import { QrScanner } from "../../../features/qr/components/QrScanner"
 import { QR_PURPOSE } from "../../../features/qr/utils/qrPurpose"
 import poolAccessService from "../../../features/tickets/services/poolAccessService"
 import { hasAcceptedEntry, prepareTicketCode, shouldReconcileConfirmation, vietnamDate } from "../../../features/tickets/utils/poolAccessState"
+import { getTicketCategoryLabel, getTicketStatusMeta, isTicketExpired } from "../../../features/tickets/utils/ticketStatus"
 import "../../../features/services/styles/serviceManagement.css"
 
 const INPUT_MODE = Object.freeze({ qr: 'Qr', manual: 'Manual' })
@@ -30,13 +31,20 @@ function TicketPreview({ result }) {
   const remaining = valueOf(ticket, 'remainingEntries', 'RemainingEntries')
   const category = valueOf(ticket, 'category', 'Category')
   const expiryDate = valueOf(ticket, 'expiryDate', 'ExpiryDate')
+  const reason = valueOf(result, 'reason', 'Reason')
+  const expired = isTicketExpired(ticket, undefined, reason)
+  const statusMeta = getTicketStatusMeta(ticket, reason)
 
   return (
     <Descriptions bordered column={1} size="small" title="Thông tin vé">
       <Descriptions.Item label="Loại vé">{valueOf(ticket, 'ticketTypeName', 'TicketTypeName') || 'Không xác định'}</Descriptions.Item>
-      <Descriptions.Item label="Phân loại">{category || 'Không xác định'}</Descriptions.Item>
-      <Descriptions.Item label="Trạng thái">{valueOf(ticket, 'status', 'Status') || 'Không xác định'}</Descriptions.Item>
-      <Descriptions.Item label="Thời điểm sử dụng">{usedAt ? new Date(usedAt).toLocaleString('vi-VN') : 'Chưa sử dụng'}</Descriptions.Item>
+      <Descriptions.Item label="Phân loại">{category ? getTicketCategoryLabel(category) : 'Không xác định'}</Descriptions.Item>
+      <Descriptions.Item label="Trạng thái">
+        <Tag color={statusMeta.color}>{statusMeta.label}</Tag>
+      </Descriptions.Item>
+      <Descriptions.Item label="Thời điểm sử dụng">
+        {usedAt ? new Date(usedAt).toLocaleString('vi-VN') : (expired ? 'Chưa sử dụng (Đã hết hạn)' : 'Chưa sử dụng')}
+      </Descriptions.Item>
       <Descriptions.Item label="Hết hạn">
         {expiryDate
           ? new Date(expiryDate).toLocaleString('vi-VN')

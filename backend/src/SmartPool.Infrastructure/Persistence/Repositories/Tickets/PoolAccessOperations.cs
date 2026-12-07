@@ -39,7 +39,7 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 .SingleOrDefaultAsync(item => item.QrCode == code, cancellationToken);
             if (ticket is null)
             {
-                return CreateLookupResponse(false, false, "TicketNotFound", null);
+                return CreateLookupResponse(false, false, "TicketNotFound", null, utcNow);
             }
 
             var allowed = IsAllowed(ticket, utcNow, out var reason, out var category);
@@ -70,7 +70,7 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 }
             }
 
-            return CreateLookupResponse(true, allowed, reason, ticket, usedAt);
+            return CreateLookupResponse(true, allowed, reason, ticket, utcNow, usedAt);
         }
 
         public Task<ConfirmEntryResponse> ConfirmAsync(
@@ -250,7 +250,7 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 Allowed = allowed,
                 Reason = reason,
                 Message = message,
-                Ticket = ticket is null ? null : ToTicket(ticket, usedAt),
+                Ticket = ticket is null ? null : ToTicket(ticket, utcNow, usedAt),
                 ScanTime = utcNow,
                 InputMode = inputMode
             };
@@ -267,6 +267,12 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
             if (!PoolAccessValues.IsActive(ticket.Status) || ticket.IsDeleted != false)
             {
                 reason = "TicketInactive";
+                return false;
+            }
+
+            if (!VietnamTimeBoundary.HasNotExpired(ticket.ExpiryDate, utcNow))
+            {
+                reason = "TicketExpired";
                 return false;
             }
 
@@ -288,12 +294,6 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 return false;
             }
 
-            if (!VietnamTimeBoundary.HasNotExpired(ticket.ExpiryDate, utcNow))
-            {
-                reason = "TicketExpired";
-                return false;
-            }
-
             if (category == TicketCategoryEnum.VE_LUOT && ticket.RemainingEntries.HasValue && ticket.RemainingEntries.Value <= 0)
             {
                 reason = "InsufficientEntries";
@@ -311,7 +311,7 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 && ticket.TicketType.TicketCategory == category.ToString();
         }
 
-        private static LookupTicketResponse CreateLookupResponse(bool found, bool isValid, string reason, Ticket? ticket, DateTime? usedAt = null)
+        private static LookupTicketResponse CreateLookupResponse(bool found, bool isValid, string reason, Ticket? ticket, DateTime utcNow, DateTime? usedAt = null)
         {
             return new LookupTicketResponse
             {
@@ -319,22 +319,29 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 IsValid = isValid,
                 Reason = reason,
                 Message = GetLookupMessage(reason),
-                Ticket = ticket is null ? null : ToTicket(ticket, usedAt)
+                Ticket = ticket is null ? null : ToTicket(ticket, utcNow, usedAt)
             };
         }
 
-        private static TicketSummaryResponse ToTicket(Ticket ticket, DateTime? usedAt = null)
+        private static TicketSummaryResponse ToTicket(Ticket ticket, DateTime utcNow, DateTime? usedAt = null)
         {
             var hasCategory = TryGetCategory(ticket, out var category);
+            var isExpired = !PoolAccessValues.IsUsed(ticket.Status)
+                && (PoolAccessValues.IsExpired(ticket.Status) || !VietnamTimeBoundary.HasNotExpired(ticket.ExpiryDate, utcNow));
+            var effectiveStatus = isExpired && PoolAccessValues.IsActive(ticket.Status)
+                ? PoolAccessValues.Expired
+                : ticket.Status;
+
             return new TicketSummaryResponse
             {
                 Id = ticket.Id,
                 TicketTypeName = ticket.TicketType.Name,
                 Category = hasCategory ? category : null,
                 ExpiryDate = ticket.ExpiryDate,
-                Status = ticket.Status,
+                Status = effectiveStatus,
                 RemainingEntries = ticket.RemainingEntries,
-                UsedAt = usedAt
+                UsedAt = usedAt,
+                IsExpired = isExpired
             };
         }
 

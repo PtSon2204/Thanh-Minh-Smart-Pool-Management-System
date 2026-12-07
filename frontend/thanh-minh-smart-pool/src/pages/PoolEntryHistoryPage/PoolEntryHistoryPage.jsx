@@ -31,6 +31,12 @@ import dayjs from 'dayjs'
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
 import ticketService from '../../features/tickets/services/ticketService'
+import {
+  getPoolAccessReasonLabel,
+  getTicketCategoryLabel,
+  getTicketStatusMeta,
+  isTicketArchived,
+} from '../../features/tickets/utils/ticketStatus'
 import { useAuthStore } from '../../features/auth/store/authStore'
 import './PoolEntryHistoryPage.css'
 
@@ -72,18 +78,7 @@ export default function PoolEntryHistoryPage() {
 
   // Lọc danh sách vé đã sử dụng hoặc hết hạn
   const archivedTickets = useMemo(() => {
-    return (tickets || []).filter((t) => {
-      const status = t.status?.toUpperCase()
-      if (status === 'USED' || status === 'EXPIRED') return true
-      if (
-        t.ticketCategory === 'VE_LUOT' &&
-        t.expiryDate &&
-        dayjs(t.expiryDate).isBefore(dayjs())
-      ) {
-        return true
-      }
-      return false
-    })
+    return (tickets || []).filter((t) => isTicketArchived(t))
   }, [tickets])
 
   // Lọc dữ liệu tab 1 (Lượt vào bể)
@@ -174,7 +169,7 @@ export default function PoolEntryHistoryPage() {
           </Text>
           <div style={{ marginTop: 4 }}>
             <Tag color={record.ticketCategory === 'VE_THANG' ? 'cyan' : 'green'}>
-              {record.ticketCategory === 'VE_THANG' ? 'Vé tháng' : 'Vé lượt'}
+              {getTicketCategoryLabel(record.ticketCategory)}
             </Tag>
           </div>
         </div>
@@ -232,7 +227,7 @@ export default function PoolEntryHistoryPage() {
               </Tag>
             ) : (
               <Tag color="error" icon={<CloseCircleOutlined />}>
-                {record.message || 'Bị từ chối'}
+                {getPoolAccessReasonLabel(record.message)}
               </Tag>
             )}
           </Space>
@@ -254,7 +249,7 @@ export default function PoolEntryHistoryPage() {
           </Text>
           <div style={{ marginTop: 4 }}>
             <Tag color={record.ticketCategory === 'VE_THANG' ? 'cyan' : 'green'}>
-              {record.ticketCategory === 'VE_THANG' ? 'Vé tháng' : 'Vé lượt'}
+              {getTicketCategoryLabel(record.ticketCategory)}
             </Tag>
           </div>
         </div>
@@ -300,18 +295,13 @@ export default function PoolEntryHistoryPage() {
       dataIndex: 'status',
       key: 'status',
       width: 140,
-      render: (status, record) => {
-        const s = status?.toUpperCase()
-        if (s === 'USED') {
-          return <Tag color="blue">Đã sử dụng</Tag>
-        }
-        if (
-          s === 'EXPIRED' ||
-          (record.expiryDate && dayjs(record.expiryDate).isBefore(dayjs()))
-        ) {
-          return <Tag color="default">Hết hạn</Tag>
-        }
-        return <Tag color="orange">{status}</Tag>
+      render: (_, record) => {
+        const meta = getTicketStatusMeta(record)
+        return (
+          <Tag color={meta.color === 'error' ? 'default' : meta.color}>
+            {meta.label === 'Đã hết hạn' ? 'Hết hạn' : meta.label}
+          </Tag>
+        )
       },
     },
   ]

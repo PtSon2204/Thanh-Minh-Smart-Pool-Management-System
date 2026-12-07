@@ -66,8 +66,8 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
 
         public async Task<List<TicketType>> GetAllAsync(CancellationToken cancellationToken = default)
         {
+            // Include soft-deleted types so historical tickets and entry logs retain their name/category.
             return await _context.TicketTypes.AsNoTracking()
-                .Where(t => t.IsDeleted != true)
                 .ToListAsync(cancellationToken);
         }
 

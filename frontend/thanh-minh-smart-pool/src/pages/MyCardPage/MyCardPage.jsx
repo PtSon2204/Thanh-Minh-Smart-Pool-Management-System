@@ -10,6 +10,7 @@ import './MyCardPage.css'
 import { useAuthStore } from '../../features/auth/store/authStore'
 import profileService from '../../features/profiles/services/profileService'
 import ticketService from '../../features/tickets/services/ticketService'
+import { getTicketCategoryLabel, isTicketArchived } from '../../features/tickets/utils/ticketStatus'
 
 export default function MyCardPage() {
   const { session } = useAuthStore()
@@ -40,21 +41,7 @@ export default function MyCardPage() {
   const selectedTicket = selectedTicketId ? (tickets || []).find(t => t.id === selectedTicketId) || null : null
 
   // Lọc chỉ giữ lại vé còn hiệu lực (chưa dùng và chưa hết hạn)
-  const activeTickets = (tickets || []).filter(ticket => {
-    const status = ticket.status?.toUpperCase()
-    if (status === 'USED') return false
-    if (status === 'EXPIRED') return false
-    // Với vé lượt: nếu có ngày hết hạn và đã qua thì ẩn; nếu là vé nhiều lượt thì ẩn khi hết lượt
-    if (ticket.ticketCategory === 'VE_LUOT') {
-      if (ticket.expiryDate && dayjs(ticket.expiryDate).isBefore(dayjs())) {
-        return false
-      }
-      if (ticket.remainingEntries !== undefined && ticket.remainingEntries !== null && ticket.remainingEntries <= 0) {
-        return false
-      }
-    }
-    return true
-  })
+  const activeTickets = (tickets || []).filter(ticket => !isTicketArchived(ticket))
 
   // Mutation cập nhật mã vé
   const updateCodeMutation = useMutation({
@@ -189,7 +176,7 @@ const handleSaveCode = (ticketId) => {
                   <div className="mc-ticket-details">
                     <div className="mc-ticket-name">
                       {ticket.ticketName}
-                      <span className="mc-ticket-badge">{ticket.ticketCategory === 'VE_THANG' ? 'Vé tháng' : 'Vé lượt'}</span>
+                      <span className="mc-ticket-badge">{getTicketCategoryLabel(ticket.ticketCategory)}</span>
                     </div>
 
                     {/* Mã vé — hiển thị hoặc chỉnh sửa */}
