@@ -169,9 +169,3 @@ __pycache__/
 /frontend/*/MEMORY.md
 /frontend/*/integration-test-env.md
 /tools/camera-simulator/safety-report.local.json
-
-# Out-of-scope local changes requested to stay ignored
-/backend/src/SmartPool.API/Program.cs
-/backend/src/SmartPool.Infrastructure/DependencyInjection.cs
-/backend/src/SmartPool.Infrastructure/Persistence/Repositories/WaterQuality/WaterQualityOperations.OperationalTasks.cs
-/backend/src/SmartPool.Infrastructure/Persistence/Repositories/WaterQuality/WaterQualityOperations.WeeklyTasks.cs
