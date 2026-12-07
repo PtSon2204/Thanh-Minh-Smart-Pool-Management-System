@@ -77,11 +77,17 @@ public sealed partial class WaterQualityOperations : IWaterQualityOperations
             }
         }
 
-        // Chỉ số vượt ngưỡng (Warning/Danger) phải kích hoạt công việc xử lý nước ngay trong ngày thay vì đẩy sang hôm sau
+        // Chỉ số vượt ngưỡng (Warning/Danger) phải kích hoạt công việc xử lý nước ngay trong ngày thay vì đẩy sang hôm sau.
+        // Nếu trong ngày đã có công việc xử lý nước đang mở thì không tạo thêm: cùng một vấn đề chưa xử lý xong
+        // không được sinh nhiều công việc trùng. Cảnh báo Danger vẫn do handler phát độc lập với việc tạo task.
         if (log.Status is WaterQualityConstants.StatusWarning or WaterQualityConstants.StatusDanger)
         {
-            var preferredEmployeeId = openAssignedMeasurement?.AssignedEmployeeId ?? log.InspectedBy;
-            await QueueSameDayCleaningFollowUpAsync(log, preferredEmployeeId, logLocalDate, now, cancellationToken);
+            await AcquireWaterQualityCleaningLockAsync(logLocalDate, cancellationToken);
+            if (!await HasOpenWaterQualityCleaningAsync(logLocalDate, cancellationToken))
+            {
+                var preferredEmployeeId = openAssignedMeasurement?.AssignedEmployeeId ?? log.InspectedBy;
+                await QueueSameDayCleaningFollowUpAsync(log, preferredEmployeeId, logLocalDate, now, cancellationToken);
+            }
         }
 
         var trendOutcome = await ApplyThreeDayTrendDutyIfNeededAsync(log, now, cancellationToken);

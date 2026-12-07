@@ -755,6 +755,26 @@ public sealed partial class WaterQualityOperations
         return followUp;
     }
 
+    // Khóa theo ngày nghiệp vụ để hai phiếu đo độc lập gần như đồng thời không cùng thấy "chưa có task" rồi cùng tạo.
+    // Khóa giữ đến hết transaction của phiếu đo; chỉ PostgreSQL mới có advisory lock.
+    private async Task AcquireWaterQualityCleaningLockAsync(DateOnly dutyDate, CancellationToken cancellationToken)
+    {
+        if (!_context.Database.IsRelational()) return;
+        await _context.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({$"water-quality-cleaning:{dutyDate:yyyy-MM-dd}"}, 0))",
+            cancellationToken);
+    }
+
+    // Cleaning luôn gắn với một phiếu đo kích hoạt (ràng buộc ck_pool_duty_schedules_task_links),
+    // nên điều kiện TriggerWaterQualityLogId != null xác định đúng task xử lý chất lượng nước.
+    private Task<bool> HasOpenWaterQualityCleaningAsync(DateOnly dutyDate, CancellationToken cancellationToken) =>
+        _context.PoolDutySchedules.AsNoTracking().AnyAsync(item =>
+            item.TaskType == PoolDutyTaskTypes.Cleaning
+            && item.TriggerWaterQualityLogId != null
+            && item.DutyDate == dutyDate
+            && (item.Status == "Scheduled" || item.Status == "InProgress" || item.Status == "Unassigned"),
+            cancellationToken);
+
     private async Task<EmployeeShift?> FindEligibleShiftAsync(Guid? employeeId, DateOnly date, DateTime atUtc,
         Guid? shiftId, CancellationToken cancellationToken)
     {

@@ -363,7 +363,7 @@ export default function PoolDutyScheduleTab({
       render: (status, record) => renderStatusTag(status, record.isTrendDuty),
     },
     {
-      title: 'Kết quả / Hóa chất đề xuất',
+      title: 'Kết quả / Nội dung đề xuất',
       key: 'measurement',
       width: 300,
       render: (_, record) => {
@@ -824,7 +824,7 @@ export default function PoolDutyScheduleTab({
                         Xử lý nước (Xu hướng 3 ngày)
                       </Text>
                       <Text type="secondary" style={{ fontSize: 11 }}>
-                        Tự sinh kèm hóa chất đề xuất
+                        Tự sinh kèm nội dung kiểm tra đề xuất
                       </Text>
                     </Space>
                   </td>

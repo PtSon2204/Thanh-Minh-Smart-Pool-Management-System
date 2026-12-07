@@ -98,7 +98,7 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
           ? dayjs(res.generatedNextDayDutyDate).format('DD/MM/YYYY')
           : 'ngày mai';
         message.warning(
-          `Phát hiện nước đi xuống 3 ngày gần nhất (vẫn trong ngưỡng an toàn)! Hệ thống đã tự tạo Lịch trực bể ngày ${nextDateText} chờ Admin phân công kèm hóa chất đề xuất.`,
+          `Phát hiện nước đi xuống 3 ngày gần nhất (vẫn trong ngưỡng an toàn)! Hệ thống đã tự tạo Lịch trực bể ngày ${nextDateText} chờ Admin phân công kèm nội dung kiểm tra đề xuất.`,
         );
       }
 
@@ -373,7 +373,7 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
                     )}
                     <Text type={preview.status === 'WithinLimits' ? 'secondary' : 'danger'} style={{ fontSize: 12 }}>
                       {preview.status === 'WithinLimits'
-                        ? 'Chỉ số vẫn trong ngưỡng an toàn. Khi lưu phiếu, hệ thống sẽ tự tạo Lịch trực bể ngày mai (chờ Admin phân công) kèm hóa chất đề xuất.'
+                        ? 'Chỉ số vẫn trong ngưỡng an toàn. Khi lưu phiếu, hệ thống sẽ tự tạo Lịch trực bể ngày mai (chờ Admin phân công) kèm nội dung kiểm tra đề xuất.'
                         : 'Chỉ số đã vượt ngưỡng an toàn. Khi lưu phiếu, hệ thống sẽ kích hoạt xử lý chất lượng nước ngay trong ngày hôm nay (không đẩy sang ngày mai).'}
                     </Text>
                   </div>
