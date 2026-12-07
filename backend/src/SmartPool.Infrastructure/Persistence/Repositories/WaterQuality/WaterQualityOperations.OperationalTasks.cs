@@ -270,7 +270,7 @@ public sealed partial class WaterQualityOperations
         // A null preference represents automatic weekly preparation, not the legacy 0/3/6 rule.
         configuration.AnchorDate = monday;
         configuration.NextOccurrenceDate = monday;
-        configuration.ScheduledTime = FixedShifts.Morning.AllowedFromTime;
+        configuration.ScheduledTime = FixedShifts.Afternoon.AllowedFromTime;
         configuration.ShiftId = FixedShifts.Morning.Id;
         configuration.PreferredEmployeeId = null;
         configuration.IsActive = true;

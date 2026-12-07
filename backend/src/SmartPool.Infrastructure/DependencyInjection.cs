@@ -80,20 +80,20 @@ namespace SmartPool.Infrastructure
                 .AddAuthentication(options =>
                 {
                     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-                    options.DefaultChallengeScheme    = JwtBearerDefaults.AuthenticationScheme;
+                    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
                 })
                 .AddJwtBearer(options =>
                 {
                     options.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuerSigningKey = true,
-                        IssuerSigningKey         = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
-                        ValidateIssuer           = true,
-                        ValidIssuer              = configuration["JwtSettings:Issuer"],
-                        ValidateAudience         = true,
-                        ValidAudience            = configuration["JwtSettings:Audience"],
-                        ValidateLifetime         = true,
-                        ClockSkew                = TimeSpan.Zero, // Không cho phép trễ giờ
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+                        ValidateIssuer = true,
+                        ValidIssuer = configuration["JwtSettings:Issuer"],
+                        ValidateAudience = true,
+                        ValidAudience = configuration["JwtSettings:Audience"],
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero, // Không cho phép trễ giờ
                     };
 
                     // Cho phép SignalR gửi token qua query string
@@ -138,7 +138,7 @@ namespace SmartPool.Infrastructure
             services.AddStackExchangeRedisCache(options =>
             {
                 options.Configuration = configuration.GetConnectionString("Redis");
-                options.InstanceName  = "SmartPool:";
+                options.InstanceName = "SmartPool:";
             });
             services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(
                 ConfigurationOptions.Parse(configuration.GetConnectionString("Redis") ?? throw new InvalidOperationException("Redis is not configured."))));
@@ -171,8 +171,8 @@ namespace SmartPool.Infrastructure
 
             // Password hashing — ASP.NET Core Identity (salt và hash do PasswordHasher quản lý)
             services.AddScoped<IPasswordHasher, PasswordHasherService>();
-        services.AddSingleton<ITempPasswordGenerator, TempPasswordGenerator>();
-        services.AddScoped<ICompanyEmailGenerator, CompanyEmailGenerator>();
+            services.AddSingleton<ITempPasswordGenerator, TempPasswordGenerator>();
+            services.AddScoped<ICompanyEmailGenerator, CompanyEmailGenerator>();
 
             // Access token generation for login
             services.AddScoped<IAccessTokenService, AccessTokenService>();
@@ -244,7 +244,7 @@ namespace SmartPool.Infrastructure
             // Host stops in reverse registration order: stop producers, drain
             // staging, then stop uploads so accepted frames can still progress.
             services.AddHostedService<SmartPool.Infrastructure.SafetyMonitoring.SnapshotUploadWorker>();
-            services.AddHostedService<SmartPool.Infrastructure.SafetyMonitoring.AlertSnapshotStagingWorker>();
+            services.AddHostedService<SmartPool.Infrastructure.SafetyMonitoring.AlertSnapshotStagingWorker>();//ghi nhận snapshot từ camera, lưu tạm vào staging folder
             services.AddHostedService<SmartPool.Infrastructure.SafetyMonitoring.LiveMonitoringWorker>();
             services.AddHostedService<TicketExpiryReminderWorker>();
             // Lịch trực bể đồng bộ trực tiếp từ Lịch làm việc (employee_shifts) do Admin phân công,

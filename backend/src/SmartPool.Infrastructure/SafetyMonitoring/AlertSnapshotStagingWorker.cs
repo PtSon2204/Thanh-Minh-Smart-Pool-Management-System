@@ -16,7 +16,7 @@ public sealed class AlertSnapshotStagingWorker(AlertSnapshotQueue snapshots, ILo
     }
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.WhenAll(
-        DrainAsync(snapshots.CriticalStaging, stoppingToken), DrainAsync(snapshots.Staging, stoppingToken));
+        DrainAsync(snapshots.CriticalStaging, stoppingToken), DrainAsync(snapshots.Staging, stoppingToken));//quản lý 2 task đọc 2 channel riêng biệt
 
     private async Task DrainAsync(ChannelReader<SnapshotFrame> reader, CancellationToken stoppingToken)
     {

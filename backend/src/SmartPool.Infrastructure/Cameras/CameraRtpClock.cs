@@ -1,23 +1,49 @@
 namespace SmartPool.Infrastructure.Cameras;
 
-// One continuous 90 kHz capture clock, including publisher reconnects and uint wrap.
+// Một đồng hồ capture 90 kHz liên tục, kể cả khi publisher kết nối lại hoặc timestamp uint bị wrap.
 internal sealed class CameraRtpClock
 {
-    private uint? previous;//PTP timestamp của khung hình trước đó, được sử dụng để tính toán sự khác biệt giữa các khung hình liên tiếp và duy trì đồng hồ RTP liên tục.
-    private uint current;//RTP timestamp hiện tại, được cập nhật mỗi khi một khung hình mới được quan sát và được sử dụng để đồng bộ hóa các khung hình trong luồng RTP.
-    private DateTimeOffset? observedAt;
-    public void NewSource() => previous = null;
-    public uint Observe(uint source, DateTimeOffset observed)//source: PTP timestamp gốc từ camera, observed: thời điểm thực tế nhận,quan sát khung hình mới.
+    private const uint ClockRate = 90_000;
+    private const uint MaximumSourceDelta = 2 * ClockRate;
+    private const uint MinimumFallbackDelta = ClockRate / 120;
+    private const uint MaximumFallbackDelta = 10 * ClockRate;
+
+    private uint? previousSourceTimestamp;
+    private uint continuousTimestamp;
+    private DateTimeOffset? previousObservedAt;
+
+    public void NewSource() => previousSourceTimestamp = null;
+
+    public uint Observe(uint sourceTimestamp, DateTimeOffset observedAt)
     {
-        if (!observedAt.HasValue) current = source;
+        if (!previousObservedAt.HasValue)
+        {
+            continuousTimestamp = sourceTimestamp;
+        }
         else
         {
-            var delta = previous.HasValue ? unchecked(source - previous.Value) : uint.MaxValue;
-            if (delta == 0 || delta > 180000)
-                delta = (uint)Math.Clamp((observed - observedAt.Value).TotalSeconds * 90000, 750, 900000);
-            current = unchecked(current + delta);
+            var sourceDelta = previousSourceTimestamp.HasValue
+                ? unchecked(sourceTimestamp - previousSourceTimestamp.Value)
+                : uint.MaxValue;
+
+            if (sourceDelta == 0 || sourceDelta > MaximumSourceDelta)
+            {
+                // Khi nguồn reset hoặc nhảy quá xa, dùng thời gian nhận thực tế để tránh làm hỏng timeline.
+                sourceDelta = CalculateFallbackDelta(observedAt);
+            }
+
+            continuousTimestamp = unchecked(continuousTimestamp + sourceDelta);
         }
-        previous = source; observedAt = observed;
-        return current;
+
+        previousSourceTimestamp = sourceTimestamp;
+        previousObservedAt = observedAt;
+        return continuousTimestamp;
+    }
+
+    private uint CalculateFallbackDelta(DateTimeOffset observedAt)
+    {
+        var elapsedSeconds = (observedAt - previousObservedAt!.Value).TotalSeconds;
+        var elapsedTicks = elapsedSeconds * ClockRate;
+        return (uint)Math.Clamp(elapsedTicks, MinimumFallbackDelta, MaximumFallbackDelta);
     }
 }

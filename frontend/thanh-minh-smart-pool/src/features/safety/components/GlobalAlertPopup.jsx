@@ -39,7 +39,6 @@ export default function GlobalAlertPopup({ alert, isCritical, onDismiss, onViewL
           <Space wrap>
             {canViewDetail && <Button type="primary" size="small" onClick={detail}>Xem chi tiết</Button>}
             <AlertActionButtons alert={alert} onHandled={() => onDismiss(alert.id)} />
-            <Button type="text" size="small" onClick={() => onDismiss(alert.id)}>Đóng</Button>
           </Space>
         </div>
       }

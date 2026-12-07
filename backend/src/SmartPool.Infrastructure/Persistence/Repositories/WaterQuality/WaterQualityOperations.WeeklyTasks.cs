@@ -55,7 +55,7 @@ public sealed partial class WaterQualityOperations
             {
                 var slotTasks = new List<PoolDutySchedule>();
                 // Measurement gets first choice only among tasks that need an assignment.
-                var types = window.Id == FixedShifts.Morning.Id && recurrence is not null
+                var types = window.Id == FixedShifts.Afternoon.Id && recurrence is not null
                     ? new[] { PoolDutyTaskTypes.Measurement, PoolDutyTaskTypes.EquipmentChecklist }
                     : new[] { PoolDutyTaskTypes.EquipmentChecklist };
                 foreach (var type in types)
@@ -67,7 +67,7 @@ public sealed partial class WaterQualityOperations
                     var task = matches.SingleOrDefault();
                     if (task is not null && type == PoolDutyTaskTypes.Measurement && !HasTaskResult(task) &&
                         task.Status != "Cancelled" && task.ShiftId.HasValue && task.ShiftId != window.Id)
-                        throw new StaffConflictException($"Công việc đo UAT {task.Id} không thuộc ca sáng. Cần đối soát trước khi chuẩn bị tuần.");
+                        throw new StaffConflictException($"Công việc đo UAT {task.Id} không thuộc ca chiều. Cần đối soát trước khi chuẩn bị tuần.");
                     if (task is not null) existing++;
                     if (task is null && now >= LocalToUtc(date, window.EndTime)) continue;
                     if (task is null && type == PoolDutyTaskTypes.EquipmentChecklist &&
@@ -183,8 +183,8 @@ public sealed partial class WaterQualityOperations
         {
             if (now >= LocalToUtc(date, window.EndTime)) continue;
             var slot = tasks.Where(item => item.DutyDate == date && (item.TaskType == PoolDutyTaskTypes.Measurement
-                ? window.Id == FixedShifts.Morning.Id : item.InspectionWindow == InspectionWindow(window))).ToList();
-            missing += Math.Max(0, (window.Id == FixedShifts.Morning.Id ? 2 : 1) - slot.Count);
+                ? window.Id == FixedShifts.Afternoon.Id : item.InspectionWindow == InspectionWindow(window))).ToList();
+            missing += Math.Max(0, (window.Id == FixedShifts.Afternoon.Id ? 2 : 1) - slot.Count);
             var staff = shifts.Where(item => item.WorkDate == date && item.ShiftId == window.Id && CoversRecurringShift(item, window, date)).ToList();
             var lifeguards = staff.Where(item => item.Employee.User.Role!.Name.Equals("LIFEGUARD", StringComparison.OrdinalIgnoreCase))
                 .Select(item => item.EmployeeId).Distinct().Count();

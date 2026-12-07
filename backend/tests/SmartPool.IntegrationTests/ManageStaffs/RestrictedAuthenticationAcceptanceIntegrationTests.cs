@@ -118,11 +118,11 @@ public sealed class RestrictedAuthenticationAcceptanceIntegrationTests
         Assert.Equal("ADMIN_REQUIRED", forbidden.Code);
         // Customers are not employee reset targets.
         var customer = await wiring.CreateCustomerAsync();
-        var wrongTarget = await Assert.ThrowsAsync<StaffOnboardingException>(() => wiring.AdminReset(customer.Id, "customer@example.test"));
+        var wrongTarget = await Assert.ThrowsAsync<StaffOnboardingException>(() => wiring.AdminReset(customer.Id, customer.Email!));
         Assert.Contains(wrongTarget.Code, new[] { "EMPLOYEE_NOT_FOUND", "EMPLOYEE_REQUIRED" });
 
         // 11. Ordinary customer authentication still works.
-        var customerLogin = await wiring.Login("synthetic-customer", "Customer123!");
+        var customerLogin = await wiring.Login(customer.Username!, "Customer123!");
         Assert.False(customerLogin.MustChangePassword);
         Assert.NotNull(customerLogin.RefreshToken);
     }
@@ -294,7 +294,8 @@ public sealed class RestrictedAuthenticationAcceptanceIntegrationTests
         public async Task<User> CreateCustomerAsync()
         {
             var role = await context.Roles.FirstAsync(item => item.Name == "CUSTOMER" && item.IsDeleted != true);
-            var user = new User { Id = Guid.NewGuid(), Username = "synthetic-customer", Email = "customer@example.test",
+            var id = Guid.NewGuid();
+            var user = new User { Id = id, Username = $"synthetic-customer-{id:N}", Email = $"customer-{id:N}@example.test",
                 Status = "Active", IsDeleted = false, RoleId = role.Id, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
             user.PasswordHash = new PasswordHasherService().HashPassword(user, "Customer123!");
             context.Users.Add(user);

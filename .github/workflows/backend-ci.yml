@@ -69,4 +69,12 @@ jobs:
       - name: Test
         env:
           SMARTPOOL_CAMERA_TEST_FFMPEG: /usr/bin/ffmpeg
-        run: dotnet test SmartPoolManagementSystem.sln --no-build --verbosity normal --blame-hang-timeout 90s --blame-hang-dump-type none -- RunConfiguration.MaxCpuCount=1
+        run: dotnet test SmartPoolManagementSystem.sln --no-build --verbosity normal --logger trx --results-directory TestResults --blame-hang-timeout 90s --blame-hang-dump-type none -- RunConfiguration.MaxCpuCount=1
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: backend/TestResults/**
+          if-no-files-found: ignore

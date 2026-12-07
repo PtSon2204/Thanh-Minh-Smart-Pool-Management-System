@@ -19,21 +19,21 @@ public sealed class OperationalTaskExecutionIntegrationTests
         var user = await context.Users.SingleAsync(item => item.Id == fixture.EmployeeId);
         user.RoleId = await context.Roles.Where(item => item.Name == "LIFEGUARD").Select(item => item.Id).FirstAsync();
         await context.SaveChangesAsync();
-        await fixture.AddAssignmentAsync(monday, FixedShifts.Morning.Id);
+        await fixture.AddAssignmentAsync(monday, FixedShifts.Afternoon.Id);
         var operations = new WaterQualityOperations(context, fixture.Clock);
         var request = new EnsureOperationalTaskWeekCommand(monday) { ActorId = fixture.AdminId };
         var prepared = await operations.EnsureOperationalTaskWeekAsync(request, default);
         var measurement = Assert.Single(prepared.Tasks, item => item.DutyDate == monday && item.TaskType == PoolDutyTaskTypes.Measurement);
         var checklist = Assert.Single(prepared.Tasks, item => item.DutyDate == monday && item.TaskType == PoolDutyTaskTypes.EquipmentChecklist &&
-            item.ShiftId == FixedShifts.Morning.Id);
+            item.ShiftId == FixedShifts.Afternoon.Id);
         Assert.Contains(await operations.GetOperationalTaskAssigneesAsync(checklist.Id, default),
-            item => item.EmployeeId == fixture.EmployeeId && item.ShiftId == FixedShifts.Morning.Id);
+            item => item.EmployeeId == fixture.EmployeeId && item.ShiftId == FixedShifts.Afternoon.Id);
         var authorization = new OperationalTaskExecutionAuthorization(false, true, false, measurement.Revision, fixture.EmployeeId);
         var scheduled = measurement.ScheduledAtUtc!.Value;
         fixture.Clock.Now = new DateTimeOffset(scheduled.AddSeconds(-1));
         await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => operations.CreateWaterQualityLogAsync(
             CreateLog(measurement.Id, fixture.EmployeeId, fixture.Clock.Now.UtcDateTime, "WithinLimits"), default, authorization));
-        fixture.Clock.Now = new DateTimeOffset(monday.ToDateTime(FixedShifts.Morning.EndTime), TimeSpan.FromHours(7));
+        fixture.Clock.Now = new DateTimeOffset(monday.ToDateTime(FixedShifts.Afternoon.EndTime), TimeSpan.FromHours(7));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => operations.CreateWaterQualityLogAsync(
             CreateLog(measurement.Id, fixture.EmployeeId, fixture.Clock.Now.UtcDateTime, "WithinLimits"), default, authorization));
         fixture.Clock.Now = new DateTimeOffset(scheduled);
