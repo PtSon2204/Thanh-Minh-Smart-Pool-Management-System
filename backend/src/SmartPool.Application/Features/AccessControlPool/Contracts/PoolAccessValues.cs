@@ -4,6 +4,7 @@ namespace SmartPool.Application.Features.AccessControlPool.Contracts
     {
         public const string Active = "Active";
         public const string Used = "Used";
+        public const string Expired = "Expired";
         public const string Manual = "Manual";
         public const string Qr = "Qr";
         public const string Allowed = "Allowed";
@@ -14,6 +15,9 @@ namespace SmartPool.Application.Features.AccessControlPool.Contracts
 
         public static bool IsUsed(string? status) =>
             string.Equals(status, Used, StringComparison.OrdinalIgnoreCase);
+
+        public static bool IsExpired(string? status) =>
+            string.Equals(status, Expired, StringComparison.OrdinalIgnoreCase);
 
         public static bool IsAllowedEntryStatus(string? status) =>
             string.Equals(status, Allowed, StringComparison.OrdinalIgnoreCase);

@@ -17,5 +17,6 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Queries.GetMyTicke
         public string? CustomerName { get; set; }
         public int? RemainingEntries { get; set; }
         public int? TotalEntries { get; set; }
+        public bool IsExpired { get; set; }
     }
 }

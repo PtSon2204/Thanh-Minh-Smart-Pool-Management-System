@@ -126,6 +126,36 @@ public sealed class GetMyTicketsHandlerTests
         ticketRepo.Verify(r => r.GetTicketsByUserIdAsync(userId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact(DisplayName = "UTCID07 (N) - Vé quá hạn nhưng Status vẫn ACTIVE -> IsExpired true, vé còn hạn/đã dùng -> IsExpired false")]
+    public async Task UTCID07_ExpiredAndUsedTickets_ComputeIsExpiredCorrectly()
+    {
+        var userId = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 7, 6, 0, 0, TimeSpan.Zero);
+        var clock = new FixedTimeProvider(now);
+
+        var expiredUnknown = Ticket(userId, "QR-EXP", expiryDate: now.UtcDateTime.AddDays(-1), status: "ACTIVE");
+        var validTicket = Ticket(userId, "QR-OK", expiryDate: now.UtcDateTime.AddDays(1), status: "ACTIVE");
+        var usedExpired = Ticket(userId, "QR-USED", expiryDate: now.UtcDateTime.AddDays(-2), status: "Used");
+
+        var (ticketRepo, typeRepo, userRepo) = Repositories(
+            userId,
+            [expiredUnknown, validTicket, usedExpired],
+            [new TicketTypeEntity { Id = validTicket.TicketTypeId, Name = "Vé tháng", TicketCategory = "VE_THANG" }],
+            new UserEntity { Id = userId, Username = "customer" });
+
+        var result = await new GetMyTicketsHandler(ticketRepo.Object, typeRepo.Object, userRepo.Object, clock)
+            .Handle(new GetMyTicketsQuery { UserId = userId }, CancellationToken.None);
+
+        Assert.True(result.Single(x => x.QrCode == "QR-EXP").IsExpired);
+        Assert.False(result.Single(x => x.QrCode == "QR-OK").IsExpired);
+        Assert.False(result.Single(x => x.QrCode == "QR-USED").IsExpired);
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
+    }
+
     private static GetMyTicketsHandler Handler(
         Mock<ITicketOrderOperations> tickets,
         Mock<ITicketTypeOperations> ticketTypes,
