@@ -4,6 +4,34 @@ namespace SmartPool.UnitTests.Features.SafetyMonitoring.Audit;
 
 public sealed class RiskBoundaryAuditTests
 {
+    [Theory]
+    [InlineData(.499999, true)]
+    [InlineData(.5, true)]
+    [InlineData(.500001, false)]
+    public void Observe_WarningRatioBoundary_RequiresInclusiveThreshold(double threshold, bool warning)
+    {
+        var engine = new RiskDecisionEngine(new() { MinObservations = 2, WarningRatio = threshold });
+        Assert.Empty(engine.Observe(0, [Detection(label: "normal")]));
+        var decisions = engine.Observe(1, [Detection()]);
+        Assert.Equal(warning ? 1 : 0, decisions.Count);
+        if (warning) { Assert.Equal("WARNING", decisions[0].Severity); Assert.Equal(.5, decisions[0].Ratio); }
+    }
+
+    [Theory]
+    [InlineData(.499999, "CRITICAL")]
+    [InlineData(.5, "CRITICAL")]
+    [InlineData(.500001, "WARNING")]
+    public void Observe_CriticalRatioBoundary_RequiresInclusiveThresholdForEntireHold(double threshold, string severity)
+    {
+        var engine = new RiskDecisionEngine(new() { MinObservations = 2, WindowSeconds = 1,
+            CriticalRatio = threshold, CriticalHoldSeconds = 1 });
+        engine.Observe(0, [Detection()]);
+        Assert.Equal("WARNING", Assert.Single(engine.Observe(1, [Detection(label: "normal")])).Severity);
+        var decision = Assert.Single(engine.Observe(2, [Detection()]));
+        Assert.Equal(.5, decision.Ratio);
+        Assert.Equal(severity, decision.Severity);
+    }
+
     private static TrackedDetection Detection(double confidence = .9, double[]? box = null, string label = "drowning", string id = "1") =>
         new(id, label, confidence, box ?? [.1, .1, .8, .8]);
 

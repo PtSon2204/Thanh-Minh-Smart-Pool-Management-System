@@ -9,7 +9,7 @@ namespace SmartPool.API.Controllers;
 
 [ApiController]
 [Route("api/alerts")]
-[Authorize(Policy = AuthorizationPolicies.SafetyOperators)]
+[Authorize(Policy = AuthorizationPolicies.SafetyOperators)]//giới hạn quyền truy cập cho các operator an toàn, không cho phép người dùng bình thường truy cập.
 public sealed class AlertsController(ISender sender) : ControllerBase
 {
     [HttpGet]

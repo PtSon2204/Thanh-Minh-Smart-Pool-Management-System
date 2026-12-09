@@ -5,7 +5,7 @@ import BrowserCameraPreview from './BrowserCameraPreview'
 import { drawVideoRisks } from '../../safety/utils/drawVideoRisks'
 import { useCameraPlayout } from '../hooks/useCameraPlayout'
 import { useCameraStream } from '../hooks/useCameraStream'
-
+//memo: tránh render lại khi props không đổi, vì video và canvas không cần React render
 // Safety screens prefer source FPS and sample interpolated boxes on the displayed
 // RTP clock. Paired analyzed pixels are the fallback when that clock is unavailable.
 export const CameraVideoPlayer = memo(function CameraVideoPlayer({ equipment, risks = [], analysis = false, smooth = false, sampleRisks, sampleRisksWithDiagnostics, getPlayoutDelay }) {
@@ -46,8 +46,10 @@ export const CameraVideoPlayer = memo(function CameraVideoPlayer({ equipment, ri
     paintOverlay()
   }, [risks, equipment.id, state, analysis, useSmooth, paintOverlay])
 
-  useCameraPlayout({ videoRef, playoutRef, risksRef, delayRef, samplerRef, paintOverlay,
-    useSmooth, buffered, state, cameraId: equipment.id, setExactFallback, setBufferUnavailable })
+  useCameraPlayout({
+    videoRef, playoutRef, risksRef, delayRef, samplerRef, paintOverlay,
+    useSmooth, buffered, state, cameraId: equipment.id, setExactFallback, setBufferUnavailable
+  })
 
   // Canvas theo kích thước container (resize window / đổi cột grid).
   useEffect(() => {
@@ -66,8 +68,10 @@ export const CameraVideoPlayer = memo(function CameraVideoPlayer({ equipment, ri
     return () => video.removeEventListener('loadedmetadata', onMeta)
   }, [paintOverlay])
 
-  useCameraStream({ videoRef, reconnectRef, equipmentId: equipment.id, attempt, analysis,
-    useSmooth, buffered, setError, setState })
+  useCameraStream({
+    videoRef, reconnectRef, equipmentId: equipment.id, attempt, analysis,
+    useSmooth, buffered, setError, setState
+  })
 
   function retry() { setError(''); setState('connecting'); setAttempt(value => value + 1) }
 

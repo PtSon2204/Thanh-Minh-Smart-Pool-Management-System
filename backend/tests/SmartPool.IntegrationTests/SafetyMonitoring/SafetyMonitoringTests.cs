@@ -100,7 +100,6 @@ public sealed partial class SafetyMonitoringTests : IAsyncLifetime
             Assert.Equal(alertId, (await Repo(db).RecordAsync(Event(), default)).Alert.Id);
             var escalated = await Repo(db).RecordAsync(Event("CRITICAL"), default);
             Assert.Equal("COMPLETED", escalated.Alert.SnapshotStatus); Assert.Equal(alertId, escalated.Alert.Id);
-            Assert.Equal("COMPLETED", escalated.Alert.SnapshotStatus);
             Assert.False(string.IsNullOrWhiteSpace(escalated.Alert.ImageUrl));
             Assert.Equal(alertId, (await Repo(db).RecordAsync(Event("CRITICAL"), default)).Alert.Id);
         }

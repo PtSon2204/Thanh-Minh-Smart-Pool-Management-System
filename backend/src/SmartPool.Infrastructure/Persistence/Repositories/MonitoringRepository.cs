@@ -15,10 +15,12 @@ public sealed class MonitoringRepository(SmartPoolDbContext db) : IMonitoringRep
         x.Id, x.CamId, x.Cam == null ? null : x.Cam.Name, x.Cam == null ? null : x.Cam.Location,
         x.TrackId, x.RiskEpisode, x.SeverityLevel.ToUpper(), x.Status.ToUpper(), x.ImageUrl, x.SnapshotStatus,
         x.IncidentId, x.VerifiedBy, x.VerifiedAt, x.CreatedAt, x.Box)
-        { ObservedAt = DateTime.SpecifyKind(x.WarningTime, DateTimeKind.Utc),
-            HandledByName = x.Verifier == null ? null :
+    {
+        ObservedAt = DateTime.SpecifyKind(x.WarningTime, DateTimeKind.Utc),
+        HandledByName = x.Verifier == null ? null :
                 x.Verifier.UserProfile != null && x.Verifier.UserProfile.FullName.Trim() != ""
-                    ? x.Verifier.UserProfile.FullName : x.Verifier.Username };
+                    ? x.Verifier.UserProfile.FullName : x.Verifier.Username
+    };
 
     public async Task<AlertFilterOptions> FiltersAsync(CancellationToken ct)
     {
@@ -44,9 +46,14 @@ public sealed class MonitoringRepository(SmartPoolDbContext db) : IMonitoringRep
         if (request.Severity != null) query = query.Where(x => x.SeverityLevel.ToUpper() == request.Severity);
         if (request.FromTime is { } from) query = query.Where(x => x.WarningTime >= from.UtcDateTime);
         if (request.ToTime is { } to) query = query.Where(x => x.WarningTime <= to.UtcDateTime);
-        return new() { Items = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
+        return new()
+        {
+            Items = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
             .Skip((request.Page - 1) * request.PageSize).Take(request.PageSize).Select(Projection).ToListAsync(ct),
-            TotalCount = await query.CountAsync(ct), PageIndex = request.Page, PageSize = request.PageSize };
+            TotalCount = await query.CountAsync(ct),
+            PageIndex = request.Page,
+            PageSize = request.PageSize
+        };//trả về danh sách cảnh báo theo các tiêu chí lọc, phân trang và sắp xếp theo thời gian tạo và ID.
     }
 
     public async Task<AlertDto> GetAsync(Guid id, Guid userId, bool admin, CancellationToken ct) =>
@@ -82,7 +89,7 @@ public sealed class MonitoringRepository(SmartPoolDbContext db) : IMonitoringRep
             .Select(x => new { x.CamId, x.RiskEpisode }).SingleOrDefaultAsync(ct);
         // Serialize against WithCameraEpisodeAsync (which locks by cameraId) before locking the row.
         if (target?.CamId is Guid cameraId) await LockAsync($"camera:{cameraId:N}", ct);
-        if (target?.RiskEpisode?.LastIndexOf(':') is int separator && separator > 0) await LockAsync(target.RiskEpisode[..(separator + 1)], ct);
+        if (target?.RiskEpisode?.LastIndexOf(':') is int separator && separator > 0) await LockAsync(target.RiskEpisode[..(separator + 1)], ct);//cắt chuỗi prefix để lấy khóa cho episode.
         var warning = await db.Warnings.FromSqlInterpolated($"SELECT * FROM smart_pool.warnings WHERE id = {id} FOR UPDATE")
             .SingleOrDefaultAsync(ct) ?? throw new KeyNotFoundException();
         await db.Entry(warning).ReloadAsync(ct);
@@ -108,7 +115,7 @@ public sealed class MonitoringRepository(SmartPoolDbContext db) : IMonitoringRep
     private Task LockAsync(string prefix, CancellationToken ct)
     {
         var root = prefix.TrimEnd(':');
-        var key = BitConverter.ToInt64(SHA256.HashData(Encoding.UTF8.GetBytes(root)), 0);
+        var key = BitConverter.ToInt64(SHA256.HashData(Encoding.UTF8.GetBytes(root)), 0);//chuyển chuỗi thành số nguyên 64 bit để sử dụng với pg_advisory_xact_lock, đảm bảo khóa duy nhất cho mỗi tiền tố.
         return db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", ct);
     }
 

@@ -103,7 +103,7 @@ public sealed partial class SafetyMonitoringTests
             using var camera = JsonDocument.Parse(await created.Content.ReadAsStringAsync()); liveId = camera.RootElement.GetProperty("id").GetGuid();
             var output = Path.Combine(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS")!, listActionsOnly ? "list-browser" : overlayOnly ? "overlay-browser" : "edge-browser"); Directory.CreateDirectory(output);
             var start = new ProcessStartInfo("node") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
-            start.ArgumentList.Add(Path.Combine(RepositoryRoot(), "tools/testing/safety-browser-edges.mjs"));
+            start.ArgumentList.Add(Path.Combine(RepositoryRoot(), "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/Browser/safety-browser-edges.mjs"));
             using var child = Process.Start(start)!;
             var stdout = child.StandardOutput.ReadToEndAsync(); var stderr = child.StandardError.ReadToEndAsync();
             await child.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), identities, root = RepositoryRoot(), output, cameraId = liveId, overlayOnly, listActionsOnly })); child.StandardInput.Close();

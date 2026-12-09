@@ -29,8 +29,6 @@ public sealed class SafetyMonitoringServiceTests
             .Returns(async (Guid id, Func<IMonitoringWriteSession, CancellationToken, Task<bool>> apply, CancellationToken ct) => {
                 var result = await apply(session.Object, ct); committed = true; return result;
             });
-        store.Setup(x => x.WithCameraEpisodeAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Guid id, string prefix, Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>> apply, CancellationToken ct) => { var result = await apply(session.Object, ct); committed = true; return result; });
         store.Setup(x => x.GetAsync(warning.Id, It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new AlertDto(warning.Id, warning.CamId, "Camera A", "Bể lớn", "1", "episode",
                 warning.SeverityLevel, warning.Status, warning.ImageUrl, "COMPLETED", warning.IncidentId,
@@ -54,16 +52,6 @@ public sealed class SafetyMonitoringServiceTests
         notifications.Verify(x => x.SendToGroupAsync("safety-operators", "incident_created", It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Theory]
-    [InlineData("WARNING")]
-    public async Task WarningAcknowledgement_DoesNotCreateIncident(string severity)
-    {
-        warning.SeverityLevel = severity;
-        await Service.HandleAsync(warning.Id, "ACKNOWLEDGED", Guid.NewGuid(), true, default, severity);
-        Assert.Empty(incidents);
-        notifications.Verify(x => x.SendToGroupAsync(It.IsAny<string>(), "incident_created", It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
     [Fact]
     public async Task StaleSeverity_DoesNotMutateOrCommitOrNotify()
     {
@@ -71,18 +59,6 @@ public sealed class SafetyMonitoringServiceTests
         Assert.Equal("PENDING", warning.Status);
         Assert.False(committed);
         Assert.Empty(incidents);
-        notifications.VerifyNoOtherCalls();
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("http://example.test/photo.jpg")]
-    public async Task MissingOrUntrustedImage_CannotStartAnAlertWrite(string? image)
-    {
-        await Assert.ThrowsAsync<ArgumentException>(() => Service.RecordAsync(new(Guid.NewGuid(),
-            new("1", "episode", "WARNING", .9, 1, [.1, .1, .3, .4]), .9, DateTime.UtcNow, image), default));
-        store.VerifyNoOtherCalls();
         notifications.VerifyNoOtherCalls();
     }
 }

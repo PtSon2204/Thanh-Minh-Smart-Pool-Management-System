@@ -13,7 +13,7 @@ namespace SmartPool.IntegrationTests.SafetyMonitoring;
 
 public sealed partial class SafetyMonitoringTests
 {
-    [SafetyReportBrowserFact, Trait("PlanId", "UI-01"), Trait("PlanId", "UI-02"), Trait("PlanId", "UI-03"), Trait("PlanId", "UI-05"), Trait("PlanId", "UI-06"), Trait("PlanId", "MAN-04")]
+    [SafetyReportBrowserFact, Trait("TestLevel", "Acceptance"), Trait("PlanId", "UI-01"), Trait("PlanId", "UI-02"), Trait("PlanId", "UI-03"), Trait("PlanId", "UI-05"), Trait("PlanId", "UI-06"), Trait("PlanId", "MAN-04")]
     public async Task RealBrowser_UsesRealHttpHubAndDatabase_ForPopupLifecycleAcknowledgementAndManualRescue()
     {
         await using var app = await ApiAsync(configureTestRoutes: application => {
@@ -31,7 +31,7 @@ public sealed partial class SafetyMonitoringTests
             Directory.CreateDirectory(output);
             var start = new ProcessStartInfo("node") { UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
-            start.ArgumentList.Add(Path.Combine(RepositoryRoot(), "tools/testing/safety-browser-acceptance.mjs"));
+            start.ArgumentList.Add(Path.Combine(RepositoryRoot(), "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/Browser/safety-browser-acceptance.mjs"));
             using var child = Process.Start(start)!;
             var stdout = child.StandardOutput.ReadToEndAsync(); var stderr = child.StandardError.ReadToEndAsync();
             var guardToken = await TokenAsync(app, "LIFEGUARD");
@@ -51,6 +51,8 @@ public sealed partial class SafetyMonitoringTests
             Assert.Equal("ACKNOWLEDGED", warning.Status);
             Assert.Equal(2, await verify.Incidents.CountAsync()); // One AI acknowledgement and one manual activation.
             Assert.Equal(1, await verify.Incidents.CountAsync(x => x.WarningId == warning.Id));
+            var manual = await verify.Incidents.AsNoTracking().SingleAsync(x => x.WarningId == null);
+            Assert.Equal("Pending", manual.Status); // Stop only stops the local announcement.
         } finally { await app.StopAsync(); }
     }
 }

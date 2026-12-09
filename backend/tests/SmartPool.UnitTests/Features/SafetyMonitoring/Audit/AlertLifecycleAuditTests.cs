@@ -45,7 +45,7 @@ public sealed class AlertLifecycleAuditTests
         repository.Setup(x => x.GetAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), cancellation.Token)).ReturnsAsync(() => Dto());
         repository.Setup(x => x.FindEpisodeAsync(It.IsAny<string>(), cancellation.Token)).ReturnsAsync(() => current);
         repository.Setup(x => x.WithCameraEpisodeAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>>>(), cancellation.Token))
-            .Returns(async (Guid id, string prefix, Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>> apply, CancellationToken ct) => { var result = await apply(session.Object, ct); prefixes.Add($"camera:{id:N}"); committed = true; return result; });
+            .Returns(async (Guid id, string prefix, Func<IMonitoringWriteSession, CancellationToken, Task<(Guid Id, string? Event)>> apply, CancellationToken ct) => { var result = await apply(session.Object, ct); prefixes.Add(prefix); committed = true; return result; });
         notifications.Setup(x => x.SendToGroupAsync("safety-operators", It.IsAny<string>(), It.IsAny<object>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, object, CancellationToken>((group, name, dto, ct) => { Assert.True(committed); events.Add(name); })
             .Returns(Task.CompletedTask);
@@ -259,13 +259,49 @@ public sealed class AlertLifecycleAuditTests
         notifications.Verify(x => x.SendToGroupAsync("safety-operators", "alert_created", It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData("camera")]
+    [InlineData("track")]
+    [InlineData("episode")]
     [Trait("Function", "SafetyMonitoringService.RecordAsync")]
-    public async Task RecordAsync_DifferentCameras_UsesSeparateEpisodeLockKeys()
+    public async Task RecordAsync_DifferentIdentities_UsesSeparateEpisodePrefixes(string changed)
     {
         var command = Command(); await Service.RecordAsync(command, cancellation.Token);
-        current = null; await Service.RecordAsync(command with { CameraId = Guid.NewGuid() }, cancellation.Token);
+        current = null;
+        var other = changed switch {
+            "camera" => command with { CameraId = Guid.NewGuid() },
+            "track" => command with { Decision = command.Decision with { TrackId = "other" } },
+            _ => command with { Decision = command.Decision with { Episode = "other" } }
+        };
+        await Service.RecordAsync(other, cancellation.Token);
         Assert.Equal(2, prefixes.Distinct().Count()); Assert.Equal(2, added.Count);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PrepareSnapshotAsync_NewAlert_PreservesReservedIdUnlessAlreadyUsed(bool reused)
+    {
+        current = reused ? Existing("CANCELLED", elapsed: 15) : null;
+        var reserved = current?.Id ?? Guid.NewGuid();
+        var target = await Service.PrepareSnapshotAsync(Command() with { AlertId = reserved }, cancellation.Token);
+        Assert.NotNull(target);
+        Assert.NotEqual(Guid.Empty, target.Value);
+        Assert.Equal(!reused, target == reserved);
+        Assert.Empty(added); Assert.Empty(events); Assert.False(committed);
+    }
+
+    [Fact]
+    public async Task HandleAsync_UpdatePublicationFails_StillPublishesIncidentAndReturnsCommittedResult()
+    {
+        current = Existing(severity: "CRITICAL");
+        notifications.Setup(x => x.SendToGroupAsync("safety-operators", "alert_updated", It.IsAny<object>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new IOException("transport failed"));
+        var result = await Service.HandleAsync(current.Id, "ACKNOWLEDGED", user, true, cancellation.Token, "CRITICAL");
+        Assert.True(committed);
+        Assert.Equal("ACKNOWLEDGED", result.Status);
+        Assert.Equal(Assert.Single(incidents).Id, result.IncidentId);
+        Assert.Equal(new[] { "incident_created" }, events);
     }
 
     [Theory]

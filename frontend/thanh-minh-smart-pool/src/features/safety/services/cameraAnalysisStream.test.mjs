@@ -123,3 +123,28 @@ test('unsubscribing the last viewer leaves the camera group', async () => {
   await f.flush()
   assert.deepEqual(f.invokes.at(-1), { name: 'UnsubscribeCameraAnalysis', args: ['cam-1'] })
 })
+
+test('card and modal share one subscription and closing either keeps the other receiving frames', async () => {
+  const f = fixture()
+  const card = [], modal = []
+  const closeCard = f.context.subscribeCameraAnalysis('CAM-1', value => card.push(value))
+  const closeModal = f.context.subscribeCameraAnalysis('cam-1', value => modal.push(value))
+  await f.flush()
+  assert.equal(f.invokes.filter(value => value.name === 'SubscribeCameraAnalysis').length, 1)
+  const first = { cameraId: 'CAM-1', frameId: 'shared' }
+  f.push(first)
+  assert.deepEqual(card, [first])
+  assert.deepEqual(modal, [first])
+  closeCard()
+  await f.flush()
+  assert.equal(f.invokes.filter(value => value.name === 'UnsubscribeCameraAnalysis').length, 0)
+  const second = { cameraId: 'cam-1', frameId: 'modal-only' }
+  f.push(second)
+  assert.deepEqual(card, [first])
+  assert.deepEqual(modal, [first, second])
+  closeModal()
+  await f.flush()
+  assert.equal(f.invokes.filter(value => value.name === 'UnsubscribeCameraAnalysis').length, 1)
+  f.push({ cameraId: 'cam-1', frameId: 'after-unmount' })
+  assert.deepEqual(modal, [first, second])
+})
