@@ -18,6 +18,70 @@ namespace SmartPool.IntegrationTests.ManageServices;
 public sealed class RentalWorkflowIntegrationTests
 {
     [Fact]
+    public async Task NewFractionalCashPriceIsRejectedEvenWhenLineTotalIsWholeWithoutWrites()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        await using var db = fixture.Context();
+        await db.Products.Where(x => x.Id == fixture.FirstId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.Price, 10000.5m));
+        var request = fixture.Request(2);
+        request.Items[0].ExpectedUnitPrice = 10000.5m;
+        var orderCount = await db.Orders.CountAsync();
+        var paymentCount = await db.Payments.CountAsync();
+        var failure = await Assert.ThrowsAsync<ValidationException>(() =>
+            fixture.Operations(db).CheckoutRentalAsync(request, default));
+        Assert.Contains(failure.Errors, x => x.PropertyName == "Items[0].ExpectedUnitPrice");
+        Assert.Equal(orderCount, await db.Orders.CountAsync());
+        Assert.Equal(paymentCount, await db.Payments.CountAsync());
+        Assert.False(await db.RentalTransactions.AnyAsync(x => x.Id == request.RequestId));
+        Assert.False(await db.Rentals.AnyAsync(x => x.ProductId == fixture.FirstId));
+        Assert.False(await db.InventoryLogs.AnyAsync(x => x.ProductId == fixture.FirstId));
+        Assert.Equal(5, await db.Products.Where(x => x.Id == fixture.FirstId).Select(x => x.StockQuantity).SingleAsync());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StoredFractionalCashRequestStillReplaysAndChangedBodyConflicts(bool manual)
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        await using var db = fixture.Context();
+        var request = fixture.Request(1);
+        var operations = fixture.Operations(db);
+        var result = await operations.CheckoutRentalAsync(request, default);
+        // Model a pre-fix receipt without passing a new fractional collection through the fixed code.
+        request.Items[0].ExpectedUnitPrice = 10000.5m;
+        result.TotalAmount = result.FinalAmount = result.RentalFeeTotal = 10000.5m;
+        result.TotalCollected = 30000.5m;
+        result.Rentals[0].FeeAmount = 10000.5m;
+        var oldHash = Hash(new { Operation = "Collection", request.OperatorId,
+            CustomerName = request.CustomerName!.Trim(), CustomerPhone = request.CustomerPhone!.Trim(), request.CollectionConfirmed,
+            Items = request.Items.OrderBy(x => x.ProductId).Select(x => new { x.ProductId, x.Quantity, x.ExpectedUnitPrice }).ToArray() });
+        var savedHash = manual ? oldHash : Hash(new { Method = "CASH", PayloadHash = oldHash });
+        var snapshot = System.Text.Json.JsonSerializer.Serialize(result);
+        await db.RentalTransactions.Where(x => x.Id == request.RequestId).ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.RequestHash, savedHash).SetProperty(x => x.ResultJson, snapshot)
+            .SetProperty(x => x.FeeAmount, 10000.5m));
+        await db.Payments.Where(x => x.OrderId == result.OrderId).ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.PaymentMethod, manual ? "MANUAL" : "CASH").SetProperty(x => x.Amount, 10000.5m));
+        await db.Orders.Where(x => x.Id == result.OrderId).ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.TotalAmount, 10000.5m).SetProperty(x => x.FinalAmount, 10000.5m));
+        await db.OrderDetails.Where(x => x.OrderId == result.OrderId).ExecuteUpdateAsync(s => s.SetProperty(x => x.UnitPrice, 10000.5m));
+        await db.Rentals.Where(x => x.OrderId == result.OrderId).ExecuteUpdateAsync(s => s.SetProperty(x => x.FeeAmount, 10000.5m));
+        db.ChangeTracker.Clear();
+
+        var replay = await operations.CheckoutRentalAsync(request, default);
+        Assert.Equal(result.OrderId, replay.OrderId);
+        Assert.Equal(10000.5m, replay.RentalFeeTotal);
+        Assert.Equal(snapshot, await db.RentalTransactions.Where(x => x.Id == request.RequestId).Select(x => x.ResultJson).SingleAsync());
+        Assert.Equal(savedHash, await db.RentalTransactions.Where(x => x.Id == request.RequestId).Select(x => x.RequestHash).SingleAsync());
+        Assert.Single(await db.Payments.Where(x => x.OrderId == result.OrderId).ToListAsync());
+        Assert.Equal(4, await db.Products.Where(x => x.Id == fixture.FirstId).Select(x => x.StockQuantity).SingleAsync());
+        request.Items[0].Quantity = 2;
+        await Assert.ThrowsAsync<ServiceConflictException>(() => operations.CheckoutRentalAsync(request, default));
+    }
+
+    [Fact]
     public async Task R1_checkout_rejects_settlement_request_ids_and_missing_payment_receipts()
     {
         await using var fixture = await Fixture.CreateAsync();

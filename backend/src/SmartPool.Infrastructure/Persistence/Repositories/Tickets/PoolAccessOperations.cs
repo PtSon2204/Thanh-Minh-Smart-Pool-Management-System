@@ -111,6 +111,17 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 return await SaveResultAsync(ticket, inputMode, operatorId, utcNow, false, "AlreadyEnteredToday", transaction, cancellationToken);
             }
 
+            // Share the authoritative configuration row until this admission commits.
+            // A concurrent maintenance UPDATE either completes before this read or waits for this transaction.
+            var operationalConfig = await _context.PoolOperationalConfigs
+                .FromSqlRaw("""SELECT * FROM smart_pool."PoolOperationalConfigs" LIMIT 1 FOR SHARE""")
+                .AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+            if (operationalConfig?.OperationalStatus == "Maintenance")
+            {
+                return await SaveResultAsync(ticket, inputMode, operatorId, utcNow, false,
+                    "PoolMaintenance", transaction, cancellationToken);
+            }
+
             int toDeduct = 1;
             if (category == TicketCategoryEnum.VE_LUOT)
             {
@@ -349,6 +360,7 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
         {
             return reason switch
             {
+                "PoolMaintenance" => "Bể bơi đang bảo trì. Tạm dừng xác nhận lượt vào bể; vé chưa bị trừ lượt.",
                 "Allowed" => "Vé hợp lệ. Đã xác nhận lượt vào bể.",
                 "TicketNotFound" => "Không tìm thấy vé.",
                 "TicketInactive" => "Vé không còn hiệu lực.",

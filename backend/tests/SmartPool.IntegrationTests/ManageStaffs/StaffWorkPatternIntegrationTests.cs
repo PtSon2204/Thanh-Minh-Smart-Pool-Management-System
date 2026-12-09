@@ -10,6 +10,29 @@ namespace SmartPool.IntegrationTests.ManageStaffs;
 public sealed class StaffWorkPatternIntegrationTests
 {
     [Fact]
+    public async Task ScheduleReadLoadsOriginAfterTrackingIsCleared()
+    {
+        await using var fixture = await StaffWorkPatternTestFixture.CreateAsync();
+        var command = fixture.PatternCommand(fixture.Contract(fixture.Today.AddDays(3)), fixture.Today, 0);
+        await fixture.ConfirmAsync(command, await fixture.PreviewAsync(command), Guid.NewGuid());
+        var manual = await fixture.AddAssignmentAsync(fixture.Today.AddDays(5), fixture.AfternoonShiftId);
+        var generatedIds = await fixture.Context.EmployeeShifts
+            .Where(row => row.EmployeeId == fixture.EmployeeId && row.ScheduleChangeId != null)
+            .Select(row => row.Id).ToListAsync();
+        Assert.NotEmpty(generatedIds);
+        fixture.Context.ChangeTracker.Clear();
+
+        var response = await fixture.Operations.GetScheduleAsync(new()
+        { EmployeeId = fixture.EmployeeId, RequireEmployee = true, PageSize = 100 }, default);
+
+        Assert.All(response.Items.Where(row => generatedIds.Contains(row.Id)), row => Assert.True(row.IsWorkPatternGenerated));
+        Assert.Equal(generatedIds.Count, response.Items.Count(row => row.IsWorkPatternGenerated));
+        Assert.False(Assert.Single(response.Items, row => row.Id == manual.Id).IsWorkPatternGenerated);
+        Assert.All(response.Items, row => Assert.Equal(fixture.EmployeeId, row.EmployeeId));
+        Assert.Equal(generatedIds.Count + 1, response.TotalCount);
+    }
+
+    [Fact]
     public async Task SameDayContractRestoresOnlyContractOwnedLocksAndPreservesTodayShifts()
     {
         await using var fixture = await StaffWorkPatternTestFixture.CreateAsync();

@@ -48,6 +48,10 @@ public sealed partial class ServiceOperations
                 ?? throw new KeyNotFoundException("Không tìm thấy sản phẩm cho thuê.");
             EnsureRentalAvailability(product, item.Quantity);
             if (product.Price != item.ExpectedUnitPrice) throw new ServiceConflictException("Giá thuê đã thay đổi. Hãy lấy báo giá mới.");
+            // Only new collections reach this check. Saved legacy requests must still replay unchanged.
+            if (product.Price != decimal.Truncate(product.Price))
+                throw new ValidationException([new FluentValidation.Results.ValidationFailure(
+                    $"Items[{command.Items.IndexOf(item)}].ExpectedUnitPrice", "Đơn giá thuê phải là số tiền đồng.")]);
             products.Add(product.Id, product);
         }
 

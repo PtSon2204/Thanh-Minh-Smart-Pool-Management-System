@@ -144,11 +144,12 @@ export default function ServiceFormModal({ open, onClose, service }) {
           label="Giá thuê mỗi đơn vị (VNĐ)"
           name="price"
           rules={[
+            { type: "integer", message: "Giá dịch vụ phải là số nguyên VND." },
             { required: true, message: "Nhập giá thuê." },
             { type: "number", min: 0, message: "Giá không được âm." },
           ]}
         >
-          <InputNumber min={0} className="service-full-width" />
+          <InputNumber min={0} step={1} className="service-full-width" />
         </Form.Item>
         {!isEditing && (
           <Form.Item

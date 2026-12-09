@@ -97,6 +97,8 @@
   font-size: var(--daily-sales-caption);
 }
 
+.daily-sales-metric-state { font-size: var(--daily-sales-body); font-weight: 500; }
+
 .daily-sales-panel h2 { margin: 0; font-size: var(--daily-sales-section); }
 .daily-sales-hourly { height: var(--daily-sales-hourly-height); margin-top: var(--space-6); }
 .daily-sales-breakdowns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
