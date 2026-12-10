@@ -542,6 +542,45 @@ public sealed class AlertLifecycleAuditTests
         session.Verify(x => x.UpdateIncidentImageAsync(It.IsAny<Guid>(), url, cancellation.Token), linked ? Times.Once : Times.Never);
     }
 
+    [Fact(DisplayName = "MSA-AL-UT-033-01 | CancelExpiredAsync_PendingAlert_CancelsWithoutAttributingUserOrCreatingIncident")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "MSA-AL-UT-033-01")]
+    public async Task CancelExpiredAsync_PendingAlert_CancelsWithoutAttributingUserOrCreatingIncident()
+    {
+        current = Existing();
+        current.VerifiedBy = null;
+        await Service.CancelExpiredAsync(current.Id, current.WarningTime, cancellation.Token);
+        Assert.Equal("CANCELLED", current.Status);
+        Assert.Null(current.VerifiedBy);
+        Assert.Equal(clock.GetUtcNow().UtcDateTime, current.VerifiedAt);
+        Assert.Equal(clock.GetUtcNow().UtcDateTime, current.UpdatedAt);
+        Assert.Empty(incidents);
+        Assert.Equal(new[] { "alert_updated" }, events);
+    }
+
+    [Theory]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [InlineData("MSA-AL-UT-034-01", "ACKNOWLEDGED", false)]
+    [InlineData("MSA-AL-UT-034-02", "CANCELLED", false)]
+    [InlineData("MSA-AL-UT-034-03", "PENDING", true)]
+    public async Task CancelExpiredAsync_HandledOrEscalatedSinceSweep_PreservesCurrentDecision(string testCaseId, string status, bool escalated)
+    {
+        _ = testCaseId;
+        current = Existing(status);
+        var observed = current.WarningTime;
+        if (escalated) current.WarningTime = observed.AddSeconds(1);
+        var handledBy = current.VerifiedBy;
+        var handledAt = current.VerifiedAt;
+        await Service.CancelExpiredAsync(current.Id, observed, cancellation.Token);
+        Assert.Equal(status, current.Status);
+        Assert.Equal(handledBy, current.VerifiedBy);
+        Assert.Equal(handledAt, current.VerifiedAt);
+        Assert.Empty(events);
+        Assert.Empty(incidents);
+    }
+
     private sealed class FrozenClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);

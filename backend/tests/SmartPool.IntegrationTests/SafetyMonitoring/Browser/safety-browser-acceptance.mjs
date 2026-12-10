@@ -58,20 +58,53 @@ try {
     await page.waitForTimeout(100);
   }
   assert.equal(await popup.count(), 0);
-  const pending = await fetch(`${apiBase}/api/alerts/${warning.id}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json());
-  assert.equal(pending.status, 'PENDING');
-  checks.push('UI-02: camera cleared event dismisses popup without handling persisted warning');
-  // A fresh browser identity mount can restore the pending row through real HTTP.
+  let cancelled;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    cancelled = await fetch(`${apiBase}/api/alerts/${warning.id}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json());
+    if (cancelled.status === 'CANCELLED') break;
+    await page.waitForTimeout(100);
+  }
+  assert.equal(cancelled.status, 'CANCELLED');
+  assert.equal(cancelled.handledBy, null);
+  assert.ok(cancelled.handledAt);
+  assert.equal(cancelled.incidentId, null);
+  checks.push('UI-02: camera recovery persists automatic cancellation without a handler or incident');
   await page.reload();
+  await page.getByRole('button', { name: 'KÍCH HOẠT NGAY', exact: false }).waitFor();
+  await page.waitForTimeout(500);
+  assert.equal(await popup.count(), 0, 'reload must not restore an automatically cancelled warning');
+  await page.goto(new URL('/admin/safety/alerts', server.resolvedUrls.local[0]).href);
+  const cancelledRow = page.getByRole('row').filter({ hasText: 'Đã hủy' });
+  await cancelledRow.waitFor();
+  assert.equal(await cancelledRow.getByRole('cell', { name: 'Đã hủy', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('cell', { name: 'CANCELLED', exact: true }).count(), 0);
+  await cancelledRow.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
+  const cancelledDetails = page.getByRole('dialog');
+  await cancelledDetails.getByText('Hệ thống tự hủy', { exact: false }).waitFor();
+  await cancelledDetails.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.goto(url);
+  // Only a new risk episode can now be acknowledged.
+  await request('/test/safety/risk/CRITICAL?episode=browser-after-auto-cancel');
+  await popup.waitFor();
   await popup.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: 'Camera LIVE' });
   await dialog.getByText('Camera A', { exact: true }).first().waitFor();
+  await dialog.getByText('Chờ xử lý', { exact: true }).waitFor();
   await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await page.waitForFunction(() => window.__spoken.length === 1);
   assert.equal(await page.evaluate(() => window.__spoken[0]), 'Sự cố khẩn cấp xảy ra ở khu vực Area A.');
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => window.__spoken.length), 1);
   checks.push('UI-03/UI-06: modal acknowledgement reaches backend, HTTP echo and Hub produce one speech request');
+  await page.goto(new URL('/admin/safety/alerts', server.resolvedUrls.local[0]).href);
+  await page.getByRole('cell', { name: 'Đã tiếp nhận', exact: true }).waitFor();
+  assert.equal(await page.getByRole('cell', { name: 'ACKNOWLEDGED', exact: true }).count(), 0);
+  await page.getByRole('combobox', { name: 'Trạng thái cảnh báo', exact: true }).click();
+  await page.locator('.ant-select-dropdown:visible .ant-select-item-option-content').getByText('Đã hủy', { exact: true }).click();
+  await page.getByRole('cell', { name: 'Đã tiếp nhận', exact: true }).waitFor({ state: 'detached' });
+  await page.getByRole('cell', { name: 'Đã hủy', exact: true }).waitFor();
+  checks.push('UI-02: Vietnamese table/detail labels match the status filter and CANCELLED filtering returns the expired alert');
+  await page.goto(url);
   }
   if (scenario === "full" || scenario === "manual-cancel") {
   await page.getByRole('button', { name: 'KÍCH HOẠT NGAY', exact: false }).click();

@@ -16697,6 +16697,378 @@
         "Not Executed",
         "Not Executed"
       ]
+    },
+    {
+      "id": "MSA-AL-UT-024-01",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "method": "CurrentRisk_KeepsOldAlertOpen_ThenExpiresAfterTenSecondsWithoutEvidence",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests",
+      "row": 0,
+      "args": [],
+      "parameters": [],
+      "original_method": "CurrentRisk_KeepsOldAlertOpen_ThenExpiresAfterTenSecondsWithoutEvidence",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests.CurrentRisk_KeepsOldAlertOpen_ThenExpiresAfterTenSecondsWithoutEvidence"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-025-01",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "method": "AllRisksClear_ExpiresImmediatelyEvenForRecentAlert",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests",
+      "row": 0,
+      "args": [],
+      "parameters": [],
+      "original_method": "AllRisksClear_ExpiresImmediatelyEvenForRecentAlert",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests.AllRisksClear_ExpiresImmediatelyEvenForRecentAlert"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-026-01",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "method": "UnrelatedOrOldClearFrame_DoesNotCancelRecentAlert",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests",
+      "row": 0,
+      "args": [
+        "\"MSA-AL-UT-026-01\"",
+        "\"stale\""
+      ],
+      "parameters": [
+        "testCaseId",
+        "kind"
+      ],
+      "original_method": "UnrelatedOrOldClearFrame_DoesNotCancelRecentAlert",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests.UnrelatedOrOldClearFrame_DoesNotCancelRecentAlert"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-026-02",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "method": "UnrelatedOrOldClearFrame_DoesNotCancelRecentAlert",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests",
+      "row": 1,
+      "args": [
+        "\"MSA-AL-UT-026-02\"",
+        "\"other-camera\""
+      ],
+      "parameters": [
+        "testCaseId",
+        "kind"
+      ],
+      "original_method": "UnrelatedOrOldClearFrame_DoesNotCancelRecentAlert",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests.UnrelatedOrOldClearFrame_DoesNotCancelRecentAlert"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-026-03",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "method": "UnrelatedOrOldClearFrame_DoesNotCancelRecentAlert",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests",
+      "row": 2,
+      "args": [
+        "\"MSA-AL-UT-026-03\"",
+        "\"older-than-alert\""
+      ],
+      "parameters": [
+        "testCaseId",
+        "kind"
+      ],
+      "original_method": "UnrelatedOrOldClearFrame_DoesNotCancelRecentAlert",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests.UnrelatedOrOldClearFrame_DoesNotCancelRecentAlert"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-027-01",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "method": "AnotherTrack_DoesNotKeepExpiredAlertOpen",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests",
+      "row": 0,
+      "args": [],
+      "parameters": [],
+      "original_method": "AnotherTrack_DoesNotKeepExpiredAlertOpen",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests.AnotherTrack_DoesNotKeepExpiredAlertOpen"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-028-01",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "method": "LatchedTrackWithoutDetection_DoesNotKeepExpiredAlertOpen",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests",
+      "row": 0,
+      "args": [],
+      "parameters": [],
+      "original_method": "LatchedTrackWithoutDetection_DoesNotKeepExpiredAlertOpen",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests.LatchedTrackWithoutDetection_DoesNotKeepExpiredAlertOpen"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-029-01",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "method": "SameTrackInNewEpisode_CancelsOldAlertImmediately",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests",
+      "row": 0,
+      "args": [],
+      "parameters": [],
+      "original_method": "SameTrackInNewEpisode_CancelsOldAlertImmediately",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests.SameTrackInNewEpisode_CancelsOldAlertImmediately"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-030-01",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "method": "OwnRiskEndsWhileOtherTrackContinues_CancelsImmediately",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests",
+      "row": 0,
+      "args": [],
+      "parameters": [],
+      "original_method": "OwnRiskEndsWhileOtherTrackContinues_CancelsImmediately",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests.OwnRiskEndsWhileOtherTrackContinues_CancelsImmediately"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-031-01",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "method": "RepeatedCurrentEvidence_RenewsFallbackFromLastObservation",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests",
+      "row": 0,
+      "args": [],
+      "parameters": [],
+      "original_method": "RepeatedCurrentEvidence_RenewsFallbackFromLastObservation",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests.RepeatedCurrentEvidence_RenewsFallbackFromLastObservation"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-032-01",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "method": "StaleEvidenceOrFutureFrame_DoesNotRenewFallback",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests",
+      "row": 0,
+      "args": [],
+      "parameters": [],
+      "original_method": "StaleEvidenceOrFutureFrame_DoesNotRenewFallback",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.AlertExpiryTrackerTests.StaleEvidenceOrFutureFrame_DoesNotRenewFallback"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-033-01",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "method": "CancelExpiredAsync_PendingAlert_CancelsWithoutAttributingUserOrCreatingIncident",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.Audit.AlertLifecycleAuditTests",
+      "row": 0,
+      "args": [],
+      "parameters": [],
+      "original_method": "CancelExpiredAsync_PendingAlert_CancelsWithoutAttributingUserOrCreatingIncident",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.Audit.AlertLifecycleAuditTests.CancelExpiredAsync_PendingAlert_CancelsWithoutAttributingUserOrCreatingIncident"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-034-01",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "method": "CancelExpiredAsync_HandledOrEscalatedSinceSweep_PreservesCurrentDecision",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.Audit.AlertLifecycleAuditTests",
+      "row": 0,
+      "args": [
+        "\"MSA-AL-UT-034-01\"",
+        "\"ACKNOWLEDGED\"",
+        "false"
+      ],
+      "parameters": [
+        "testCaseId",
+        "status",
+        "escalated"
+      ],
+      "original_method": "CancelExpiredAsync_HandledOrEscalatedSinceSweep_PreservesCurrentDecision",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.Audit.AlertLifecycleAuditTests.CancelExpiredAsync_HandledOrEscalatedSinceSweep_PreservesCurrentDecision"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-034-02",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "method": "CancelExpiredAsync_HandledOrEscalatedSinceSweep_PreservesCurrentDecision",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.Audit.AlertLifecycleAuditTests",
+      "row": 1,
+      "args": [
+        "\"MSA-AL-UT-034-02\"",
+        "\"CANCELLED\"",
+        "false"
+      ],
+      "parameters": [
+        "testCaseId",
+        "status",
+        "escalated"
+      ],
+      "original_method": "CancelExpiredAsync_HandledOrEscalatedSinceSweep_PreservesCurrentDecision",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.Audit.AlertLifecycleAuditTests.CancelExpiredAsync_HandledOrEscalatedSinceSweep_PreservesCurrentDecision"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
+    },
+    {
+      "id": "MSA-AL-UT-034-03",
+      "framework": "xunit",
+      "level": "Unit",
+      "module": "MSA-AL",
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "method": "CancelExpiredAsync_HandledOrEscalatedSinceSweep_PreservesCurrentDecision",
+      "class_name": "SmartPool.UnitTests.Features.SafetyMonitoring.Audit.AlertLifecycleAuditTests",
+      "row": 2,
+      "args": [
+        "\"MSA-AL-UT-034-03\"",
+        "\"PENDING\"",
+        "true"
+      ],
+      "parameters": [
+        "testCaseId",
+        "status",
+        "escalated"
+      ],
+      "original_method": "CancelExpiredAsync_HandledOrEscalatedSinceSweep_PreservesCurrentDecision",
+      "original_ids": [
+        "SmartPool.UnitTests.Features.SafetyMonitoring.Audit.AlertLifecycleAuditTests.CancelExpiredAsync_HandledOrEscalatedSinceSweep_PreservesCurrentDecision"
+      ],
+      "dependency": "Deterministic clock and camera metadata; repository and notifications mocked at component boundaries",
+      "rounds": [
+        "Not Executed",
+        "Not Executed",
+        "Not Executed"
+      ]
     }
   ]
 }

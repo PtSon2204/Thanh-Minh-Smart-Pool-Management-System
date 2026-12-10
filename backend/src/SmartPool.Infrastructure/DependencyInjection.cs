@@ -246,6 +246,7 @@ namespace SmartPool.Infrastructure
             services.AddHostedService<SmartPool.Infrastructure.SafetyMonitoring.SnapshotUploadWorker>();
             services.AddHostedService<SmartPool.Infrastructure.SafetyMonitoring.AlertSnapshotStagingWorker>();//ghi nhận snapshot từ camera, lưu tạm vào staging folder
             services.AddHostedService<SmartPool.Infrastructure.SafetyMonitoring.LiveMonitoringWorker>();
+            services.AddHostedService<SmartPool.Infrastructure.SafetyMonitoring.AlertExpiryWorker>();
             services.AddHostedService<TicketExpiryReminderWorker>();
             // Lịch trực bể đồng bộ trực tiếp từ Lịch làm việc (employee_shifts) do Admin phân công,
             // không tự sinh bản ghi giả qua PoolDutyAutoAssignWorker.

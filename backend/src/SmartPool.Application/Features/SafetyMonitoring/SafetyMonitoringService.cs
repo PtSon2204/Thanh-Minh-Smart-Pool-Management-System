@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SmartPool.Application.Interfaces.Services;
@@ -136,6 +134,26 @@ public sealed class SafetyMonitoringService(IMonitoringRepository repository, IN
         await PublishAsync(AlertUpdatedEvent, await repository.GetAsync(id, Guid.Empty, true, ct));
     }
 
+    public async Task CancelExpiredAsync(Guid id, DateTime expectedObservedAt, CancellationToken ct)
+    {
+        var changed = await repository.WithAlertAsync(id, (session, _) =>
+        {
+            var warning = session.Current;
+            // The same lock as manual decisions/escalations protects a newer
+            // alert version or a user's decision from a delayed expiry sweep.
+            if (warning is null || !string.Equals(warning.Status, StatusPending, StringComparison.OrdinalIgnoreCase)
+                || warning.WarningTime != expectedObservedAt)
+                return Task.FromResult(false);
+
+            warning.Status = StatusCancelled;
+            warning.VerifiedBy = null;
+            warning.VerifiedAt = Now;
+            warning.UpdatedAt = Now;
+            return Task.FromResult(true);
+        }, ct);
+        if (changed) await PublishAsync(AlertUpdatedEvent, await repository.GetAsync(id, Guid.Empty, true, ct));
+    }
+
     private void ApplyManualDecision(Warning warning, string action, Guid userId)
     {
         var now = Now;
@@ -230,13 +248,8 @@ public sealed class SafetyMonitoringService(IMonitoringRepository repository, IN
             throw new ArgumentException("Cảnh báo phải có ảnh đã upload thành công trước khi lưu.");
     }
 
-    private static string EpisodePrefix(RecordRiskCommand command)
-    {
-        var identity = $"{command.CameraId}:{command.Decision.TrackId}:{command.Decision.Episode}";
-        // Base64url: lược '='; đổi '/'->'_' và '+'->'-' để an toàn khi dùng làm khóa.
-        return Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(identity)))
-            .TrimEnd('=').Replace('/', '_').Replace('+', '-') + ":";
-    }
+    private static string EpisodePrefix(RecordRiskCommand command) =>
+        RiskEpisodeIdentity.Prefix(command.CameraId, command.Decision.TrackId, command.Decision.Episode);
 
     private static void ValidateAction(string action)
     {
