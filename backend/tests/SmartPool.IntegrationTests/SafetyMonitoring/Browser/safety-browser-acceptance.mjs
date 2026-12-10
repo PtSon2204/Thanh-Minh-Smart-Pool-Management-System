@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 let input = ''; for await (const chunk of process.stdin) input += chunk;
-const { apiBase, token, customerToken, customerId, userId, root, output, cameraId } = JSON.parse(input);
+const { apiBase, token, customerToken, customerId, userId, root, output, cameraId, scenario = "full" } = JSON.parse(input);
 process.env.VITE_API_BASE_URL = apiBase;
 process.env.VITE_SIGNALR_HUB_URL = apiBase;
 process.env.VITE_SAFETY_TEST_AUDIO = 'true';
@@ -44,6 +44,7 @@ try {
     const body = await response.text(); return body ? JSON.parse(body) : {};
   };
   const popup = page.getByRole('alertdialog', { name: 'Cảnh báo an toàn' });
+  if (scenario === "full" || scenario === "popup-lifecycle") {
   const warning = (await request('/test/safety/risk/WARNING')).alert;
   await popup.getByText('Chú ý', { exact: true }).waitFor();
   const critical = (await request('/test/safety/risk/CRITICAL')).alert;
@@ -71,11 +72,16 @@ try {
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => window.__spoken.length), 1);
   checks.push('UI-03/UI-06: modal acknowledgement reaches backend, HTTP echo and Hub produce one speech request');
+  }
+  if (scenario === "full" || scenario === "manual-cancel") {
   await page.getByRole('button', { name: 'KÍCH HOẠT NGAY', exact: false }).click();
   const confirm = page.getByRole('dialog');
   await confirm.getByRole('button', { name: 'Huỷ', exact: true }).click();
   assert.equal(await page.locator('.alert-active-overlay').count(), 0);
   assert.equal(activationRequests.length, 0, 'cancelling confirmation must not send an activation request');
+  checks.push('MAN-04: cancellation sends no activation and creates no incident');
+  }
+  if (scenario === "full" || scenario === "manual-confirm") {
   await page.getByRole('button', { name: 'KÍCH HOẠT NGAY', exact: false }).click();
   const saved = page.waitForResponse(response => response.url().endsWith('/api/safety-alerts/activate') && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'XÁC NHẬN KÍCH HOẠT', exact: true }).click();
@@ -84,7 +90,10 @@ try {
   await page.locator('.alert-stop-btn').click();
   assert.equal(await page.locator('.alert-active-overlay').count(), 0);
   assert.equal(activationRequests.length, 1, 'confirm and Stop must create exactly one activation request');
-  checks.push('MAN-04: cancel confirmation sends no activation; confirm persists and Stop clears local overlay');
+  checks.push('MAN-04: confirm persists one activation and Stop clears the local overlay');
+  }
+  if (scenario === "full" || scenario === "identity-switch") {
+  const spokenBeforeSwitch = await page.evaluate(() => window.__spoken.length);
   await request('/test/safety/risk/WARNING?episode=browser-account-switch');
   await popup.waitFor();
   await page.evaluate(async ({ customerToken, customerId }) => {
@@ -97,8 +106,9 @@ try {
   await request('/test/safety/risk/CRITICAL?episode=browser-after-account-switch');
   await page.waitForTimeout(500);
   assert.equal(await popup.count(), 0, 'a later operator event must not restore a customer popup');
-  assert.equal(await page.evaluate(() => window.__spoken.length), 1, 'customer must not announce a later AI alert');
+  assert.equal(await page.evaluate(() => window.__spoken.length), spokenBeforeSwitch, 'customer must not announce a later AI alert');
   checks.push('UI-05: switching the real frontend identity to CUSTOMER removes operator popup state');
+  }
   await page.screenshot({ path: path.join(output, 'browser-safety.png'), fullPage: true });
   assert.deepEqual(errors, []);
   await fs.writeFile(path.join(output, 'browser-checks.json'), JSON.stringify({ passed: true, checks, errors,

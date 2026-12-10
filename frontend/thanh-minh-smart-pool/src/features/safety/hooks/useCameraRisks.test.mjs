@@ -1,7 +1,8 @@
 // Ghi nhận accept/reject của metadata tại biên HTTP polling và SignalR.
 // Chạy hook trong vm context (không React thật) với cameraDiagnostics + cache
 // giả, để kiểm tra nội dung sự kiện ghi nhận, không phụ thuộc flag build.
-import test from 'node:test'
+import { safetyTest } from '../../../testing/safetyCase.mjs'
+const test = safetyTest(import.meta.url)
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'

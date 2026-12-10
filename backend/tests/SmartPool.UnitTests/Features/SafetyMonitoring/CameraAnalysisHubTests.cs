@@ -18,26 +18,52 @@ public sealed class CameraAnalysisHubTests
         return (new NotificationHubBase { Context = context.Object, Groups = groups.Object }, groups);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("SALES")]
-    public async Task Subscribe_RejectsRolesWithoutCameraPermission(string? role)
+    [Fact(DisplayName = "RT-UT-006-01 | SubscribeCamera_WithoutRole_RejectsWithoutJoiningGroup")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "RT-UT-006-01")]
+    public async Task SubscribeCamera_WithoutRole_RejectsWithoutJoiningGroup()
     {
-        var (hub, groups) = Create(role);
+        var(hub, groups) = Create(null);
+        await Assert.ThrowsAsync<HubException>(() => hub.SubscribeCameraAnalysis(Guid.NewGuid()));
+        groups.Verify(x => x.AddToGroupAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "RT-UT-007-01 | SubscribeCamera_SalesRole_RejectsWithoutJoiningGroup")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "RT-UT-007-01")]
+    public async Task SubscribeCamera_SalesRole_RejectsWithoutJoiningGroup()
+    {
+        var(hub, groups) = Create("SALES");
         await Assert.ThrowsAsync<HubException>(() => hub.SubscribeCameraAnalysis(Guid.NewGuid()));
         groups.Verify(x => x.AddToGroupAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Theory]
-    [InlineData("ADMIN")]
-    [InlineData("LIFEGUARD")]
-    public async Task Subscribe_AllowedRolesJoinOnlyRequestedCameraGroup(string role)
+    [InlineData("RT-UT-008-01", "ADMIN")]
+    [InlineData("RT-UT-008-02", "LIFEGUARD")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    public async Task SubscribeCamera_AllowedRole_JoinsRequestedGroup(string testCaseId, string role)
     {
-        var (hub, groups) = Create(role);
+        _ = testCaseId;
+        var(hub, groups) = Create(role);
         var id = Guid.NewGuid();
         await hub.SubscribeCameraAnalysis(id);
         groups.Verify(x => x.AddToGroupAsync("viewer-1", $"camera-analysis_{id:N}", It.IsAny<CancellationToken>()), Times.Once);
-        // ID rỗng vẫn bị từ chối cho mọi role được phép.
+    }
+
+    [Theory]
+    [InlineData("RT-UT-009-01", "ADMIN")]
+    [InlineData("RT-UT-009-02", "LIFEGUARD")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    public async Task SubscribeCamera_EmptyCameraId_RejectsWithoutJoiningGroup(string testCaseId, string role)
+    {
+        _ = testCaseId;
+        var(hub, groups) = Create(role);
         await Assert.ThrowsAsync<HubException>(() => hub.SubscribeCameraAnalysis(Guid.Empty));
+        groups.Verify(x => x.AddToGroupAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

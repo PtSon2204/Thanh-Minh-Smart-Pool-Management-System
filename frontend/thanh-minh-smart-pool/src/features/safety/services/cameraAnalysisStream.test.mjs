@@ -2,7 +2,8 @@
 // lẫn thất bại) và tự đăng ký lại nhóm camera sau reconnect. Kết quả được ghi
 // qua cameraDiagnostics (ring buffer bounded, tắt mặc định); fixture dùng object
 // giả trong bộ nhớ để kiểm tra nội dung ghi nhận không phụ thuộc flag build.
-import test from 'node:test'
+import { safetyTest } from '../../../testing/safetyCase.mjs'
+const test = safetyTest(import.meta.url)
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'

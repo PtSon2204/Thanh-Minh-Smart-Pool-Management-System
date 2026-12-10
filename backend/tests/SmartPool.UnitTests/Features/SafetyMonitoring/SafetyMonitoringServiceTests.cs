@@ -37,8 +37,11 @@ public sealed class SafetyMonitoringServiceTests
             .Callback(() => Assert.True(committed, "Never publish uncommitted changes")).Returns(Task.CompletedTask);
     }
 
-    [Fact]
-    public async Task CriticalLiveAcknowledgement_CreatesOneIncident_AndPublishesOnlyAfterCommit()
+    [Fact(DisplayName = "MSA-HI-UT-010-01 | HandleCriticalAlert_FirstAcknowledgement_PublishesLinkedIncidentAfterCommit")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "MSA-HI-UT-010-01")]
+    public async Task HandleCriticalAlert_FirstAcknowledgement_PublishesLinkedIncidentAfterCommit()
     {
         var user = Guid.NewGuid();
         var dto = await Service.HandleAsync(warning.Id, "ACKNOWLEDGED", user, true, default, "CRITICAL");
@@ -47,12 +50,26 @@ public sealed class SafetyMonitoringServiceTests
         Assert.Equal(warning.Id, incident.WarningId);
         Assert.Equal(warning.ImageUrl, incident.ImageIncidents);
         Assert.Equal(user, incident.ReportedBy);
+        notifications.Verify(x => x.SendToGroupAsync("safety-operators", "incident_created", It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact(DisplayName = "MSA-HI-UT-011-01 | HandleCriticalAlert_RepeatedAcknowledgement_RejectsWithoutDuplicateIncident")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "MSA-HI-UT-011-01")]
+    public async Task HandleCriticalAlert_RepeatedAcknowledgement_RejectsWithoutDuplicateIncident()
+    {
+        var user = Guid.NewGuid();
+        await Service.HandleAsync(warning.Id, "ACKNOWLEDGED", user, true, default, "CRITICAL");
         await Assert.ThrowsAsync<MonitoringConflictException>(() => Service.HandleAsync(warning.Id, "ACKNOWLEDGED", user, true, default));
         Assert.Single(incidents);
         notifications.Verify(x => x.SendToGroupAsync("safety-operators", "incident_created", It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
+    [Fact(DisplayName = "MSA-AL-UT-023-01 | StaleSeverity_DoesNotMutateOrCommitOrNotify")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "MSA-AL-UT-023-01")]
     public async Task StaleSeverity_DoesNotMutateOrCommitOrNotify()
     {
         await Assert.ThrowsAsync<MonitoringConflictException>(() => Service.HandleAsync(warning.Id, "ACKNOWLEDGED", Guid.NewGuid(), true, default, "WARNING"));

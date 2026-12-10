@@ -13,11 +13,15 @@ namespace SmartPool.IntegrationTests.SafetyMonitoring;
 
 public sealed partial class SafetyMonitoringTests
 {
-    [Fact, Trait("PlanId", "RT-01"), Trait("PlanId", "MAN-03"), Trait("PlanId", "CAM-10")]
+    [Fact(DisplayName = "RT-ST-002-01 | RealSignalR_RoutesAiToOperators_ManualToAll_AndAnalysisToAuthorizedSubscribers"), Trait("PlanId", "RT-01"), Trait("PlanId", "MAN-03"), Trait("PlanId", "CAM-10")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "System")]
+    [Trait("TestCaseId", "RT-ST-002-01")]
     public async Task RealSignalR_RoutesAiToOperators_ManualToAll_AndAnalysisToAuthorizedSubscribers()
     {
         await using var app = await ApiAsync();
-        try {
+        try
+        {
             await using var admin = await HubProbe.ConnectAsync(app.Urls.Single(), await TokenAsync(app, "ADMIN"));
             await using var guard = await HubProbe.ConnectAsync(app.Urls.Single(), await TokenAsync(app, "LIFEGUARD"));
             await using var customer = await HubProbe.ConnectAsync(app.Urls.Single(), await TokenAsync(app, "CUSTOMER"));
@@ -29,24 +33,38 @@ public sealed partial class SafetyMonitoringTests
             Assert.True(empty.TryGetProperty("error", out _));
             // Invoke completion is also a barrier proving OnConnected/group registration finished.
             await guard.InvokeAsync("UnsubscribeCameraAnalysis", cameraId);
-            using (var scope = app.Services.CreateScope()) {
+            using (var scope = app.Services.CreateScope())
+            {
                 var service = scope.ServiceProvider.GetRequiredService<ISafetyMonitoringService>();
                 var alert = (await service.RecordAsync(Event(), default)).Alert;
-                var a = await admin.EventAsync("alert_created"); var b = await guard.EventAsync("alert_created");
-                Assert.Equal(alert.Id, a.GetProperty("id").GetGuid()); Assert.Equal(alert.Id, b.GetProperty("id").GetGuid());
-                await scope.ServiceProvider.GetRequiredService<INotificationService>().SendToGroupAsync(
-                    $"camera-analysis_{cameraId:N}", "camera_analysis", new { cameraId, frameId = "transport-frame" });
+                var a = await admin.EventAsync("alert_created");
+                var b = await guard.EventAsync("alert_created");
+                Assert.Equal(alert.Id, a.GetProperty("id").GetGuid());
+                Assert.Equal(alert.Id, b.GetProperty("id").GetGuid());
+                await scope.ServiceProvider.GetRequiredService<INotificationService>().SendToGroupAsync($"camera-analysis_{cameraId:N}", "camera_analysis", new { cameraId, frameId = "transport-frame" });
             }
+
             var analysis = await admin.EventAsync("camera_analysis");
             Assert.Equal(cameraId, analysis.GetProperty("cameraId").GetGuid());
             Assert.Equal("transport-frame", analysis.GetProperty("frameId").GetString());
-            using var http = new HttpClient { BaseAddress = new(app.Urls.Single()) };
+            using var http = new HttpClient
+            {
+                BaseAddress = new(app.Urls.Single())
+            };
             http.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "LIFEGUARD"));
             var response = await http.PostAsJsonAsync("/api/safety-alerts/activate", new { zone = "Transport Pool", level = "EMERGENCY" });
             Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
             using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             var id = body.RootElement.GetProperty("alertId").GetGuid();
-            foreach (var probe in new[] { admin, guard, customer }) Assert.Equal(id, (await probe.EventAsync("safety_alert")).GetProperty("alertId").GetGuid());
+            foreach (var probe in new[]
+            {
+                admin,
+                guard,
+                customer
+            }
+
+            )
+                Assert.Equal(id, (await probe.EventAsync("safety_alert")).GetProperty("alertId").GetGuid());
             // Bounded negative window after positive recipients have received their messages.
             await Task.Delay(300);
             Assert.DoesNotContain(customer.Events, x => x.Target == "alert_created" || x.Target == "camera_analysis");
@@ -54,8 +72,13 @@ public sealed partial class SafetyMonitoringTests
             var unsubscribed = await admin.InvokeAsync("UnsubscribeCameraAnalysis", cameraId);
             Assert.False(unsubscribed.TryGetProperty("error", out _));
             await using var verify = new SmartPoolDbContext(options);
-            Assert.Equal(1, await verify.Warnings.CountAsync()); Assert.Equal(1, await verify.Incidents.CountAsync(x => x.Id == id));
-        } finally { await app.StopAsync(); }
+            Assert.Equal(1, await verify.Warnings.CountAsync());
+            Assert.Equal(1, await verify.Incidents.CountAsync(x => x.Id == id));
+        }
+        finally
+        {
+            await app.StopAsync();
+        }
     }
 
     private sealed class HubProbe : IAsyncDisposable

@@ -13,47 +13,110 @@ namespace SmartPool.IntegrationTests.SafetyMonitoring;
 
 public sealed partial class SafetyMonitoringTests
 {
-    [SafetyReportBrowserFact, Trait("TestLevel", "Acceptance"), Trait("PlanId", "UI-01"), Trait("PlanId", "UI-02"), Trait("PlanId", "UI-03"), Trait("PlanId", "UI-05"), Trait("PlanId", "UI-06"), Trait("PlanId", "MAN-04")]
-    public async Task RealBrowser_UsesRealHttpHubAndDatabase_ForPopupLifecycleAcknowledgementAndManualRescue()
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-002-01-01 | SafetyOperator_ReviewsEscalatedLiveAlert_CreatesOneIncidentAndAnnouncement")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-002-01-01")]
+    [Trait("PlanId", "UI-01")]
+    [Trait("PlanId", "UI-02")]
+    [Trait("PlanId", "UI-03")]
+    [Trait("PlanId", "UI-06")]
+    public async Task SafetyOperator_ReviewsEscalatedLiveAlert_CreatesOneIncidentAndAnnouncement() => await RunCoreSafetyScenarioAsync("popup-lifecycle");
+
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-002-01-02 | Lifeguard_CancelsManualRescueConfirmation_SendsNoActivation")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-002-01-02")]
+    [Trait("PlanId", "MAN-04")]
+    public async Task Lifeguard_CancelsManualRescueConfirmation_SendsNoActivation() => await RunCoreSafetyScenarioAsync("manual-cancel");
+
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-002-01-03 | Lifeguard_ConfirmsAndStopsManualRescue_KeepsIncidentPending")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-002-01-03")]
+    [Trait("PlanId", "MAN-04")]
+    public async Task Lifeguard_ConfirmsAndStopsManualRescue_KeepsIncidentPending() => await RunCoreSafetyScenarioAsync("manual-confirm");
+
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-002-01-04 | SafetyOperator_SwitchesToCustomer_CannotReceiveOrReadAiAlerts")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-002-01-04")]
+    [Trait("PlanId", "UI-05")]
+    public async Task SafetyOperator_SwitchesToCustomer_CannotReceiveOrReadAiAlerts() => await RunCoreSafetyScenarioAsync("identity-switch");
+
+    private async Task RunCoreSafetyScenarioAsync(string scenario)
     {
-        await using var app = await ApiAsync(configureTestRoutes: application => {
+        await using var app = await ApiAsync(configureTestRoutes: application =>
+        {
             // Test host only. These routes do not exist in production, and require real operator JWTs.
-            application.MapPost("/test/safety/risk/{severity}", async (string severity, string? episode, ISafetyMonitoringService service) =>
-                await service.RecordAsync(Event(severity, episode: episode), default)).RequireAuthorization(AuthorizationPolicies.SafetyOperators);
-            application.MapPost("/test/safety/clear", async (INotificationService notifications) => {
-                await notifications.SendToGroupAsync($"camera-analysis_{cameraId:N}", "camera_analysis",
-                    new { cameraId, state = "Connected", risks = Array.Empty<object>(), activeRiskTrackIds = Array.Empty<string>() });
+            application.MapPost("/test/safety/risk/{severity}", async (string severity, string? episode, ISafetyMonitoringService service) => await service.RecordAsync(Event(severity, episode: episode), default)).RequireAuthorization(AuthorizationPolicies.SafetyOperators);
+            application.MapPost("/test/safety/clear", async (INotificationService notifications) =>
+            {
+                await notifications.SendToGroupAsync($"camera-analysis_{cameraId:N}", "camera_analysis", new { cameraId, state = "Connected", risks = Array.Empty<object>(), activeRiskTrackIds = Array.Empty<string>() });
                 return Results.Ok();
             }).RequireAuthorization(AuthorizationPolicies.SafetyOperators);
         });
-        try {
-            var output = Path.GetFullPath(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS") ?? Path.Combine(RepositoryRoot(), "artifacts/safety-monitoring-tests/browser"));
+        try
+        {
+            var output = Path.Combine(Path.GetFullPath(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS") ?? Path.Combine(RepositoryRoot(), "artifacts/safety-monitoring-tests/browser")), "core-" + scenario);
             Directory.CreateDirectory(output);
-            var start = new ProcessStartInfo("node") { UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            var start = new ProcessStartInfo("node")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
             start.ArgumentList.Add(Path.Combine(RepositoryRoot(), "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/Browser/safety-browser-acceptance.mjs"));
             using var child = Process.Start(start)!;
-            var stdout = child.StandardOutput.ReadToEndAsync(); var stderr = child.StandardError.ReadToEndAsync();
+            var stdout = child.StandardOutput.ReadToEndAsync();
+            var stderr = child.StandardError.ReadToEndAsync();
             var guardToken = await TokenAsync(app, "LIFEGUARD");
             var customerToken = await TokenAsync(app, "CUSTOMER");
-            await child.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new {
-                apiBase = app.Urls.Single(), token = guardToken, customerToken, customerId = apiUserIds["CUSTOMER"],
-                userId = apiUserIds["LIFEGUARD"], root = RepositoryRoot(), output, cameraId
-            }));
+            await child.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), token = guardToken, customerToken, customerId = apiUserIds["CUSTOMER"], userId = apiUserIds["LIFEGUARD"], root = RepositoryRoot(), output, cameraId, scenario }));
             child.StandardInput.Close();
-            try { await child.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(3)); }
-            catch { try { if (!child.HasExited) child.Kill(true); } catch (InvalidOperationException) { } throw; }
+            try
+            {
+                await child.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(3));
+            }
+            catch
+            {
+                try
+                {
+                    if (!child.HasExited)
+                        child.Kill(true);
+                }
+                catch (InvalidOperationException)
+                {
+                }
+
+                throw;
+            }
+
             var log = await stdout + await stderr;
             await File.WriteAllTextAsync(Path.Combine(output, "browser-runner.log"), log);
             Assert.True(child.ExitCode == 0, log);
             await using var verify = new SmartPoolDbContext(options);
-            var warning = await verify.Warnings.AsNoTracking().SingleAsync(x => x.Status == "ACKNOWLEDGED");
-            Assert.Equal("ACKNOWLEDGED", warning.Status);
-            Assert.Equal(2, await verify.Incidents.CountAsync()); // One AI acknowledgement and one manual activation.
-            Assert.Equal(1, await verify.Incidents.CountAsync(x => x.WarningId == warning.Id));
-            var manual = await verify.Incidents.AsNoTracking().SingleAsync(x => x.WarningId == null);
-            Assert.Equal("Pending", manual.Status); // Stop only stops the local announcement.
-        } finally { await app.StopAsync(); }
+            if (scenario == "popup-lifecycle") {
+                var warning = await verify.Warnings.AsNoTracking().SingleAsync(x => x.Status == "ACKNOWLEDGED");
+                Assert.Equal("ACKNOWLEDGED", warning.Status);
+                Assert.Equal(1, await verify.Incidents.CountAsync());
+                Assert.Equal(1, await verify.Incidents.CountAsync(x => x.WarningId == warning.Id));
+            } else if (scenario == "manual-confirm") {
+                var manual = await verify.Incidents.AsNoTracking().SingleAsync(x => x.WarningId == null);
+                Assert.Equal("Pending", manual.Status);
+                Assert.Equal(1, await verify.Incidents.CountAsync());
+            } else {
+                Assert.Empty(await verify.Incidents.ToListAsync());
+                if (scenario == "manual-cancel") Assert.Empty(await verify.Warnings.ToListAsync());
+                else Assert.All(await verify.Warnings.ToListAsync(), warning => Assert.Equal("PENDING", warning.Status));
+            }
+        }
+        finally
+        {
+            await app.StopAsync();
+        }
     }
 }
 
@@ -62,5 +125,17 @@ public sealed class SafetyReportBrowserFactAttribute : FactAttribute
     public SafetyReportBrowserFactAttribute() {
         if (Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_BROWSER") != "1")
             Skip = "Opt-in: set SMARTPOOL_SAFETY_REPORT_BROWSER=1; requires installed Chrome, Vite and Playwright Core.";
+    }
+}
+
+// The optional legacy browser harness has its own result instead of silently
+// executing inside an unrelated API authentication test.
+public sealed class SafetyLegacyUiFactAttribute : FactAttribute
+{
+    public SafetyLegacyUiFactAttribute()
+    {
+        var path = Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_UI_SCRIPT");
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            Skip = "Set SMARTPOOL_SAFETY_UI_SCRIPT to the separately configured legacy browser harness.";
     }
 }

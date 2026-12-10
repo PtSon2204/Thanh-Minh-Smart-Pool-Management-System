@@ -5,7 +5,7 @@ import {appendFileSync} from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 let input='';for await(const chunk of process.stdin) input+=chunk;
-const {apiBase,identities,root,output,cameraId,overlayOnly=false,listActionsOnly=false}=JSON.parse(input);
+const {apiBase,identities,root,output,cameraId,overlayOnly=false,listActionsOnly=false,scenario="full"}=JSON.parse(input);
 process.env.VITE_API_BASE_URL=apiBase;process.env.VITE_SIGNALR_HUB_URL=apiBase;process.env.VITE_SAFETY_TEST_AUDIO='true';
 if(overlayOnly)process.env.VITE_CAMERA_DIAGNOSTICS='true';
 const frontend=path.join(root,'frontend/thanh-minh-smart-pool');
@@ -116,24 +116,31 @@ try{
  checks.push('UI-04: actual video/RTP match paints a controlled risk; stale metadata, unmatched RTP and new empty tracking session remove boxes; pending DB row alone paints none');
  }else{
  const admin=await newPage('ADMIN');guard=await newPage('LIFEGUARD');
+ if(scenario==="full"||scenario==="roles"){
  const customer=await newPage('CUSTOMER'),sales=await newPage('SALES');
  const initial=await risk('role-matrix');
  await popup(admin).waitFor();await popup(guard).waitFor();await wait(400);
  assert.equal(await popup(customer).count(),0);assert.equal(await popup(sales).count(),0);
  checks.push('UI-01: real initial ADMIN/LIFEGUARD recipients; CUSTOMER/SALES have no popup');await cancel(initial);await customer.context().close();await sales.context().close();await guard.bringToFront();
  await popup(guard).waitFor({state:'detached'});
+ }
+ if(scenario==="full"||scenario==="stale-http"){
  // Delay an actual HTTP response without replacing its JSON; SignalR escalation must win.
  const stale=await risk('stale-http');let release,heldResolve;const held=new Promise(r=>heldResolve=r),gate=new Promise(r=>release=r);let delayed=false;
  await guard.route('**/api/alerts?**',async route=>{if(delayed)return route.continue();delayed=true;const response=await route.fetch();heldResolve();await gate;await route.fulfill({response});});
  await guard.reload({waitUntil:'domcontentloaded'});await held;await connected(guard);const escalated=await risk('stale-http','CRITICAL');assert.equal(stale.id,escalated.id);
  await popup(guard).getByText('Khẩn cấp',{exact:true}).waitFor();release();await wait(400);assert.equal(await popup(guard).getByText('Chú ý',{exact:true}).count(),0);await guard.unroute('**/api/alerts?**');
  checks.push('UI-01: delayed real WARNING list response cannot replace CRITICAL Hub escalation');await cancel(escalated);await popup(guard).waitFor({state:'detached'});
+ }
+ if(scenario==="full"||scenario==="expiry"){
  const timed=await risk('timer-renew');await popup(guard).waitFor();
  // Renew the corresponding track/episode. An unrelated track must not extend this popup.
  const start=Date.now();while(Date.now()-start<11000){await api('/test/edge/camera/present');await wait(400);}
  assert.equal(await popup(guard).count(),1);await api('/test/edge/camera/other');await api('/test/edge/camera/offline');await wait(250);assert.equal(await popup(guard).count(),1);
  await guard.waitForTimeout(8500);assert.equal(await popup(guard).count(),1);await popup(guard).waitFor({state:'detached',timeout:4000});
  assert.equal((await api(`/api/alerts/${timed.id}`,'GET')).data.status,'PENDING');checks.push('UI-02: risk refresh retains popup past 10s; unknown/offline do not clear it; silence expires near the unchanged 10s boundary');await cancel(timed);
+ }
+ if(scenario==="full"||scenario==="co-view"){
  const old=await risk('old-modal','CRITICAL');await popup(guard).waitFor();await popup(admin).waitFor();
  // The alert card is shared through the operator group: opening one client's
  // modal must not remove the other client's card or create a duplicate alert.
@@ -150,20 +157,39 @@ try{
  await dialog(guard).getByRole('button',{name:'Hủy',exact:true}).click();cancelIds.push(old.id);
  await popup(admin).waitFor({state:'detached'});await closeDialog(guard);
  checks.push('UI-03/UI-04: actual WebRTC video; pending Warning does not reconstruct overlay; operator card remains shared while another client views the modal');
+ }
+ if(scenario==="full"||scenario==="speech"){
  const ack=await risk('speech-once','CRITICAL');await popup(guard).waitFor();await openVideo(guard);await dialog(guard).getByRole('button',{name:'Xác nhận',exact:true}).click();ackIds.push(ack.id);
  await guard.waitForFunction(()=>window.__spoken.length===1);await closeDialog(guard);await popup(admin).waitFor({state:'detached'});
  await guard.reload();await connected(guard);await api(`/test/edge/rebroadcast/${ack.id}/incident_created`);await api(`/test/edge/image/${ack.id}`);await wait(500);assert.equal(await guard.evaluate(()=>window.__spoken.length),0);
  checks.push('UI-06: one speech for ACK HTTP/Hub echo; persisted sessionStorage suppresses repeat after remount and image update');
+ }
+ if(scenario==="full"||scenario==="no-speech"){
  const noSpeech=await newPage('LIFEGUARD',{noSpeech:true});const silent=await risk('no-speech','CRITICAL');await popup(noSpeech).waitFor();await popup(noSpeech).getByRole('button',{name:'Xác nhận',exact:true}).click();ackIds.push(silent.id);await popup(noSpeech).waitFor({state:'detached'});assert.equal((await api(`/api/alerts/${silent.id}`,'GET')).data.status,'ACKNOWLEDGED');await noSpeech.context().close();
  checks.push('UI-06: absent speech API does not block real acknowledgement or DB commit');
+ }
+ if(scenario==="full"||scenario==="reconnect"){
  await guard.route('**/hubs/notifications/**',route=>route.abort());
  await guard.evaluate(async()=>{const m=await import('/src/services/signalrClient.js');await m.getSignalRConnection().stop();});
- const disconnected=await risk('reconnect');assert.equal(await popup(guard).count(),0);
+ // Create the missed alert at the real polling request boundary. A fresh test
+ // starts its 15s poll interval from zero; inserting immediately would make the
+ // alert older than the 10s popup admission window. Forward the genuine request
+ // unchanged after the real backend write; no HTTP response is fabricated.
+ let injected=false;
+ await guard.route('**/api/alerts?**',async route=>{
+  if(injected)return route.continue();
+  injected=true;
+  await risk('reconnect');assert.equal(await popup(guard).count(),0);
+  await route.continue();
+ });
  await popup(guard).waitFor({timeout:20000}); // Real 15s HTTP polling while Hub reconnect is unavailable.
+ await guard.unroute('**/api/alerts?**');
  await guard.unroute('**/hubs/notifications/**');await guard.evaluate(async()=>{const m=await import('/src/services/signalrClient.js');await m.startSignalRConnection();});await connected(guard);
  const current=await risk('reconnect','CRITICAL');
  const conflict=await guard.evaluate(async id=>{const {monitoringService}=await import('/src/features/safety/services/monitoringService.js');try{await monitoringService.handleAlert(id,'acknowledge','WARNING');return 0;}catch(e){return e.response.status;}},current.id);assert.equal(conflict,409);await popup(guard).getByText('Khẩn cấp',{exact:true}).waitFor();await cancel(current);await popup(guard).waitFor({state:'detached'});
  checks.push('RT-02: real HTTP polling recovers missed alert while Hub negotiation is unavailable; reconnect resubscribes and stale action 409 reconciles severity');
+ }
+ if(scenario==="full"||scenario==="logout"){
  // Native view cleanup on logout and positive re-subscription on login.
  const logout=await risk('logout-video');await popup(guard).waitFor();await openVideo(guard);
  const oldConnectionId=await guard.evaluate(async()=>{const m=await import('/src/services/signalrClient.js');return m.getSignalRConnection().connectionId;});
@@ -176,12 +202,18 @@ try{
  assert.notEqual(await guard.evaluate(async()=>{const m=await import('/src/services/signalrClient.js');return m.getSignalRConnection().connectionId;}),oldConnectionId);
  await guard.waitForFunction(()=>window.__invocations.includes('SubscribeCameraAnalysis'));await cancel(logout);await popup(guard).waitFor({state:'detached'});
  checks.push('UI-05: logout closes native view by DELETE, closes peers/removes popup; login resubscribes and resyncs pending state');
+ }
+ if(scenario==="full"||scenario==="manual-timeout"){
  // Local echo must not restart physical audio; the real 30-second timer is unchanged.
  const plays=await guard.evaluate(()=>window.__plays);await guard.getByRole('button',{name:'KÍCH HOẠT NGAY',exact:false}).click();const response=guard.waitForResponse(r=>r.url().endsWith('/api/safety-alerts/activate')&&r.request().method()==='POST');
  await guard.getByRole('button',{name:'XÁC NHẬN KÍCH HOẠT',exact:true}).click();assert.equal((await response).status(),200);await guard.locator('.alert-active-overlay').waitFor();await wait(500);assert.equal(await guard.evaluate(()=>window.__plays)-plays,1);
  await guard.waitForTimeout(27500);assert.equal(await guard.locator('.alert-active-overlay').count(),1);await guard.locator('.alert-active-overlay').waitFor({state:'detached',timeout:4500});
+ checks.push('MAN-04: real HTTP/Hub echo starts audio once and the 30-second timer clears the overlay');
+ }
+ if(scenario==="full"||scenario==="manual-network"){
  await guard.context().setOffline(true);await guard.getByRole('button',{name:'KÍCH HOẠT NGAY',exact:false}).click();await guard.getByRole('button',{name:'XÁC NHẬN KÍCH HOẠT',exact:true}).click();await guard.locator('.alert-active-overlay').waitFor();await guard.getByText('Cảnh báo khẩn cấp đang phát tại máy này (chưa thể lưu lên máy chủ).',{exact:false}).waitFor();await guard.locator('.alert-stop-btn').click();assert.equal(await guard.locator('.alert-active-overlay').count(),0);await guard.context().setOffline(false);
- checks.push('MAN-04: real local HTTP/Hub echo starts audio once; 30s timeout clears overlay; actual network outage keeps local alarm, reports unsaved state and Stop works');
+ checks.push('MAN-04: network outage keeps a local alarm, reports unsaved state and Stop works'); }
+
  }
  assert.deepEqual(errors,[]);await guard.screenshot({path:path.join(output,'edge-success.png'),fullPage:true});
  await fs.writeFile(path.join(output,'checks.json'),JSON.stringify({passed:true,checks,cancelIds,ackIds,errors,controls:['Real API, DB, Hub and native RTSP/WebRTC','Risk decisions/camera-risk metadata injected only by authorized test-host routes','Delayed real list response, browser transport offline and stubbed speech/audio','Native AI inference is disabled in this browser case']},null,2));console.log(JSON.stringify({passed:true,checks}));
