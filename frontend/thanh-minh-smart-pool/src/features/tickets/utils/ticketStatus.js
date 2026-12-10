@@ -10,6 +10,7 @@ const POOL_ACCESS_REASON_LABELS = Object.freeze({
   InsufficientEntriesForRequest: 'Số lượt còn lại không đủ',
   DuplicateScan: 'Vé vừa được quét',
   AlreadyEnteredToday: 'Vé tháng đã vào bể hôm nay',
+  PoolMaintenance: 'Bể bơi đang bảo trì, tạm dừng lượt vào',
   UnsupportedCategory: 'Phân loại vé không được hỗ trợ',
 })
 

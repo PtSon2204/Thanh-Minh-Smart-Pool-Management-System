@@ -8,6 +8,18 @@ namespace SmartPool.IntegrationTests.ManageStaffs;
 
 public sealed class StaffScheduleMappingTests
 {
+    [Theory]
+    [InlineData("Pattern", 1L, true)]
+    [InlineData("Pattern", null, false)]
+    [InlineData("Move", 1L, false)]
+    public void GeneratedOriginRequiresAnAppliedPattern(string kind, long? version, bool expected)
+    {
+        var mapper = new MapperConfiguration(configuration => configuration.AddProfile<StaffMappingProfile>(), NullLoggerFactory.Instance).CreateMapper();
+        var assignment = CreateAssignment("Synthetic employee", "synthetic");
+        assignment.ScheduleChange = new StaffScheduleChange { Kind = kind, AppliedVersion = version };
+        Assert.Equal(expected, mapper.Map<GetScheduleResponse>(assignment).IsWorkPatternGenerated);
+    }
+
     [Fact]
     public void GivenScheduleEmployee_WhenMapping_ThenFullNameUsesUsernameAsFallback()
     {
