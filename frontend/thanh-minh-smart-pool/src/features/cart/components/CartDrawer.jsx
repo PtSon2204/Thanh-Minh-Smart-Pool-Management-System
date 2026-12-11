@@ -56,7 +56,7 @@ export default function CartDrawer() {
         })),
         voucherCode: selectedVoucherCode || null
       }
-      const order = await payment.start(payload)
+      const order = await payment.start(payload) //chạy và call api checkout
       if (!order) return
       removePurchasedItems(order.items || [])
       setSelectedVoucherCode(null)
@@ -70,7 +70,7 @@ export default function CartDrawer() {
   }
 
   const handleCheckout = async () => {
-    if (payment.checkingOut) return
+    if (payment.checkingOut) return //nếu bấm trùng 2 lần thanh toán
 
     if (liveStatus?.operationalStatus === 'Maintenance') {
       message.error(
@@ -117,7 +117,7 @@ export default function CartDrawer() {
         okText: 'Tiếp tục thanh toán',
         cancelText: 'Xem lại giỏ hàng',
         okButtonProps: { style: { backgroundColor: '#f59e0b', borderColor: '#f59e0b' } },
-        onOk: executePayment
+        onOk: executePayment //gọi hàm này checkout sau khi qua hết validate
       })
       return
     }
@@ -281,7 +281,7 @@ export default function CartDrawer() {
               type="primary" 
               size="large" 
               block 
-              icon={<SendOutlined />}
+              icon={<SendOutlined />}  
               onClick={handleCheckout} 
               loading={payment.checkingOut}
               disabled={liveStatus?.operationalStatus === 'Maintenance'}

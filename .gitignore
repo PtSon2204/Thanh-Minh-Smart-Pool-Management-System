@@ -162,6 +162,7 @@ __pycache__/
 /.venv-safety/
 /.tools/
 /.claude/
+/ARCHITECTURE.md
 /CLAUDE.md
 /INVESTIGATION_PLAN.md
 /PLAN.md

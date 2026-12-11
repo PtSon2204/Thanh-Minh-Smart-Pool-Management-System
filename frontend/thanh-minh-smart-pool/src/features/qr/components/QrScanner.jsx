@@ -52,26 +52,26 @@ function ActiveQrScanner({
   );
 
   const handleScan = useCallback(
-    (detectedCodes) => {
+    (detectedCodes) => { // đã nhận QR rồi thì bỏ qua
       if (acceptedRef.current) return;
 
       const decodedPayloads = [
         ...new Set(
           detectedCodes
-            .map((code) => code.rawValue)
+            .map((code) => code.rawValue) // lấy nội dung QR
             .filter((payload) => typeof payload === "string"),
         ),
       ];
 
-      if (decodedPayloads.length === 0) return;
-      if (decodedPayloads.length > 1) {
+      if (decodedPayloads.length === 0) return;// chưa đọc được gì
+      if (decodedPayloads.length > 1) { // thấy 2 QR cùng lúc
         reject(
           "Máy ảnh nhìn thấy nhiều mã QR. Chỉ giữ một mã trong khung hình rồi quét lại.",
         );
         return;
       }
 
-      const result = parseQrPayload(decodedPayloads[0], expectedPurpose);
+      const result = parseQrPayload(decodedPayloads[0], expectedPurpose); // sai loại QR
       if (!result.accepted) {
         reject(result.reason);
         return;
@@ -79,7 +79,7 @@ function ActiveQrScanner({
 
       acceptedRef.current = true;
       releaseCamera();
-      setCameraRequested(false);
+      setCameraRequested(false);  // tắt camera
       setAcceptedPayload(result.payload);
       onDecoded(result.payload);
     },

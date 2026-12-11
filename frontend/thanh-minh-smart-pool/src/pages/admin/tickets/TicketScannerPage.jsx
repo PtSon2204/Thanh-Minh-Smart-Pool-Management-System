@@ -232,7 +232,10 @@ export default function TicketScannerPage() {
                   <Button className="ticket-scanner-camera-toggle" onClick={() => setScannerOpen((current) => !current)}>{scannerOpen ? 'Dừng quét' : 'Bắt đầu quét'}</Button>
                 </div>
                 <div className="ticket-scanner-camera-frame">
-                  <QrScanner key={scannerKey} open={scannerOpen} autoStart expectedPurpose={QR_PURPOSE.ticket} onDecoded={(payload) => scanAndConfirm(payload, INPUT_MODE.qr)} onReset={reset} />
+                  <QrScanner key={scannerKey}
+                             open={scannerOpen} autoStart 
+                             expectedPurpose={QR_PURPOSE.ticket} 
+                             onDecoded={(payload) => scanAndConfirm(payload, INPUT_MODE.qr)} onReset={reset} />
                 </div>
               </>
             ) : (
