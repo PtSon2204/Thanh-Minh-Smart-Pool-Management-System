@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Alert, Button, Empty, Form, Input, Modal, Pagination, Segmented, Spin, Tag, message } from 'antd'
 import { CheckCircleOutlined, CloseCircleOutlined, ReloadOutlined, StopOutlined, TeamOutlined } from '@ant-design/icons'
 import { useClassRegistrations, useClassRegistrantContact, useCancelClassRegistration, useReviewClassRegistration } from '../hooks/useClassRegistration'
 import { formatVietnamTime } from '../utils/classSchedule'
 import { applyClassServerErrors, classServerMessage } from '../utils/classDisplay'
+import { classRegistrationAcceptanceError } from '../utils/classRegistrationReview'
 
 const filters = [
   { label: 'Tất cả', value: 'all' },
@@ -37,7 +38,8 @@ function RegistrantIdentity({ classId, item }) {
   </>
 }
 
-export default function SwimClassStudents({ classId, readOnly = false }) {
+export default function SwimClassStudents({ classId, sessions, readOnly = false }) {
+  const [now, setNow] = useState(() => Date.now())
   const [status, setStatus] = useState('PendingApproval')
   const [pageIndex, setPageIndex] = useState(1)
   const [selected, setSelected] = useState(null)
@@ -52,6 +54,12 @@ export default function SwimClassStudents({ classId, readOnly = false }) {
   const cancel = useCancelClassRegistration()
   const review = useReviewClassRegistration()
   const items = registrations.data?.items || []
+  const acceptanceError = classRegistrationAcceptanceError(sessions, now)
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
 
   function closeModal() {
     if (cancel.isPending) return
@@ -96,7 +104,15 @@ export default function SwimClassStudents({ classId, readOnly = false }) {
   }
 
   async function submitReview(values) {
-    if (!reviewSelected || !reviewDecision || review.isPending) return
+    if (!reviewSelected || !reviewDecision || review.isPending || readOnly) return
+    if (reviewDecision === 'Accepted') {
+      const error = classRegistrationAcceptanceError(sessions)
+      if (error) {
+        setNow(Date.now())
+        setReviewError(error)
+        return
+      }
+    }
     setReviewError(null)
     try {
       await review.mutateAsync({
@@ -128,6 +144,8 @@ export default function SwimClassStudents({ classId, readOnly = false }) {
         onClick={() => registrations.refetch()} disabled={registrations.isFetching}>Làm mới</Button>
     </div>
 
+    {!readOnly && acceptanceError && (status === 'all' || status === 'PendingApproval') &&
+      <Alert type="warning" showIcon title={acceptanceError} />}
     {registrations.isPending && <div className="swim-class-students-loading"><Spin /> Đang tải học viên...</div>}
     {registrations.isError && <Alert type="error" showIcon title="Không tải được danh sách học viên"
       action={<Button onClick={() => registrations.refetch()}>Thử lại</Button>} />}
@@ -149,7 +167,7 @@ export default function SwimClassStudents({ classId, readOnly = false }) {
             {registrationStates[item.status]?.label || item.status}
           </Tag>
           {!readOnly && item.status === 'PendingApproval' && <div className="swim-class-student-actions">
-            <Button type="primary" icon={<CheckCircleOutlined />} disabled={review.isPending || cancel.isPending}
+            <Button type="primary" icon={<CheckCircleOutlined />} disabled={Boolean(acceptanceError) || review.isPending || cancel.isPending}
               onClick={() => openReview(item, 'Accepted')}>Chấp nhận</Button>
             <Button danger icon={<CloseCircleOutlined />} disabled={review.isPending || cancel.isPending}
               onClick={() => openReview(item, 'Rejected')}>Từ chối</Button>
@@ -184,9 +202,12 @@ export default function SwimClassStudents({ classId, readOnly = false }) {
       open={Boolean(reviewSelected)} onCancel={closeReview} onOk={() => reviewForm.submit()}
       okText={reviewDecision === 'Rejected' ? 'Xác nhận từ chối' : 'Chấp nhận'}
       okType={reviewDecision === 'Rejected' ? 'danger' : 'primary'}
+      okButtonProps={{ disabled: readOnly || (reviewDecision === 'Accepted' && Boolean(acceptanceError)) }}
       confirmLoading={review.isPending} closable={!review.isPending}
       maskClosable={!review.isPending} destroyOnHidden>
       <p>Học viên: <strong>{reviewSelected?.customerName}</strong></p>
+      {reviewDecision === 'Accepted' && acceptanceError &&
+        <Alert type="warning" showIcon title={acceptanceError} />}
       {reviewDecision === 'Accepted' &&
         <Alert type="info" showIcon title="Kiểm tra chỗ trống khi xác nhận"
           description="Chỉ sau khi được chấp nhận, học viên mới chiếm một chỗ trong lớp." />}

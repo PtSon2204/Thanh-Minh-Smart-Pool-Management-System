@@ -32,15 +32,15 @@ public sealed class ClassRegistrationReviewPolicyTests
     [InlineData("Registering")]
     [InlineData("Active")]
     public void EnsureCanAccept_EligibleClass_Allows(string status) =>
-        ClassRegistrationReviewPolicy.EnsureCanAccept(status, true, 2, 5);
+        ClassRegistrationReviewPolicy.EnsureCanAccept(status, Version.AddHours(1), Version, 2, 5);
 
     [Fact(DisplayName = "UTCID05 (A) - Lớp Draft/Inactive → không chấp nhận")]
     public void EnsureCanAccept_ClassNotActive_Rejects()
     {
-        foreach (var status in new[] { "Draft", "Inactive" })
+        foreach (var status in new[] { "Draft", "Inactive", "Completed" })
         {
             var error = Assert.Throws<SwimClassStateConflictException>(() =>
-                ClassRegistrationReviewPolicy.EnsureCanAccept(status, true, 0, 5));
+                ClassRegistrationReviewPolicy.EnsureCanAccept(status, Version.AddHours(1), Version, 0, 5));
             Assert.Equal("Lớp đã ngừng nhận học viên.", error.Message);
         }
     }
@@ -49,7 +49,7 @@ public sealed class ClassRegistrationReviewPolicyTests
     public void EnsureCanAccept_NoFutureSession_Rejects()
     {
         var error = Assert.Throws<SwimClassStateConflictException>(() =>
-            ClassRegistrationReviewPolicy.EnsureCanAccept("Active", false, 0, 5));
+            ClassRegistrationReviewPolicy.EnsureCanAccept("Active", null, Version, 0, 5));
         Assert.Equal("Lớp không còn buổi học sắp tới.", error.Message);
     }
 
@@ -57,11 +57,28 @@ public sealed class ClassRegistrationReviewPolicyTests
     public void EnsureCanAccept_AtCapacity_Rejects()
     {
         var error = Assert.Throws<SwimClassStateConflictException>(() =>
-            ClassRegistrationReviewPolicy.EnsureCanAccept("Active", true, 5, 5));
+            ClassRegistrationReviewPolicy.EnsureCanAccept("Active", Version.AddHours(1), Version, 5, 5));
         Assert.Equal("Lớp đã hết chỗ; yêu cầu vẫn đang chờ duyệt.", error.Message);
     }
 
     [Fact(DisplayName = "UTCID08 (B) - Còn đúng một chỗ → được chấp nhận")]
     public void EnsureCanAccept_OnePlaceLeft_Allows() =>
-        ClassRegistrationReviewPolicy.EnsureCanAccept("Active", true, 4, 5);
+        ClassRegistrationReviewPolicy.EnsureCanAccept("Active", Version.AddHours(1), Version, 4, 5);
+
+    [Fact]
+    public void EnsureCanAccept_ImmediatelyBeforeFirstSession_Allows() =>
+        ClassRegistrationReviewPolicy.EnsureCanAccept("Active", Version, Version.AddTicks(-1), 0, 5);
+
+    [Theory]
+    [InlineData("Registering", 0)]
+    [InlineData("Active", 0)]
+    [InlineData("Active", 1)]
+    [InlineData("Active", 86400)]
+    public void EnsureCanAccept_AtOrAfterFirstSession_Rejects(string status, int secondsAfterStart)
+    {
+        var error = Assert.Throws<SwimClassStateConflictException>(() =>
+            ClassRegistrationReviewPolicy.EnsureCanAccept(status, Version,
+                Version.AddSeconds(secondsAfterStart), 0, 5));
+        Assert.Contains("Buổi học đầu tiên đã bắt đầu", error.Message);
+    }
 }
