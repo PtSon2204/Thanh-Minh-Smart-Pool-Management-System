@@ -1,0 +1,19 @@
+{
+  "popup-lifecycle": ["Đăng nhập LIFEGUARD; phát WARNING rồi CRITICAL cho cùng episode qua test host.", "Quan sát popup và mở camera; phát trạng thái hết rủi ro, tải lại trang và mở cảnh báo còn lưu.", "Xác nhận mức cảnh báo hiện tại; kiểm tra một Incident liên kết và một lời đọc."],
+  "manual-cancel": ["Đăng nhập LIFEGUARD, mở trang kích hoạt cứu hộ.", "Nhấn KÍCH HOẠT NGAY rồi hủy màn xác nhận.", "Kiểm tra không gửi POST kích hoạt và không tạo Incident."],
+  "manual-confirm": ["Đăng nhập LIFEGUARD, mở trang kích hoạt cứu hộ.", "Nhấn KÍCH HOẠT NGAY và XÁC NHẬN KÍCH HOẠT; quan sát overlay báo động.", "Nhấn Stop; kiểm tra overlay đóng và Incident cứu hộ vẫn Pending."],
+  "identity-switch": ["Mở phiên LIFEGUARD có popup cảnh báo.", "Chuyển session sang CUSTOMER và yêu cầu lại danh sách cảnh báo.", "Phát thêm sự kiện AI; kiểm tra quyền đọc bị từ chối, popup và lời đọc không xuất hiện."],
+  "roles": ["Mở bốn session ADMIN, LIFEGUARD, CUSTOMER, SALES.", "Phát một WARNING qua backend thật.", "Kiểm tra popup chỉ đến ADMIN/LIFEGUARD; hủy cảnh báo để kết thúc kịch bản."],
+  "stale-http": ["Mở LIFEGUARD và tạo WARNING; giữ phản hồi GET danh sách thật khi tải lại trang.", "Phát CRITICAL cùng episode qua SignalR, sau đó trả nguyên phản hồi WARNING bị giữ.", "Kiểm tra popup vẫn Khẩn cấp; hủy cảnh báo."],
+  "expiry": ["Tạo WARNING và duy trì đúng track/episode trên 11 giây.", "Phát track khác rồi camera offline; quan sát popup còn trong cửa sổ 10 giây.", "Đợi popup hết hạn khi không còn dữ liệu; kiểm tra Warning trong DB vẫn PENDING rồi hủy để cleanup."],
+  "co-view": ["Mở ADMIN và LIFEGUARD; phát CRITICAL chung.", "LIFEGUARD nhấn Xem chi tiết và xem video WebRTC; kiểm tra ADMIN vẫn thấy popup và không dựng box từ Warning cũ.", "Duy trì rủi ro trên 11 giây, hủy ở modal; kiểm tra cả hai session đồng bộ."],
+  "speech": ["LIFEGUARD mở CRITICAL và nhấn Xác nhận.", "Kiểm tra lời đọc đầu tiên; tải lại trang, phát lại incident_created và cập nhật ảnh.", "Kiểm tra session không đọc lặp và DB chỉ có Incident đã xác nhận."],
+  "no-speech": ["Mở session LIFEGUARD không có Speech API.", "Phát CRITICAL và nhấn Xác nhận trên popup.", "Kiểm tra popup đóng, Warning ACKNOWLEDGED và Incident đã commit."],
+  "reconnect": ["Dừng Hub của LIFEGUARD và chặn thương lượng lại; tạo WARNING tại lần polling HTTP thật kế tiếp.", "Kiểm tra polling khôi phục popup; mở lại Hub rồi nâng cảnh báo lên CRITICAL.", "Gửi ACK với mức WARNING cũ; kiểm tra 409, UI giữ mức Khẩn cấp rồi hủy cảnh báo."],
+  "logout": ["Mở video từ popup LIFEGUARD rồi logout.", "Kiểm tra DELETE view, peer đóng, popup biến mất và Hub disconnected.", "Login lại; kiểm tra connection mới, SubscribeCameraAnalysis và trạng thái cảnh báo được đồng bộ."],
+  "manual-timeout": ["LIFEGUARD xác nhận KÍCH HOẠT NGAY qua HTTP thật.", "Kiểm tra HTTP/Hub echo chỉ gọi phát alarm một lần và overlay còn ở mốc 27,5 giây.", "Kiểm tra overlay tự đóng quanh giới hạn 30 giây và Incident được lưu."],
+  "manual-network": ["Mở phiên LIFEGUARD và chặn request kích hoạt cứu hộ.", "Xác nhận kích hoạt; kiểm tra alarm cục bộ cùng thông báo chưa lưu.", "Nhấn Stop; kiểm tra overlay đóng và server không có Incident mới."],
+  "overlay": ["Mở video từ WARNING, kiểm tra bản ghi Warning riêng lẻ chưa dựng box.", "Phát metadata đúng RTP, sau đó metadata cũ, sai RTP và tracking session mới.", "Kiểm tra pixel box chỉ xuất hiện khi metadata khớp; hủy cảnh báo tại modal."],
+  "list": ["Mở danh sách cảnh báo LIFEGUARD, tạo CRITICAL và bỏ popup.", "Thay đổi live episode/track; kiểm tra nút Xác nhận/Hủy chỉ theo đúng episode đang rủi ro.", "Hủy rồi xác nhận các cảnh báo được tạo trong cùng hành trình; kiểm tra DB và nút thao tác đồng bộ."],
+  "legacy": ["Cấu hình SMARTPOOL_SAFETY_UI_SCRIPT tới harness riêng và khởi tạo API test.", "Truyền API base và JWT test ADMIN/LIFEGUARD vào script Node.", "Chạy script và kiểm tra exit code 0; nếu thiếu script, ghi Skipped."]
+}

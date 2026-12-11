@@ -24,7 +24,7 @@ export function useCameraPlayout({ videoRef, playoutRef, risksRef, delayRef, sam
     // Box glides on the display refresh clock: between two presented frames the
     // sample point moves from the held frame's RTP toward the next queued one,
     // so the overlay is repainted at 60 Hz instead of stepping at source FPS.
-    const present = now => {
+    const present = now => {//nội suy tuyến tính giữa hai khung hình được trình bày
       if (disposed) return
       if (queue.take(now, delayRef.current?.() ?? DEFAULT_PLAYOUT_DELAY_MS)) shownAt = now
       const current = queue.currentRtp()
@@ -33,7 +33,7 @@ export function useCameraPlayout({ videoRef, playoutRef, risksRef, delayRef, sam
         const next = queue.peekNextRtp()
         if (next !== undefined) {
           const spanMs = ((next - current) | 0) / 90
-          if (spanMs > 0) timestamp = (current + Math.round(((next - current) | 0) * Math.min(1, Math.max(0, (now - shownAt) / spanMs)))) | 0
+          if (spanMs > 0) timestamp = (current + Math.round(((next - current) | 0) * Math.min(1, Math.max(0, (now - shownAt) / spanMs)))) | 0//nội suy tuyến tính giữa hai khung hình được trình bày
         }
         risksRef.current = samplerRef.current?.(timestamp) || []
         paintOverlay()
@@ -55,7 +55,7 @@ export function useCameraPlayout({ videoRef, playoutRef, risksRef, delayRef, sam
           const plan = cameraCapturePlan(video.videoWidth, video.videoHeight, video.clientWidth, video.clientHeight,
             window.devicePixelRatio || 1, frameMs, Math.max(queue.delay, delayRef.current?.() ?? DEFAULT_PLAYOUT_DELAY_MS))
           if (!plan || !capture) throw new Error('Camera capture unavailable')
-          if (surface.width !== plan.width || surface.height !== plan.height) { surface.width = plan.width; surface.height = plan.height }
+          if (surface.width !== plan.width || surface.height !== plan.height) { surface.width = plan.width; surface.height = plan.height }//surface: canvas for capture, not display
           capture.drawImage(video, 0, 0, plan.width, plan.height)
           const frame = new VideoFrame(surface, { timestamp: Math.round(metadata.mediaTime * 1e6) })
           queue.capacity = plan.capacity

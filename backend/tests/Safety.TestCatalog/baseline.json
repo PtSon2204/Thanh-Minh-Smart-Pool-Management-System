@@ -1,0 +1,2533 @@
+{
+  "note": "Pre-refactor source inventory: only method identity and assertions retained for repeatable mapping and equivalence checks.",
+  "methods": [
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraContinuousAnalysisTests.cs",
+      "name": "ContinuousDecoder_RefreshesPreviewAndHealth_WithoutPeriodicDecoderProcesses",
+      "assertions": [
+        "Assert.NotNull(source.Capture(id))",
+        "Assert.Equal(count, decoder.Count)",
+        "Assert.Equal(\"Connected\", cameras.GetStatus(id).State)",
+        "Assert.NotNull(cameras.GetFrame(id))",
+        "Assert.InRange((DateTimeOffset.UtcNow - cameras.GetStatus(id).LastFrameAt!.Value).TotalSeconds, 0, 1)",
+        "Assert.True(decoder.Count > count, \"Snapshot decoder must resume after the continuous pump stops.\")"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraContinuousAnalysisTests.cs",
+      "name": "AnalysisCapture_ConcurrentReadersAndDisposal_ShareOnePumpPerCamera",
+      "assertions": [
+        "Assert.All(ids, id => Assert.NotNull(source.Capture(id)))",
+        "Assert.NotNull(source.Capture(id))",
+        "Assert.All(ids, id => Assert.Null(source.Capture(id)))",
+        "Assert.Null(source.Capture(id))",
+        "Assert.Equal(1, second.AcceptedConnections)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraContinuousAnalysisTests.cs",
+      "name": "AnalysisCapture_PreservesPreviewDetailAndAspectRatio_WithoutUpscaling",
+      "assertions": [
+        "Assert.NotNull(frame)",
+        "Assert.Equal(0xff, jpeg[offset++])",
+        "Assert.Equal(expectedHeight, (jpeg[offset + 3] << 8) | jpeg[offset + 4])",
+        "Assert.Equal(expectedWidth, (jpeg[offset + 5] << 8) | jpeg[offset + 6])",
+        "Assert.True(length >= 2)",
+        "Assert.Fail(\"Không tìm thấy kích thước trong JPEG frame thực tế.\")"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraContinuousAnalysisTests.cs",
+      "name": "SimulatorReconnect_RotatesAnalysisSession_AndSupportsMultiplePaths",
+      "assertions": [
+        "Assert.NotNull(session)",
+        "Assert.NotEqual(session, cameras.GetStatus(second).AnalysisSession)",
+        "Assert.Equal(\"Connected\", cameras.GetStatus(first).State)",
+        "Assert.NotEqual(session, cameras.GetStatus(first).AnalysisSession)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraContinuousAnalysisTests.cs",
+      "name": "AnalysisCapture_ReceivesContinuousFramesFromSharedRtsp_WithoutTwoSecondSampling",
+      "assertions": [
+        "Assert.True(frame.Jpeg.Length > 4)",
+        "Assert.Equal(0xff, frame.Jpeg[0])",
+        "Assert.Equal(0xd8, frame.Jpeg[1])",
+        "Assert.InRange((DateTimeOffset.UtcNow - frame.CapturedAt).TotalSeconds, 0, 2)",
+        "Assert.True(seen.Count >= 10, $\"Expected continuous samples; received {seen.Count} distinct frames.\")",
+        "Assert.Equal(1, rtsp.AcceptedConnections)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "RealRtsp_ValidatesDecodedFramePersistsEncryptedConfigurationRejectsDuplicateAndReportsDisconnect",
+      "assertions": [
+        "Assert.Equal(\"Active\", created.Status)",
+        "Assert.Equal(\"Connected\", created.CameraConnection!.State)",
+        "Assert.NotNull(cameras.GetFrame(created.Id))",
+        "Assert.False(stored.IsDeleted)",
+        "Assert.DoesNotContain(\"camera-password-test\", stored.Metadata!)",
+        "Assert.DoesNotContain(server.Url, stored.Metadata!)",
+        "Assert.DoesNotContain(\"camera-test\", stored.Metadata!)",
+        "Assert.Null(created.Metadata)",
+        "Assert.True(CameraMetadata.TryGetProtectedConfiguration(stored.Metadata, out _))",
+        "Assert.Null(Assert.Single(list.Items).Metadata)",
+        "Assert.Single(list.Items)",
+        "Assert.ThrowsAsync<CameraConnectionException>(() => handler.Handle(request, CancellationToken.None))",
+        "Assert.Equal(\"Duplicate\", duplicate.Code)",
+        "Assert.Equal(countBeforeDuplicate, server.AcceptedConnections)",
+        "Assert.Null(cameras.GetFrame(created.Id))",
+        "Assert.Equal(\"Active\", (await db.Equipments.AsNoTracking().SingleAsync(x => x.Id == created.Id)).Status)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "H265_ReassemblesSingleNalFragmentedAndAggregatedRtp",
+      "assertions": [
+        "Assert.Equal(\"Connected\", cameras.GetStatus(id).State)",
+        "Assert.NotNull(jpeg)",
+        "Assert.Equal(new byte[] { 0xff, 0xd8 }, jpeg[..2])",
+        "Assert.Equal(new byte[] { 0xff, 0xd9 }, jpeg[^2..])"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "RealRtsp_StoredConfigurationRestoresOneSharedConnection",
+      "assertions": [
+        "Assert.Equal(count + 1, server.AcceptedConnections)",
+        "Assert.NotNull(restored.GetFrame(id))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "RealRtsp_DatabaseFailureRollsBackAndReleasesRegistration",
+      "assertions": [
+        "Assert.ThrowsAsync<DbUpdateException>(() => new EquipmentOperations(db).RegisterCameraAsync(invalid, registration.Identity, () => registration.Publish(id), CancellationToken.None))",
+        "Assert.False(await db.Equipments.AsNoTracking().AnyAsync(x => x.Id == id))",
+        "Assert.Equal(\"Disconnected\", cameras.GetStatus(id).State)",
+        "Assert.Null(cameras.GetFrame(id))",
+        "Assert.NotNull(retry)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "RealRtsp_BadCredentialsAndInvalidVideoDoNotProduceSuccessfulRegistration",
+      "assertions": [
+        "Assert.ThrowsAsync<CameraConnectionException>(() => cameras.PrepareAsync(new() { StreamUrl = server.Url, Username = \"camera-test\", Password = \"wrong\" }, CancellationToken.None))",
+        "Assert.Equal(\"AuthenticationFailed\", authentication.Code)",
+        "Assert.ThrowsAsync<CameraConnectionException>(() => cameras.PrepareAsync(new() { StreamUrl = server.Url }, CancellationToken.None))",
+        "Assert.NotEqual(\"Duplicate\", invalid.Code)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "RealRtsp_RedirectCannotConnectToUnapprovedEndpoint",
+      "assertions": [
+        "Assert.ThrowsAsync<CameraConnectionException>(() => cameras.PrepareAsync(new() { StreamUrl = server.Url }, CancellationToken.None))",
+        "Assert.Equal(0, destination.AcceptedConnections)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraPixelAlignmentTests.cs",
+      "name": "DecodedPixelIdentity_MatchesRtp_EvenAfterCorruptedPicture",
+      "assertions": [
+        "Assert.True(samples.Count >= 10, $\"Only {samples.Count} numbered images decoded.\")",
+        "Assert.Equal(rtpId, pixelId)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraStreamEquipmentTests.cs",
+      "name": "WebRtc_UsesCorrectCameraSharesSourceEnforcesOwnershipAndReleasesOnlyViewer",
+      "assertions": [
+        "Assert.DoesNotContain(\"rtsp:\", view.Sdp)",
+        "Assert.DoesNotContain(\"camera-password\", view.Sdp)",
+        "Assert.Equal(SetDescriptionResultEnum.OK, peer.setRemoteDescription(new RTCSessionDescriptionInit { type = RTCSdpType.answer, sdp = view.Sdp }))",
+        "Assert.True(bluePixel[2] > bluePixel[0] + 100)",
+        "Assert.True(redPixel[0] > redPixel[2] + 100)",
+        "Assert.Equal(1, blue.AcceptedConnections)",
+        "Assert.Equal(1, red.AcceptedConnections)",
+        "Assert.True((await streams.GetStatusAsync(blueId, firstBlue.View.ViewId, \"admin-1\", CancellationToken.None)).Transcoding)",
+        "Assert.False((await streams.GetStatusAsync(redId, firstRed.View.ViewId, \"admin-1\", CancellationToken.None)).Transcoding)",
+        "Assert.ThrowsAsync<CameraConnectionException>(() => streams.GetStatusAsync(redId, firstBlue.View.ViewId, \"admin-1\", CancellationToken.None))",
+        "Assert.ThrowsAsync<CameraConnectionException>(() => streams.GetStatusAsync(blueId, firstBlue.View.ViewId, \"admin-2\", CancellationToken.None))",
+        "Assert.Equal(\"Connected\", (await streams.GetStatusAsync(blueId, secondBlue.View.ViewId, \"admin-2\", CancellationToken.None)).State)",
+        "Assert.ThrowsAsync<CameraConnectionException>(() => streams.GetStatusAsync(blueId, firstBlue.View.ViewId, \"admin-1\", CancellationToken.None))",
+        "Assert.Equal(RTCPeerConnectionState.connected, secondBlue.Peer.connectionState)",
+        "Assert.NotNull(cameras.GetFrame(blueId))",
+        "Assert.ThrowsAsync<CameraConnectionException>(() => streams.OpenAsync(blueId, \"admin-1\", new(\"offer\", \"invalid SDP\"), CancellationToken.None))",
+        "Assert.Equal(\"InvalidOffer\", invalid.Code)",
+        "Assert.ThrowsAsync<CameraConnectionException>(() => streams.GetStatusAsync(redId, firstRed.View.ViewId, \"admin-1\", CancellationToken.None))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/PairedCameraStreamTests.cs",
+      "name": "SimulatorReconnect_KeepsExistingWebRtcView_AndResumesFramesWithoutNewOffer",
+      "assertions": [
+        "Assert.Equal(SetDescriptionResultEnum.OK, peer.setRemoteDescription(new RTCSessionDescriptionInit { type = RTCSdpType.answer, sdp = view.Sdp }))",
+        "Assert.True(frames > 0)",
+        "Assert.Contains((await streams.GetStatusAsync(id, view.ViewId, \"reconnect-test\", default)).State, new[] { \"Connecting\", \"Connected\" })",
+        "Assert.Equal(\"Connected\", cameras.GetStatus(id).State)",
+        "Assert.NotEqual(session, cameras.GetStatus(id).AnalysisSession)",
+        "Assert.True(frames > before)",
+        "Assert.Equal(\"Connected\", (await streams.GetStatusAsync(id, view.ViewId, \"reconnect-test\", default)).State)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/PairedCameraStreamTests.cs",
+      "name": "RealRtspSourceRestart_KeepsExistingWebRtcView_AndResumesFramesWithoutNewOffer",
+      "assertions": [
+        "Assert.Equal(SetDescriptionResultEnum.OK, peer.setRemoteDescription(new RTCSessionDescriptionInit { type = RTCSdpType.answer, sdp = view.Sdp }))",
+        "Assert.True(Volatile.Read(ref frames) > 0)",
+        "Assert.NotNull(before)",
+        "Assert.Equal(\"Connected\", cameras.GetStatus(id).State)",
+        "Assert.NotEqual(before, cameras.GetStatus(id).AnalysisSession)",
+        "Assert.True(Volatile.Read(ref frames) > resumedAt, \"Existing WebRTC view must keep receiving frames after the real RTSP source restarts, with no new offer.\")",
+        "Assert.Equal(\"Connected\", (await streams.GetStatusAsync(id, view.ViewId, \"real-restart\", default)).State)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/PairedCameraStreamTests.cs",
+      "name": "PairedWebRtc_SendsAnalyzedPixels_KeepsRawPreviewSeparate_WithoutSecondRtspConnection",
+      "assertions": [
+        "Assert.NotNull(root)",
+        "Assert.True(monitoring.Value.Configured)",
+        "Assert.Equal(SetDescriptionResultEnum.OK, peer.setRemoteDescription(new RTCSessionDescriptionInit { type = RTCSdpType.answer, sdp = view.Sdp }))",
+        "Assert.Contains(receivedTimestamps.Keys, sourceTimestamps.ContainsKey)",
+        "Assert.True(raw.Pixel[2] > raw.Pixel[0] + 100, \"Raw preview must keep the original blue pixels.\")",
+        "Assert.True(paired.Pixel[0] > paired.Pixel[2] + 100, \"AI preview must send the analyzed red pixels, not raw video plus late metadata.\")",
+        "Assert.Equal(1, blue.AcceptedConnections)",
+        "Assert.True(cameras.GetStatus(blueId).SmoothPlayback)",
+        "Assert.True(smooth.Pixel[2] > smooth.Pixel[0] + 100, \"Smooth AI playback must share the source video clock and original pixels.\")",
+        "Assert.Equal(\"Connected\", (await streams.GetStatusAsync(blueId, paired.View.ViewId, \"paired-test\", default)).State)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/BinaryAiTransportTests.cs",
+      "name": "BinaryAiTransport_RendersWarningPixels_AndReadsTheNextJsonHeaderWithoutLosingAlignment",
+      "assertions": [
+        "Assert.True(result.RootElement.TryGetProperty(\"detections\", out _))",
+        "Assert.True(rendered.Length > 4)",
+        "Assert.Equal(0xff, rendered[0])",
+        "Assert.Equal(0xd8, rendered[1])",
+        "Assert.Equal(0xff, rendered[^2])",
+        "Assert.Equal(0xd9, rendered[^1])",
+        "Assert.True(pixels.ExitCode == 0, await errors)",
+        "Assert.True(int.Parse((await output).Trim()) > 20, \"Returned JPEG must contain orange WARNING edge pixels at the requested box.\")",
+        "Assert.NotEmpty(next.RootElement.GetProperty(\"jpeg\").GetString()!)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ImageFirstAlertsTests.cs",
+      "name": "SnapshotWorker_FailureKeepsDatabaseEmpty_AndResumesAfterUploadedImageIsAvailable",
+      "assertions": [
+        "Assert.True(await queue.StageAsync(Event() with { ImageUrl = null }, [0xff, 0xd8, 0xff, 0xd9], default))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.True(pending.Attempts > 0)",
+        "Assert.Empty(await db.Warnings.AsNoTracking().ToListAsync())",
+        "Assert.NotNull(saved)",
+        "Assert.Equal(\"https://example.test/recovered-upload.jpg\", saved.ImageUrl)",
+        "Assert.Equal(\"COMPLETED\", saved.SnapshotStatus)",
+        "Assert.Equal(1, await db.Warnings.CountAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ImageFirstAlertsTests.cs",
+      "name": "MissingOrUnverifiedImage_IsRejectedBeforeAnyAlertInsert",
+      "assertions": [
+        "Assert.ThrowsAsync<ArgumentException>(() => Repo(db).RecordAsync(command, default))",
+        "Assert.Empty(await db.Warnings.ToListAsync())",
+        "Assert.Empty(events.Names)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ImageFirstAlertsTests.cs",
+      "name": "SnapshotPreparation_DoesNotPersistUntilImageExists_AndEscalationKeepsCorrectImage",
+      "assertions": [
+        "Assert.NotNull(target)",
+        "Assert.Empty(await db.Warnings.ToListAsync())",
+        "Assert.Empty(events.Names)",
+        "Assert.Equal(target, warning.Alert.Id)",
+        "Assert.Equal(\"COMPLETED\", warning.Alert.SnapshotStatus)",
+        "Assert.Null(await repo.PrepareSnapshotAsync(command, default))",
+        "Assert.Equal(target, await repo.PrepareSnapshotAsync(critical, default))",
+        "Assert.ThrowsAsync<ArgumentException>(() => repo.RecordAsync(critical, default))",
+        "Assert.Equal(\"WARNING\", previous.SeverityLevel)",
+        "Assert.Equal(\"https://example.test/warning.jpg\", previous.ImageUrl)",
+        "Assert.Equal(target, escalated.Alert.Id)",
+        "Assert.Equal(\"https://example.test/critical.jpg\", escalated.Alert.ImageUrl)",
+        "Assert.Equal(\"CRITICAL\", escalated.Alert.Severity)",
+        "Assert.Equal(1, await db.Warnings.CountAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/LiveBrowserPlaybackTests.cs",
+      "name": "SimulatorBrowserPlayback_ThreeRealCameras_ReportsFrameCadenceAndHandlesShortStalls",
+      "assertions": [
+        "Assert.True(File.Exists(script), \"Set SMARTPOOL_LIVE_BROWSER_SCRIPT to the opt-in browser runner.\")",
+        "Assert.Equal(3, urls.Length)",
+        "Assert.All(urls, url => Assert.True(new Uri(url).IsLoopback && new Uri(url).Scheme == \"rtsp\"))",
+        "Assert.True(new Uri(url).IsLoopback && new Uri(url).Scheme == \"rtsp\")",
+        "Assert.All(urls, url => Assert.Equal(first.Port, new Uri(url).Port))",
+        "Assert.Equal(first.Port, new Uri(url).Port)",
+        "Assert.Equal(HttpStatusCode.Created, response.StatusCode)",
+        "Assert.True(monitoring.Configured, \"Native monitoring options must be configured.\")",
+        "Assert.Equal(ids.Count, observed.Count)",
+        "Assert.True(process.ExitCode == 0, await output + await error)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+      "name": "CancelFromStaleWarningPopup_RequiresReviewOfEscalatedCritical",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.BadRequest, (await client.PatchAsync($\"/api/alerts/{id}/cancel\", null)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.Conflict, (await client.PatchAsJsonAsync($\"/api/alerts/{id}/cancel\", new { expectedSeverity = \"WARNING\" })).StatusCode)",
+        "Assert.Equal(\"PENDING\", pending.Status)",
+        "Assert.Equal(\"CRITICAL\", pending.SeverityLevel)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())",
+        "Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync($\"/api/alerts/{id}/cancel\", new { expectedSeverity = \"CRITICAL\" })).StatusCode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+      "name": "AcknowledgeCriticalLive_PersistsInIncidentHistory_AndCannotCreateDuplicate",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+        "Assert.Equal(\"ACKNOWLEDGED\", handled.RootElement.GetProperty(\"status\").GetString())",
+        "Assert.Single(history.RootElement.GetProperty(\"items\").EnumerateArray(), item => item.GetProperty(\"id\").GetGuid() == incidentId)",
+        "Assert.Equal(\"Area A\", incident.GetProperty(\"zone\").GetString())",
+        "Assert.Equal(\"EMERGENCY\", incident.GetProperty(\"severityLevel\").GetString())",
+        "Assert.Equal(\"Pending\", incident.GetProperty(\"status\").GetString())",
+        "Assert.Equal(\"Camera AI giám sát\", incident.GetProperty(\"sourceType\").GetString())",
+        "Assert.Equal(HttpStatusCode.Conflict, (await client.PatchAsJsonAsync($\"/api/alerts/{alertId}/acknowledge\", new { expectedSeverity = \"CRITICAL\" })).StatusCode)",
+        "Assert.Equal(1, await verify.Incidents.CountAsync(row => row.WarningId == alertId && row.CameraId == cameraId))",
+        "Assert.Equal(incidentId, (await verify.Warnings.AsNoTracking().SingleAsync(row => row.Id == alertId)).IncidentId)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+      "name": "NonIncidentAlertActions_DoNotAddRowsToIncidentHistory",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync($\"/api/alerts/{alertId}/{action}\", new { expectedSeverity = severity })).StatusCode)",
+        "Assert.Empty(history.RootElement.GetProperty(\"items\").EnumerateArray())",
+        "Assert.False(await verify.Incidents.AnyAsync(row => row.WarningId == alertId))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+      "name": "WarningPopupEscalatedBeforeClick_RequiresReviewInsteadOfCreatingAnIncident",
+      "assertions": [
+        "Assert.Equal(id, (await repo.RecordAsync(Event(\"CRITICAL\"), default)).Alert.Id)",
+        "Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode)",
+        "Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode)",
+        "Assert.Equal(\"CRITICAL\", conflict.RootElement.GetProperty(\"alert\").GetProperty(\"severity\").GetString())",
+        "Assert.Equal(\"PENDING\", warning.Status)",
+        "Assert.Null(warning.IncidentId)",
+        "Assert.Empty(await db.Incidents.ToListAsync())",
+        "Assert.Equal(HttpStatusCode.OK, accepted.StatusCode)",
+        "Assert.Equal(1, await verify.Incidents.CountAsync(x => x.WarningId == id))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+      "name": "SafetyOperatorCanViewAlertDetailsAndUnknownAlertReturnsNotFound",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+        "Assert.Equal(alertId, body.RootElement.GetProperty(\"id\").GetGuid())",
+        "Assert.Equal(\"WARNING\", body.RootElement.GetProperty(\"severity\").GetString())",
+        "Assert.Equal(HttpStatusCode.NotFound,\r\n            (await client.GetAsync($\"/api/alerts/{Guid.NewGuid()}\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.Unauthorized,\r\n            (await client.GetAsync($\"/api/alerts/{alertId}\")).StatusCode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+      "name": "SafetyOperatorCanReadIncidentDetailsByIdAndUnknownIncidentReturnsNotFound",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+        "Assert.Equal(incidentId, item.GetProperty(\"id\").GetGuid())",
+        "Assert.Equal(\"Main Pool\", item.GetProperty(\"zone\").GetString())",
+        "Assert.Equal(\"In Progress\", item.GetProperty(\"status\").GetString())",
+        "Assert.Equal(\"A swimmer required assistance.\", item.GetProperty(\"description\").GetString())",
+        "Assert.Equal(\"Test Lifeguard\", item.GetProperty(\"reportedByName\").GetString())",
+        "Assert.Equal(\"https://example.test/incident.jpg\", item.GetProperty(\"imageIncidents\").GetString())",
+        "Assert.Equal(HttpStatusCode.NotFound,\r\n            (await client.GetAsync($\"/api/safety-alerts/incidents/{Guid.NewGuid()}\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.Forbidden,\r\n            (await client.GetAsync($\"/api/safety-alerts/incidents/{incidentId}\")).StatusCode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+      "name": "SafetyOperatorCanViewFilteredIncidentHistory",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+        "Assert.Equal(1, root.GetProperty(\"totalCount\").GetInt32())",
+        "Assert.Equal(1, root.GetProperty(\"pendingCount\").GetInt32())",
+        "Assert.Equal(matchingId,\r\n                root.GetProperty(\"items\")[0].GetProperty(\"id\").GetGuid())",
+        "Assert.Equal(HttpStatusCode.Forbidden,\r\n            (await client.GetAsync(\"/api/safety-alerts/incidents\")).StatusCode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+      "name": "LifeguardCanActivateRescueAlertAndInvalidOrUnauthorizedRequestsAreRejected",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.Unauthorized,\r\n            (await client.PostAsJsonAsync(\"/api/safety-alerts/activate\", request)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.Forbidden,\r\n            (await client.PostAsJsonAsync(\"/api/safety-alerts/activate\", request)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.BadRequest,\r\n            (await client.PostAsJsonAsync(\"/api/safety-alerts/activate\", new { zone = \" \", level = \"EMERGENCY\" })).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+        "Assert.Equal(\"Main Pool\", body.RootElement.GetProperty(\"zone\").GetString())",
+        "Assert.Equal(\"Cảnh báo cứu hộ: Main Pool\", saved.Title)",
+        "Assert.Equal(\"Pending\", saved.Status)",
+        "Assert.Equal(\"Rescue required\", saved.Description)",
+        "Assert.Equal(\"Main Pool\", saved.Location)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+      "name": "CriticalAcknowledgement_CreatesPendingIncident_AndPreservesHandledAlert",
+      "assertions": [
+        "Assert.Equal(\"Pending\", (await db.Incidents.SingleAsync(x => x.Id == incidentId)).Status)",
+        "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+        "Assert.Equal(\"Pending\", detail.RootElement.GetProperty(\"status\").GetString())",
+        "Assert.Equal(\"Pending\", incident.Status)",
+        "Assert.Equal(\"ACKNOWLEDGED\", alert.Status)",
+        "Assert.Equal(\"CRITICAL\", alert.SeverityLevel)",
+        "Assert.Equal(incidentId, alert.IncidentId)",
+        "Assert.Equal(1, await verify.Incidents.CountAsync(x => x.WarningId == alertId))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+      "name": "CameraSearch_ApiFiltersNameOrLocationAndReportsMatchingCount",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+        "Assert.Equal(expected, json.RootElement.GetProperty(\"totalCount\").GetInt32())",
+        "Assert.Equal(expected, items.Length)",
+        "Assert.Equal(cameraId, Assert.Single(items).GetProperty(\"id\").GetGuid())",
+        "Assert.Single(items).GetProperty(\"id\").GetGuid()",
+        "Assert.Single(items).GetProperty(\"id\")",
+        "Assert.Single(items)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+      "name": "CameraSearch_ApiRejectsTooShortOrSpecialCharacterOnlyInput",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode)",
+        "Assert.Contains(\"2 chữ cái hoặc chữ số\", json.RootElement.GetProperty(\"message\").GetString())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+      "name": "AlertFilters_ApiReturnsDatabaseOptionsAndHandlerName",
+      "assertions": [
+        "Assert.Equal(\"Area A\", Assert.Single(filters.RootElement.GetProperty(\"areas\").EnumerateArray()).GetString())",
+        "Assert.Single(filters.RootElement.GetProperty(\"areas\").EnumerateArray()).GetString()",
+        "Assert.Single(filters.RootElement.GetProperty(\"areas\").EnumerateArray())",
+        "Assert.Equal(\"WARNING\", Assert.Single(filters.RootElement.GetProperty(\"severities\").EnumerateArray()).GetString())",
+        "Assert.Single(filters.RootElement.GetProperty(\"severities\").EnumerateArray()).GetString()",
+        "Assert.Single(filters.RootElement.GetProperty(\"severities\").EnumerateArray())",
+        "Assert.Equal(\"ACKNOWLEDGED\", Assert.Single(filters.RootElement.GetProperty(\"statuses\").EnumerateArray()).GetString())",
+        "Assert.Single(filters.RootElement.GetProperty(\"statuses\").EnumerateArray()).GetString()",
+        "Assert.Single(filters.RootElement.GetProperty(\"statuses\").EnumerateArray())",
+        "Assert.Equal(cameraId, Assert.Single(filters.RootElement.GetProperty(\"cameras\").EnumerateArray()).GetProperty(\"id\").GetGuid())",
+        "Assert.Single(filters.RootElement.GetProperty(\"cameras\").EnumerateArray()).GetProperty(\"id\").GetGuid()",
+        "Assert.Single(filters.RootElement.GetProperty(\"cameras\").EnumerateArray()).GetProperty(\"id\")",
+        "Assert.Single(filters.RootElement.GetProperty(\"cameras\").EnumerateArray())",
+        "Assert.Single(list.RootElement.GetProperty(\"items\").EnumerateArray())",
+        "Assert.Equal(\"Nguyễn Văn An\", row.GetProperty(\"handledByName\").GetString())",
+        "Assert.Equal(userId, row.GetProperty(\"handledBy\").GetGuid())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+      "name": "CameraSearch_MatchesOnlyNameOrLocationIgnoringCaseAndWhitespace",
+      "assertions": [
+        "Assert.Equal(1, result.TotalCount)",
+        "Assert.Equal(cameraId, Assert.Single(result.Items).Id)",
+        "Assert.Single(result.Items)",
+        "Assert.Empty((await repository.ListAsync(new(Search: \"no matching camera\"), default)).Items)",
+        "Assert.Empty((await repository.ListAsync(new(Search: \"a.*\"), default)).Items)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+      "name": "AlertFilters_UseDatabaseOptionsAndCombineBeforePagination",
+      "assertions": [
+        "Assert.Contains(\"Area A\", filters.Areas)",
+        "Assert.Contains(\"Area B\", filters.Areas)",
+        "Assert.Contains(\"CRITICAL\", filters.Severities)",
+        "Assert.Contains(\"WARNING\", filters.Severities)",
+        "Assert.Contains(\"PENDING\", filters.Statuses)",
+        "Assert.Contains(filters.Cameras, x => x.Id == cameraId && x.Name == \"Camera A\")",
+        "Assert.Contains(filters.Cameras, x => x.Id == otherCamera && x.Name == \"Camera B\")",
+        "Assert.Contains(\"2026-11-22\", filters.Dates)",
+        "Assert.Equal(1, page.TotalCount)",
+        "Assert.Equal(first.Alert.Id, Assert.Single(page.Items).Id)",
+        "Assert.Single(page.Items)",
+        "Assert.Empty((await repository.ListAsync(query with { Area = \"Area B\" }, userId, true, default)).Items)",
+        "Assert.Empty((await repository.ListAsync(query with { FromTime = new DateTimeOffset(observed.AddMilliseconds(1)), ToTime = null }, userId, true, default)).Items)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+      "name": "AlertDetails_ShowHandlerProfileNameWithUsernameFallback",
+      "assertions": [
+        "Assert.Null(alert.Alert.HandledByName)",
+        "Assert.Equal(userId, handled.HandledBy)",
+        "Assert.Equal(\"Nguyễn Văn An\", handled.HandledByName)",
+        "Assert.Equal(\"monitoring-test\", (await service.GetAsync(alert.Alert.Id, userId, true, default)).HandledByName)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ParallelLiveCameraTests.cs",
+      "name": "ParallelLiveCameras_KeepProducingFrames_WhenOneCameraIsRemoved",
+      "assertions": [
+        "Assert.True(frames.GetValueOrDefault(cameraId) >= 5)",
+        "Assert.True(frames.GetValueOrDefault(secondId) >= 5)",
+        "Assert.Null(state.Get(cameraId).FrameId)",
+        "Assert.True(frames[secondId] > before)",
+        "Assert.Equal(\"Connected\", state.Get(secondId).State)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/RemoveVideoAnalysisMigrationTests.cs",
+      "name": "RemoveVideoAnalysisMigration_DeletesUploadRows_PreservesLiveAndIncident_AndDropsLegacySchema",
+      "assertions": [
+        "Assert.True(remove > 0)",
+        "Assert.False(await verify.Warnings.AnyAsync(x => x.Id == upload))",
+        "Assert.Equal(\"ACKNOWLEDGED\", warning.Status)",
+        "Assert.Equal(incident, warning.IncidentId)",
+        "Assert.Equal(live, (await verify.Incidents.AsNoTracking().SingleAsync()).WarningId)",
+        "Assert.Equal(0, obsolete)",
+        "Assert.Equal(1, index)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyIncidentReaderTests.cs",
+      "name": "IncidentReader_ExecutesLegacyProjectionFiltersCountsAndPaginationInPostgres",
+      "assertions": [
+        "Assert.Single(all.Items)",
+        "Assert.Equal(3, all.TotalCount)",
+        "Assert.Equal(1, all.CameraCount)",
+        "Assert.Equal(2, all.LifeguardCount)",
+        "Assert.Equal(1, all.PendingCount)",
+        "Assert.Equal(1, all.ResolvedCount)",
+        "Assert.Equal(1, all.InProgressCount)",
+        "Assert.Equal(2, all.EmergencyCount)",
+        "Assert.Equal(manualId, all.Items[0].Id)",
+        "Assert.Single(manual.Items)",
+        "Assert.Equal(manualId, row.Id)",
+        "Assert.Equal(\"Nguyễn An\", row.ReportedByName)",
+        "Assert.Equal(\"Resolved\", row.Status)",
+        "Assert.Equal(0, manual.CameraCount)",
+        "Assert.Equal(manualId, Assert.Single(byCode.Items).Id)",
+        "Assert.Single(byCode.Items)",
+        "Assert.Single(camera.Items)",
+        "Assert.Equal(1, camera.CameraCount)",
+        "Assert.Equal(1, camera.TotalCount)",
+        "Assert.Equal(\"In Progress\", Assert.Single(second.Items).Status)",
+        "Assert.Single(second.Items)",
+        "Assert.Empty(empty.Items)",
+        "Assert.Equal(0, empty.TotalCount)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringApiTests.cs",
+      "name": "HttpEndpoints_EnforceRoles_JwtAndQueryValidation",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(\"/api/alerts\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(\"/api/cameras\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(\"/api/cameras\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(\"/api/cameras?page=0\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(\"/api/alerts?status=invalid\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(\"/api/alerts\")).StatusCode)",
+        "Assert.True(process.ExitCode == 0, (await stdout) + (await stderr))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringApiTests.cs",
+      "name": "ThresholdsEndpoint_ReadsForOperators_WritesForAdmins_AndHotReloads",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.Forbidden,\n            (await client.PutAsJsonAsync(path, new { confidenceThreshold = 0.7, warningRatio = 0.5, criticalRatio = 0.9,\n                recoveryRatio = 0.2, criticalHoldSeconds = 3, recoveryHoldSeconds = 5, cooldownSeconds = 15,\n                windowSeconds = 5, maxObservationGapSeconds = 3, minObservations = 3 })).StatusCode)",
+        "Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, saved.StatusCode)",
+        "Assert.Equal(\"DATABASE\", doc.RootElement.GetProperty(\"origin\").GetString())",
+        "Assert.True(doc.RootElement.GetProperty(\"version\").GetInt32() > 0)",
+        "Assert.NotEqual(before.RootElement.TryGetProperty(\"version\", out var v) ? v.GetInt32() : 0,\n            doc.RootElement.GetProperty(\"version\").GetInt32())",
+        "Assert.Equal(0.75, thresholds.Current.ConfidenceThreshold)",
+        "Assert.Equal(\"DATABASE\", after.RootElement.GetProperty(\"origin\").GetString())",
+        "Assert.Equal(0.75, after.RootElement.GetProperty(\"confidenceThreshold\").GetDouble())",
+        "Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringApiTests.cs",
+      "name": "Snapshot_RealCloudinary_BackgroundRenderAndUpload_UpdateConfirmedIncident",
+      "assertions": [
+        "Assert.Empty(await db.Warnings.ToListAsync())",
+        "Assert.True(await outbox.StageAsync(command,\n                await File.ReadAllBytesAsync(Path.Combine(RepositoryRoot(), \"frontend/thanh-minh-smart-pool/src/assets/anh-be-boi.jpg\")), default))",
+        "Assert.Single(outbox.PendingFiles())",
+        "Assert.NotNull(warning)",
+        "Assert.Equal(\"COMPLETED\", warning.SnapshotStatus)",
+        "Assert.StartsWith(\"https://res.cloudinary.com/\", warning.ImageUrl)",
+        "Assert.Equal(HttpStatusCode.OK, downloaded.StatusCode)",
+        "Assert.StartsWith(\"image/\", downloaded.Content.Headers.ContentType?.MediaType)",
+        "Assert.Equal(0, decoder.ExitCode)",
+        "Assert.Matches(@\"^\\d+x\\d+\", await output)",
+        "Assert.Empty(await error)",
+        "Assert.Equal(warning.ImageUrl, (await db.Incidents.AsNoTracking().SingleAsync(x => x.WarningId == id)).ImageIncidents)",
+        "Assert.Equal(1, await db.Incidents.CountAsync())",
+        "Assert.True(cleanup.Error == null, \"Cloudinary test asset cleanup failed.\")"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBoundaryIntegrationTests.cs",
+      "name": "AnalysisHttp_UsesAllStates_ExpiresStaleFrames_AndRetainsOnlyEightRecentIdentities",
+      "assertions": [
+        "Assert.Equal(\"NotConfigured\", (await Read()).State)",
+        "Assert.Equal(\"CameraOffline\", (await Read()).State)",
+        "Assert.Equal(\"Offline\", (await Read()).State)",
+        "Assert.Equal(\"Connected\", current.State)",
+        "Assert.Equal(\"bounded-8\", current.FrameId)",
+        "Assert.Equal(cameraId, current.CameraId)",
+        "Assert.Equal((uint)9008, current.RtpTimestamp)",
+        "Assert.Equal(HttpStatusCode.OK, frame.StatusCode)",
+        "Assert.Equal(jpeg, await frame.Content.ReadAsByteArrayAsync())",
+        "Assert.True(frame.Headers.CacheControl!.NoStore)",
+        "Assert.Equal(HttpStatusCode.Gone, (await client.GetAsync($\"/api/cameras/{cameraId}/analysis/frame?frameId=bounded-0\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.Gone, (await client.GetAsync($\"/api/cameras/{Guid.NewGuid()}/analysis/frame?frameId=bounded-8\")).StatusCode)",
+        "Assert.Equal(\"Offline\", (await Read()).State)",
+        "Assert.Equal(HttpStatusCode.Gone, (await client.GetAsync($\"/api/cameras/{cameraId}/analysis/frame?frameId=stale\")).StatusCode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBoundaryIntegrationTests.cs",
+      "name": "CancelledAlert_RearmsExactlyAtCooldownBoundary_UsingControlledClockAndFreshDbContexts",
+      "assertions": [
+        "Assert.Equal(first, (await Service(db).RecordAsync(Event(), default)).Alert.Id)",
+        "Assert.NotEqual(first, rearmed)",
+        "Assert.Equal(rearmed, (await Service(db).RecordAsync(Event(), default)).Alert.Id)",
+        "Assert.Equal(2, await verify.Warnings.CountAsync())",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBoundaryIntegrationTests.cs",
+      "name": "ThresholdBootstrap_RefreshesASecondRunningHost_FromCommittedDatabaseVersion",
+      "assertions": [
+        "Assert.Equal(saved.Version, effective.Version)",
+        "Assert.Equal(\"DATABASE\", effective.Origin)",
+        "Assert.Equal(saved.Version, (await verify.SafetyMonitoringThresholds.AsNoTracking().SingleAsync()).Version)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBroadcastIntegrationTests.cs",
+      "name": "AnalysisBroadcaster_CoalescesBurst_RetriesFailedLatestFrame_AndDeliversOnceThroughRealHub",
+      "assertions": [
+        "Assert.False((await client.InvokeAsync(\"SubscribeCameraAnalysis\", cameraId)).TryGetProperty(\"error\", out _))",
+        "Assert.Equal(cameraId, received.GetProperty(\"cameraId\").GetGuid())",
+        "Assert.Equal(\"burst-50\", received.GetProperty(\"frameId\").GetString())",
+        "Assert.Equal(new[] { \"burst-0\", \"burst-50\", \"burst-50\" }, gate.AttemptedFrames.ToArray())",
+        "Assert.Single(client.Events, x => x.Target == \"camera_analysis\")",
+        "Assert.Equal(\"burst-50\", state.Get(cameraId).FrameId)",
+        "Assert.Empty(await db.Warnings.ToListAsync())",
+        "Assert.Empty(await db.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBrowserEdgeTests.cs",
+      "name": "RealBrowser_EdgeCases_UseHttpHubDatabaseAndLiveWebRtc_ForTimersRacesRolesAndCleanup",
+      "assertions": []
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBrowserEdgeTests.cs",
+      "name": "RealBrowser_OverlayMetadata_UsesDecodedRtpAndRejectsStaleSessionGeometry",
+      "assertions": []
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBrowserEdgeTests.cs",
+      "name": "RealBrowser_AlertList_ActionsFollowOwnLiveEpisode_AfterPopupDismissal",
+      "assertions": []
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBrowserTests.cs",
+      "name": "RealBrowser_UsesRealHttpHubAndDatabase_ForPopupLifecycleAcknowledgementAndManualRescue",
+      "assertions": [
+        "Assert.True(child.ExitCode == 0, log)",
+        "Assert.Equal(\"ACKNOWLEDGED\", warning.Status)",
+        "Assert.Equal(2, await verify.Incidents.CountAsync())",
+        "Assert.Equal(1, await verify.Incidents.CountAsync(x => x.WarningId == warning.Id))",
+        "Assert.Equal(\"Pending\", manual.Status)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringCameraApiTests.cs",
+      "name": "NativeCameraHttp_RegistersDecodedSource_RejectsDuplicate_AndStopsAndRestartsAnalysisOnStatusChange",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(\"/api/equipments\", request)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.Created, response.StatusCode)",
+        "Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(\"/api/equipments\", request)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, frame.StatusCode)",
+        "Assert.Equal(\"image/jpeg\", frame.Content.Headers.ContentType!.MediaType)",
+        "Assert.True((await frame.Content.ReadAsByteArrayAsync()).Length > 4)",
+        "Assert.Equal(id, analysis!.CameraId)",
+        "Assert.NotNull(analysis.TrackingSession)",
+        "Assert.NotNull(analysis.RtpTimestamp)",
+        "Assert.Equal(HttpStatusCode.OK, paired.StatusCode)",
+        "Assert.True(paired.Headers.CacheControl!.NoStore)",
+        "Assert.Equal(HttpStatusCode.NoContent, (await client.PatchAsJsonAsync($\"/api/equipments/{id}/status\", new { status = \"Inactive\" })).StatusCode)",
+        "Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync($\"/api/equipments/{id}/camera/frame\")).StatusCode)",
+        "Assert.Empty(filtered.RootElement.GetProperty(\"items\").EnumerateArray())",
+        "Assert.Equal(HttpStatusCode.NoContent, (await client.PatchAsJsonAsync($\"/api/equipments/{id}/status\", new { status = \"Active\" })).StatusCode)",
+        "Assert.Equal(1, await verify.Equipments.CountAsync(x => x.Name == \"HTTP native camera\"))",
+        "Assert.Equal(\"Active\", equipment.Status)",
+        "Assert.DoesNotContain(source.Url, equipment.Metadata!)",
+        "Assert.Empty(await verify.Warnings.Where(x => x.CamId == id).ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringCameraApiTests.cs",
+      "name": "CameraHttpList_KeepsMaintenance_ExcludesInactive_AndMarksBrowserUnavailable",
+      "assertions": [
+        "Assert.Equal(3, response.RootElement.GetProperty(\"totalCount\").GetInt32())",
+        "Assert.Contains(rows, x => x.GetProperty(\"id\").GetGuid() == maintenance)",
+        "Assert.DoesNotContain(rows, x => x.GetProperty(\"id\").GetGuid() == inactive)",
+        "Assert.Single(rows, x => x.GetProperty(\"id\").GetGuid() == browser)",
+        "Assert.Equal(\"Browser\", local.GetProperty(\"source\").GetString())",
+        "Assert.Equal(\"Unavailable\", local.GetProperty(\"connectionStatus\").GetString())",
+        "Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(\"/api/cameras?pageSize=17\")).StatusCode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringCameraContractMatrixTests.cs",
+      "name": "CameraHttpFailureMatrix_MapsConnectionFailures_WithoutPersistingRejectedEquipment",
+      "assertions": [
+        "Assert.Equal((HttpStatusCode)status, response.StatusCode)",
+        "Assert.Equal(code, json.RootElement.GetProperty(\"code\").GetString())",
+        "Assert.False(await verify.Equipments.AnyAsync(x => x.Name == \"Rejected test camera\"))",
+        "Assert.Equal(1, await verify.Equipments.CountAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringCameraContractMatrixTests.cs",
+      "name": "CameraHttpViewOwnership_AllowsBothOperators_AndWrongOwnerDeleteDoesNotCloseTheView",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.Created, created.StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, (await guard.GetAsync(endpoint)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+        "Assert.NotNull(view)",
+        "Assert.DoesNotContain(\"rtsp:\", view.Sdp)",
+        "Assert.Equal(SetDescriptionResultEnum.OK, peer.setRemoteDescription(new RTCSessionDescriptionInit { type = RTCSdpType.answer, sdp = view.Sdp }))",
+        "Assert.Equal(HttpStatusCode.Gone, (await guard.GetAsync($\"{endpoint}/{adminView}\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.NoContent, (await guard.DeleteAsync($\"{endpoint}/{adminView}\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($\"{endpoint}/{adminView}\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($\"{endpoint}/{adminView}\")).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, (await guard.GetAsync($\"{endpoint}/{guardView}\")).StatusCode)",
+        "Assert.Equal(\"Active\", (await verify.Equipments.AsNoTracking().SingleAsync(x => x.Id == id)).Status)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringConcurrencyApiTests.cs",
+      "name": "HttpWarningAcknowledgement_RacingControlledEscalation_NeverAcknowledgesUnreviewedCritical",
+      "assertions": [
+        "Assert.Contains(acknowledged.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict })",
+        "Assert.Equal(HttpStatusCode.OK, escalated.StatusCode)",
+        "Assert.Equal(\"CRITICAL\", critical.SeverityLevel)",
+        "Assert.Equal(\"PENDING\", critical.Status)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())",
+        "Assert.Equal(\"ACKNOWLEDGED\", (await verify.Warnings.AsNoTracking().SingleAsync(x => x.Id == original)).Status)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringConcurrencyApiTests.cs",
+      "name": "ConcurrentHttpActions_CommitOneTerminalState_AndAtMostOneIncident",
+      "assertions": [
+        "Assert.Single(results, x => x.StatusCode == HttpStatusCode.OK)",
+        "Assert.Single(results, x => x.StatusCode == HttpStatusCode.Conflict)",
+        "Assert.Contains(warning.Status, new[] { \"ACKNOWLEDGED\", \"CANCELLED\" })",
+        "Assert.Equal(warning.Status == \"ACKNOWLEDGED\" ? 1 : 0, incidents.Count)",
+        "Assert.Equal(incidents[0].Id, warning.IncidentId)",
+        "Assert.Equal(cameraId, incidents[0].CameraId)",
+        "Assert.Equal(warning.ImageUrl, incidents[0].ImageIncidents)",
+        "Assert.NotNull(warning.VerifiedBy)",
+        "Assert.NotNull(warning.VerifiedAt)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContinuationTests.cs",
+      "name": "SnapshotRamLanes_RejectSeventeenthEach_ThenDrainAndCommitOnlyAcceptedFrames",
+      "assertions": [
+        "Assert.True(queue.TryStage(Event(severity, episode: $\"{severity}-{i}\"), jpeg))",
+        "Assert.False(queue.TryStage(Event(severity, episode: $\"rejected-{severity}\"), jpeg))",
+        "Assert.Equal(2, queue.RejectedSnapshots)",
+        "Assert.False(Directory.Exists(files.Root))",
+        "Assert.Empty(await db.Warnings.ToListAsync())",
+        "Assert.Equal(32, queue.PendingFiles().Count())",
+        "Assert.DoesNotContain(\"rejected-\", job.Command.Decision.Episode)",
+        "Assert.Null(job.Command.ImageUrl)",
+        "Assert.Equal(jpeg, await File.ReadAllBytesAsync(files.PathFor($\"{job.Id:N}-source.jpg\")))",
+        "Assert.Equal(16, warnings.Count(x => x.SeverityLevel == \"WARNING\"))",
+        "Assert.Equal(16, warnings.Count(x => x.SeverityLevel == \"CRITICAL\"))",
+        "Assert.All(warnings, x => { Assert.Equal(\"COMPLETED\", x.SnapshotStatus); Assert.Equal(\"https://example.test/ram-lanes.jpg\", x.ImageUrl); })",
+        "Assert.Equal(\"COMPLETED\", x.SnapshotStatus)",
+        "Assert.Equal(\"https://example.test/ram-lanes.jpg\", x.ImageUrl)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContinuationTests.cs",
+      "name": "TwoSnapshotHosts_RespectExclusiveFileLease_ThenPersistOneWarning",
+      "assertions": [
+        "Assert.True(await queue.StageAsync(Event(episode: \"two-hosts\"), [0xff, 0xd8, 0xff, 0xd9], default))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.Empty(await db.Warnings.ToListAsync())",
+        "Assert.True(File.Exists(pending))",
+        "Assert.Equal(\"https://example.test/leased.jpg\", (await verify.Warnings.AsNoTracking().SingleAsync()).ImageUrl)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContinuationTests.cs",
+      "name": "LegacySnapshotRecovery_ExpiresStaleLeases_PreservesFreshOnes_AndStopsAfterThreeAttempts",
+      "assertions": [
+        "Assert.Equal(0, rows[missing.Id].SnapshotAttempts)",
+        "Assert.Equal(3, rows[available.Id].SnapshotAttempts)",
+        "Assert.Equal(3, rows[retry.Id].SnapshotAttempts)",
+        "Assert.Equal(3, rows[exhausted.Id].SnapshotAttempts)",
+        "Assert.Equal(\"UPLOADING\", rows[freshUpload.Id].SnapshotStatus)",
+        "Assert.Equal(1, rows[freshUpload.Id].SnapshotAttempts)",
+        "Assert.Equal(\"CAPTURING\", rows[freshCapture.Id].SnapshotStatus)",
+        "Assert.Equal(0, rows[freshCapture.Id].SnapshotAttempts)",
+        "Assert.All(rows.Values, row => { Assert.Equal(\"PENDING\", row.Status); Assert.Empty(row.ImageUrl); })",
+        "Assert.Equal(\"PENDING\", row.Status)",
+        "Assert.Empty(row.ImageUrl)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContinuationTests.cs",
+      "name": "IncidentReader_ConcurrentInsertBetweenSummaryAndPage_UsesOneRepeatableReadSnapshot",
+      "assertions": [
+        "Assert.Equal(IsolationLevel.RepeatableRead, await barrier.Reached.Task.WaitAsync(TimeSpan.FromSeconds(10)))",
+        "Assert.Equal(1, snapshot.TotalCount)",
+        "Assert.Equal(1, snapshot.PendingCount)",
+        "Assert.Equal(1, snapshot.CameraCount)",
+        "Assert.Equal(originalId, Assert.Single(snapshot.Items).Id)",
+        "Assert.Single(snapshot.Items)",
+        "Assert.Equal(2, after.TotalCount)",
+        "Assert.Equal(2, after.Items.Count)",
+        "Assert.Equal(insertedId, after.Items[0].Id)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContractsTests.cs",
+      "name": "CurrentHttpContracts_ExposeCameraStates_AndExcludeRemovedVideoFieldsAndRoutes",
+      "assertions": [
+        "Assert.Equal(\"NotConfigured\", analysis!.State)",
+        "Assert.Empty(analysis.Risks)",
+        "Assert.Equal(HttpStatusCode.Gone, frame.StatusCode)",
+        "Assert.True(frame.Headers.CacheControl!.NoStore)",
+        "Assert.Equal(HttpStatusCode.OK, diagnosticResponse.StatusCode)",
+        "Assert.True(diagnosticResponse.Headers.CacheControl!.NoStore)",
+        "Assert.Empty(JsonSerializer.Deserialize<JsonElement[]>(await diagnosticResponse.Content.ReadAsStringAsync())!)",
+        "Assert.Equal(cameraId, dto.RootElement.GetProperty(\"cameraId\").GetGuid())",
+        "Assert.False(dto.RootElement.TryGetProperty(legacy, out _))",
+        "Assert.DoesNotContain(actions, x => x.ControllerName.Contains(\"Video\", StringComparison.OrdinalIgnoreCase))",
+        "Assert.DoesNotContain(actions, x => (x.AttributeRouteInfo?.Template ?? \"\").Contains(\"video-analysis\", StringComparison.OrdinalIgnoreCase))",
+        "Assert.DoesNotContain(verify.Model.GetEntityTypes(), x => x.GetTableName() == \"video_analysis_jobs\")",
+        "Assert.DoesNotContain(\"SourceType\", properties)",
+        "Assert.DoesNotContain(\"VideoJobId\", properties)",
+        "Assert.DoesNotContain(\"VideoTimestamp\", properties)",
+        "Assert.DoesNotContain(\"video-analysis\", source, StringComparison.OrdinalIgnoreCase)",
+        "Assert.DoesNotContain(\"VideoAnalysisPage\", source, StringComparison.Ordinal)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContractsTests.cs",
+      "name": "RejectedAlertAction_DoesNotChangePendingWarning_AndMissingAlertReturns404",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.BadRequest, (await client.PatchAsJsonAsync($\"/api/alerts/{id}/{action}\", new { expectedSeverity = severity })).StatusCode)",
+        "Assert.Equal(HttpStatusCode.NotFound, (await client.PatchAsJsonAsync($\"/api/alerts/{Guid.NewGuid()}/{action}\", new { expectedSeverity = \"CRITICAL\" })).StatusCode)",
+        "Assert.Equal(\"PENDING\", warning.Status)",
+        "Assert.Null(warning.VerifiedBy)",
+        "Assert.Null(warning.VerifiedAt)",
+        "Assert.Null(warning.IncidentId)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContractsTests.cs",
+      "name": "ManualClientRequestId_IsCorrelationOnly_AndTwoHttpRequestsCreateTwoIncidents",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+        "Assert.Equal(correlation, payload.RootElement.GetProperty(\"clientRequestId\").GetGuid())",
+        "Assert.Equal(2, ids.Distinct().Count())",
+        "Assert.Equal(2, incidents.Length)",
+        "Assert.All(incidents, x => { Assert.Equal(\"Manual Pool\", x.Location); Assert.Equal(\"Pending\", x.Status); Assert.Null(x.WarningId); Assert.Null(x.CameraId); Assert.Equal(apiUserIds[\"LIFEGUARD\"], x.ReportedBy); })",
+        "Assert.Equal(\"Manual Pool\", x.Location)",
+        "Assert.Equal(\"Pending\", x.Status)",
+        "Assert.Null(x.WarningId)",
+        "Assert.Null(x.CameraId)",
+        "Assert.Equal(apiUserIds[\"LIFEGUARD\"], x.ReportedBy)",
+        "Assert.Empty(await verify.Warnings.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContractsTests.cs",
+      "name": "ManualPublishFailure_LeavesCommittedIncident_WhenHttpRequestFails",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode)",
+        "Assert.Equal(\"Notification Outage\", incident.Location)",
+        "Assert.Equal(\"Pending\", incident.Status)",
+        "Assert.Empty(await verify.Warnings.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContractsTests.cs",
+      "name": "InvalidThresholdBoundary_Returns400_WithoutChangingVersionOrEffectiveOptions",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(path, payload)).StatusCode)",
+        "Assert.Equal(before, after)",
+        "Assert.Equal(before!.ConfidenceThreshold, app.Services.GetRequiredService<IRiskThresholds>().Current.ConfidenceThreshold)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContractsTests.cs",
+      "name": "IncidentReport_ReflectsManualAndAcknowledgedAiRows_ButNotCancelledWarning",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync($\"/api/alerts/{critical}/acknowledge\", new { expectedSeverity = \"CRITICAL\" })).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync($\"/api/alerts/{warning}/cancel\", new { expectedSeverity = \"WARNING\" })).StatusCode)",
+        "Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(\"/api/safety-alerts/activate\", new { zone = \"Report Pool\", level = \"EMERGENCY\" })).StatusCode)",
+        "Assert.Equal(initial + 2, after.RootElement.GetProperty(\"totalIncidents\").GetInt32())",
+        "Assert.Equal(2, await verify.Incidents.CountAsync())",
+        "Assert.False(await verify.Incidents.AnyAsync(x => x.WarningId == warning))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringCrashInjectionTests.cs",
+      "name": "LiveWorkerProcessFault_RestartsRealOnnxWorker_AndPreservesPendingAlert",
+      "assertions": [
+        "Assert.Single(pythonPids().Except(baseline))",
+        "Assert.True(status == 0, $\"NtSuspendProcess failed (NTSTATUS {status:X8}); a stopped CPU is required for the hang row.\")",
+        "Assert.NotEqual(pid, newPid)",
+        "Assert.False(pythonPids().Contains(pid), \"The faulted inference process must not remain running.\")",
+        "Assert.True(state.Get(cameraId).FrameId is { Length: > 0 }, \"Analysis must resume producing frames after restart.\")",
+        "Assert.Equal(\"PENDING\", (await verify.Warnings.AsNoTracking().SingleAsync()).Status)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringLiveFaultTests.cs",
+      "name": "LiveSourceSessionChange_DiscardsInflightResult_ResetsTracker_AndPreservesPendingWarning",
+      "assertions": [
+        "Assert.EndsWith(\":source-b\", state.Get(cameraId).TrackingSession)",
+        "Assert.Equal(\"fresh-track\", Assert.Single(state.Get(cameraId).Detections!).TrackId)",
+        "Assert.Single(state.Get(cameraId).Detections!)",
+        "Assert.Null(state.Frame(cameraId, \"old-source-frame\"))",
+        "Assert.Equal(2, requests.Length)",
+        "Assert.All(requests, x => Assert.True(x.GetProperty(\"resetTracker\").GetBoolean()))",
+        "Assert.True(x.GetProperty(\"resetTracker\").GetBoolean())",
+        "Assert.Equal(pending, (await verify.Warnings.AsNoTracking().SingleAsync()).Id)",
+        "Assert.Equal(\"PENDING\", (await verify.Warnings.AsNoTracking().SingleAsync()).Status)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringLiveFaultTests.cs",
+      "name": "LiveWorkerFault_RestartsProcessAndTracking_WithoutResolvingPendingAlert",
+      "assertions": [
+        "Assert.Equal(2, requests.Select(x => x.GetProperty(\"pid\").GetInt32()).Distinct().Count())",
+        "Assert.True(requests[^1].GetProperty(\"resetTracker\").GetBoolean())",
+        "Assert.Equal(\"PENDING\", (await verify.Warnings.AsNoTracking().SingleAsync()).Status)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringLiveFaultTests.cs",
+      "name": "LiveCapacityAndReconnectGrace_RetainsWorkerWithinGrace_ThenReleasesSlotToNextCamera",
+      "assertions": [
+        "Assert.DoesNotContain(ReadFaultRequests(control), x => x.GetProperty(\"key\").GetString() == second.ToString())",
+        "Assert.Single(File.ReadAllLines(Path.Combine(control, \"starts.log\")))",
+        "Assert.NotEqual(\"Connected\", state.Get(cameraId).State)",
+        "Assert.Equal(2, File.ReadAllLines(Path.Combine(control, \"starts.log\")).Length)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringPipelineTests.cs",
+      "name": "AlertPagination_WithEqualCreationTimes_UsesStableIdOrderAndFilteredTotal",
+      "assertions": [
+        "Assert.Equal(3, result.TotalCount)",
+        "Assert.Equal(sorted[page - 1], Assert.Single(result.Items).Id)",
+        "Assert.Single(result.Items)",
+        "Assert.Empty((await repository.ListAsync(new GetAlertsQuery(CameraId: cameraId, Page: 4, PageSize: 1), userId, true, default)).Items)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringPipelineTests.cs",
+      "name": "EngineToPostgres_RejectsWeakEvidence_EscalatesAndRecoversWithoutHandlingPendingAlert",
+      "assertions": [
+        "Assert.Empty(await db.Warnings.AsNoTracking().ToListAsync())",
+        "Assert.Empty(await db.Warnings.AsNoTracking().ToListAsync())",
+        "Assert.Equal(\"WARNING\", warning.SeverityLevel)",
+        "Assert.Equal(warning.Id, critical.Id)",
+        "Assert.Equal(\"CRITICAL\", critical.SeverityLevel)",
+        "Assert.Contains(\"pipeline-track\", engine.ActiveTrackIds())",
+        "Assert.Empty(engine.ActiveTrackIds())",
+        "Assert.Equal(episode, saved.RiskEpisode)",
+        "Assert.Equal(\"PENDING\", saved.Status)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())",
+        "Assert.Equal(new[] { \"alert_created\", \"alert_escalated\" }, events.Names.ToArray())",
+        "Assert.Equal(2, recoveredRows.Length)",
+        "Assert.All(recoveredRows, row => Assert.Equal(\"PENDING\", row.Status))",
+        "Assert.Equal(\"PENDING\", row.Status)",
+        "Assert.Equal(2, recoveredRows.Select(row => row.RiskEpisode).Distinct().Count())",
+        "Assert.Empty(await afterRecovery.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringPipelineTests.cs",
+      "name": "ConcurrentEpisodeWriters_DeduplicateWithinCamera_AndIsolateOtherCameraAndTrack",
+      "assertions": [
+        "Assert.Single(ids.Distinct())",
+        "Assert.Equal(3, await verify.Warnings.CountAsync())",
+        "Assert.Equal(2, await verify.Warnings.CountAsync(x => x.CamId == cameraId))",
+        "Assert.Equal(1, await verify.Warnings.CountAsync(x => x.CamId == other))",
+        "Assert.Equal(3, events.Names.Count(x => x == \"alert_created\"))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringPipelineTests.cs",
+      "name": "FailedAiPublication_DoesNotRollbackCommittedAlert_AndHttpRecoversIt",
+      "assertions": [
+        "Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode)",
+        "Assert.Equal(id, dto.Id)",
+        "Assert.Equal(\"PENDING\", dto.Status)",
+        "Assert.Equal(1, await verify.Warnings.CountAsync(x => x.Id == id))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringRealtimeRecoveryTests.cs",
+      "name": "RealHub_RejectsAnonymousAndSalesSubscriptions_AndRequiresResubscriptionAfterReconnect",
+      "assertions": [
+        "Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsync(\"/hubs/notifications/negotiate?negotiateVersion=1\", null)).StatusCode)",
+        "Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsync(\"/hubs/notifications/negotiate?negotiateVersion=1\", null)).StatusCode)",
+        "Assert.True((await sales.InvokeAsync(\"SubscribeCameraAnalysis\", cameraId)).TryGetProperty(\"error\", out _))",
+        "Assert.False((await original.InvokeAsync(\"SubscribeCameraAnalysis\", cameraId)).TryGetProperty(\"error\", out _))",
+        "Assert.Equal(\"before-reconnect\", (await original.EventAsync(\"camera_analysis\")).GetProperty(\"frameId\").GetString())",
+        "Assert.DoesNotContain(reconnected.Events, x => x.Target == \"camera_analysis\")",
+        "Assert.Equal(\"after-reconnect\", (await reconnected.EventAsync(\"camera_analysis\")).GetProperty(\"frameId\").GetString())",
+        "Assert.DoesNotContain(sales.Events, x => x.Target is \"camera_analysis\" or \"alert_created\")"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringRecoveryTests.cs",
+      "name": "DurableSnapshot_SurvivesHostRestart_AndReplayDoesNotDuplicateCommittedWarning",
+      "assertions": [
+        "Assert.True(await queue.StageAsync(Event() with { ImageUrl = null }, [0xff, 0xd8, 0xff, 0xd9], default))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.True(File.Exists(pendingPath))",
+        "Assert.Equal(jobId, job.Id)",
+        "Assert.Equal(\"https://example.test/restart.jpg\", warning.ImageUrl)",
+        "Assert.Equal(\"COMPLETED\", warning.SnapshotStatus)",
+        "Assert.Equal(\"PENDING\", warning.Status)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringRecoveryTests.cs",
+      "name": "DurableSnapshot_RealCloudinary_SurvivesHostRestart_ReplaysOnce",
+      "assertions": [
+        "Assert.True(await queue.StageAsync(Event() with { ImageUrl = null }, image, default))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.True(File.Exists(pendingPath))",
+        "Assert.Equal(\"COMPLETED\", warning.SnapshotStatus)",
+        "Assert.StartsWith(\"https://res.cloudinary.com/\", warning.ImageUrl)",
+        "Assert.Equal(1, await verify.Warnings.CountAsync(x => x.CamId == cameraId))",
+        "Assert.Equal(System.Net.HttpStatusCode.OK, probe.StatusCode)",
+        "Assert.StartsWith(\"image/\", probe.Content.Headers.ContentType?.MediaType)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringRecoveryTests.cs",
+      "name": "TwoSnapshotHosts_RealCloudinary_ExclusiveLease_RendersOneWarning",
+      "assertions": [
+        "Assert.True(await queue.StageAsync(Event(\"CRITICAL\") with { ImageUrl = null }, image, default))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.Single(await verify.Warnings.AsNoTracking().ToListAsync())",
+        "Assert.Equal(\"COMPLETED\", warning.SnapshotStatus)",
+        "Assert.StartsWith(\"https://res.cloudinary.com/\", warning.ImageUrl)",
+        "Assert.Equal(1, await verify.Warnings.CountAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringRecoveryTests.cs",
+      "name": "LegacyImagelessAlert_RejectsAcknowledgement_ButAllowsCancellationWithoutIncident",
+      "assertions": [
+        "Assert.Equal(System.Net.HttpStatusCode.Conflict, (await System.Net.Http.Json.HttpClientJsonExtensions.PatchAsJsonAsync(client, $\"/api/alerts/{id}/acknowledge\", payload)).StatusCode)",
+        "Assert.Equal(\"PENDING\", (await check.Warnings.AsNoTracking().SingleAsync()).Status)",
+        "Assert.Equal(System.Net.HttpStatusCode.OK, (await System.Net.Http.Json.HttpClientJsonExtensions.PatchAsJsonAsync(client, $\"/api/alerts/{id}/cancel\", payload)).StatusCode)",
+        "Assert.Equal(\"CANCELLED\", (await verify.Warnings.AsNoTracking().SingleAsync()).Status)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringSignalRTests.cs",
+      "name": "RealSignalR_RoutesAiToOperators_ManualToAll_AndAnalysisToAuthorizedSubscribers",
+      "assertions": [
+        "Assert.False(invocation.TryGetProperty(\"error\", out _))",
+        "Assert.True(denied.TryGetProperty(\"error\", out _))",
+        "Assert.True(empty.TryGetProperty(\"error\", out _))",
+        "Assert.Equal(alert.Id, a.GetProperty(\"id\").GetGuid())",
+        "Assert.Equal(alert.Id, b.GetProperty(\"id\").GetGuid())",
+        "Assert.Equal(cameraId, analysis.GetProperty(\"cameraId\").GetGuid())",
+        "Assert.Equal(\"transport-frame\", analysis.GetProperty(\"frameId\").GetString())",
+        "Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode)",
+        "Assert.Equal(id, (await probe.EventAsync(\"safety_alert\")).GetProperty(\"alertId\").GetGuid())",
+        "Assert.DoesNotContain(customer.Events, x => x.Target == \"alert_created\" || x.Target == \"camera_analysis\")",
+        "Assert.DoesNotContain(guard.Events, x => x.Target == \"camera_analysis\")",
+        "Assert.False(unsubscribed.TryGetProperty(\"error\", out _))",
+        "Assert.Equal(1, await verify.Warnings.CountAsync())",
+        "Assert.Equal(1, await verify.Incidents.CountAsync(x => x.Id == id))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringSystemTests.cs",
+      "name": "SafetySystem_EngineEscalation_RequiresReviewedHttpAcknowledgement_AndPublishesCommittedIncident",
+      "assertions": [
+        "Assert.Empty(await early.Warnings.ToListAsync())",
+        "Assert.Equal(\"WARNING\", created.GetProperty(\"severity\").GetString())",
+        "Assert.Equal(id, escalated.GetProperty(\"id\").GetGuid())",
+        "Assert.Equal(\"CRITICAL\", escalated.GetProperty(\"severity\").GetString())",
+        "Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode)",
+        "Assert.Equal(\"PENDING\", pending!.Status)",
+        "Assert.Null(pending.IncidentId)",
+        "Assert.Equal(HttpStatusCode.OK, accepted.StatusCode)",
+        "Assert.Equal(\"ACKNOWLEDGED\", acknowledged!.Status)",
+        "Assert.NotNull(acknowledged.IncidentId)",
+        "Assert.Equal(acknowledged.IncidentId, (await hub.EventAsync(\"incident_created\")).GetProperty(\"incidentId\").GetGuid())",
+        "Assert.Equal(\"ACKNOWLEDGED\", (await hub.EventAsync(\"alert_updated\")).GetProperty(\"status\").GetString())",
+        "Assert.Equal(1, history!.TotalCount)",
+        "Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode)",
+        "Assert.Equal(id, warning.Id)",
+        "Assert.Equal(incident.Id, warning.IncidentId)",
+        "Assert.Equal(id, incident.WarningId)",
+        "Assert.Equal(warning.ImageUrl, incident.ImageIncidents)",
+        "Assert.Equal(apiUserIds[\"LIFEGUARD\"], incident.ReportedBy)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTests.cs",
+      "name": "Migration_PreservesExistingWarningsAndIncidents",
+      "assertions": [
+        "Assert.Equal(cameraId, legacy.CamId)",
+        "Assert.Equal(\"https://example.test/legacy.jpg\", legacy.ImageUrl)",
+        "Assert.Null(legacy.RiskEpisode)",
+        "Assert.Equal(\"Pending\", legacy.Status)",
+        "Assert.Equal(\"PENDING\", (await Repo(db).GetAsync(id, userId, true, default)).Status)",
+        "Assert.Contains((await Repo(db).ListAsync(new(), userId, true, default)).Items, x => x.Id == id)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTests.cs",
+      "name": "CameraList_FiltersAtDatabase_ExcludesDeletedOtherCategories_AndCredentials",
+      "assertions": [
+        "Assert.Equal(2, (await repo.ListAsync(new(), default)).TotalCount)",
+        "Assert.Single(result.Items)",
+        "Assert.DoesNotContain(\"secret\", System.Text.Json.JsonSerializer.Serialize(result))",
+        "Assert.Empty((await repo.ListAsync(new(Search: \"%\"), default)).Items)",
+        "Assert.Single((await repo.ListAsync(new(PageSize: 1), default)).Items)",
+        "Assert.Equal(2, (await repo.AreasAsync(default)).Length)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTests.cs",
+      "name": "Episode_IsDeduplicatedAndEscalated_AndAcknowledgementCreatesOnlyOneIncident",
+      "assertions": [
+        "Assert.Equal(alertId, (await Repo(db).RecordAsync(Event(), default)).Alert.Id)",
+        "Assert.Equal(\"COMPLETED\", escalated.Alert.SnapshotStatus)",
+        "Assert.Equal(alertId, escalated.Alert.Id)",
+        "Assert.False(string.IsNullOrWhiteSpace(escalated.Alert.ImageUrl))",
+        "Assert.Equal(alertId, (await Repo(db).RecordAsync(Event(\"CRITICAL\"), default)).Alert.Id)",
+        "Assert.Single(results, x => x)",
+        "Assert.Equal(1, await verify.Incidents.CountAsync(x => x.WarningId == alertId))",
+        "Assert.Equal(new[] { \"alert_created\", \"alert_escalated\", \"alert_updated\", \"incident_created\" }, events.Names.ToArray())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTests.cs",
+      "name": "WarningAcknowledgementAndCancellation_DoNotCreateIncident",
+      "assertions": [
+        "Assert.Empty(await db.Incidents.ToListAsync())",
+        "Assert.ThrowsAsync<MonitoringConflictException>(() => Repo(db).HandleAsync(alert.Alert.Id, action, userId, true, default))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTests.cs",
+      "name": "SnapshotAfterConfirmation_UpdatesTheAlreadyLinkedIncident",
+      "assertions": [
+        "Assert.Equal(warning.ImageUrl, incident.ImageIncidents)",
+        "Assert.Equal(\"COMPLETED\", warning.SnapshotStatus)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTests.cs",
+      "name": "CancelledRisk_RearmsOnlyAfterCooldown_AndDoesNotCreateAlertEveryFrame",
+      "assertions": [
+        "Assert.Equal(first.Alert.Id, (await repo.RecordAsync(Event(), default)).Alert.Id)",
+        "Assert.NotEqual(first.Alert.Id, second.Alert.Id)",
+        "Assert.Equal(second.Alert.Id, (await repo.RecordAsync(Event(), default)).Alert.Id)",
+        "Assert.Equal(2, await db.Warnings.CountAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTests.cs",
+      "name": "AcknowledgedCritical_DoesNotCreateAnotherIncidentInTheSameRiskEpisode",
+      "assertions": [
+        "Assert.Equal(first.Alert.Id, (await repo.RecordAsync(Event(\"CRITICAL\"), default)).Alert.Id)",
+        "Assert.Equal(1, await db.Incidents.CountAsync())",
+        "Assert.Equal(1, await db.Warnings.CountAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTests.cs",
+      "name": "AcknowledgedWarning_CanProduceOneCriticalFollowup_WithoutReopeningTheProcessedWarning",
+      "assertions": [
+        "Assert.Equal(warning.Alert.Id, uploadTarget)",
+        "Assert.NotEqual(warning.Alert.Id, await repo.PrepareSnapshotAsync(Event(\"CRITICAL\") with { AlertId = uploadTarget, ImageUrl = null }, default))",
+        "Assert.NotEqual(warning.Alert.Id, critical.Alert.Id)",
+        "Assert.Equal(\"PENDING\", critical.Alert.Status)",
+        "Assert.Equal(\"ACKNOWLEDGED\", (await repo.GetAsync(warning.Alert.Id, userId, true, default)).Status)",
+        "Assert.Equal(critical.Alert.Id, (await repo.RecordAsync(Event(\"CRITICAL\"), default)).Alert.Id)",
+        "Assert.Equal(1, await db.Incidents.CountAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTests.cs",
+      "name": "VisibleWarningAck_RacingEscalation_NeverCreatesAnIncidentOrSilentlyHandlesTheCriticalAlert",
+      "assertions": [
+        "Assert.Empty(await verify.Incidents.ToListAsync())",
+        "Assert.Equal(\"CRITICAL\", critical.SeverityLevel)",
+        "Assert.Equal(\"PENDING\", critical.Status)",
+        "Assert.Equal(\"WARNING\", (await verify.Warnings.SingleAsync(x => x.Id == id)).SeverityLevel)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTransactionTests.cs",
+      "name": "SnapshotCompletion_WarningUpdateFails_RollsBackLinkedIncidentImage",
+      "assertions": [
+        "Assert.ThrowsAsync<DbUpdateException>(() => Repo(failing).CompleteSnapshotAsync(id, replacement, default))",
+        "Assert.Equal(Event().ImageUrl, warning.ImageUrl)",
+        "Assert.Equal(warning.ImageUrl, incident.ImageIncidents)",
+        "Assert.Equal(beforeEvents, events.Names.ToArray())",
+        "Assert.Equal(replacement, (await final.Warnings.AsNoTracking().SingleAsync()).ImageUrl)",
+        "Assert.Equal(replacement, (await final.Incidents.AsNoTracking().SingleAsync()).ImageIncidents)",
+        "Assert.Equal(beforeEvents.Length + 1, events.Names.Count)",
+        "Assert.Equal(\"alert_updated\", events.Names.Last())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTransactionTests.cs",
+      "name": "Acknowledgement_IncidentInsertFails_RollsBackWarningAndAllowsSafeRetry",
+      "assertions": [
+        "Assert.ThrowsAsync<DbUpdateException>(() =>\n                Repo(failing).HandleAsync(id, \"ACKNOWLEDGED\", userId, true, default, \"CRITICAL\"))",
+        "Assert.Equal(\"PENDING\", warning.Status)",
+        "Assert.Null(warning.VerifiedBy)",
+        "Assert.Null(warning.VerifiedAt)",
+        "Assert.Null(warning.IncidentId)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())",
+        "Assert.Equal(new[] { \"alert_created\" }, events.Names.ToArray())",
+        "Assert.Equal(\"ACKNOWLEDGED\", saved.Status)",
+        "Assert.Equal(userId, saved.VerifiedBy)",
+        "Assert.Equal(id, incident.WarningId)",
+        "Assert.Equal(incident.Id, saved.IncidentId)",
+        "Assert.Equal(new[] { \"alert_created\", \"alert_updated\", \"incident_created\" }, events.Names.ToArray())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringUploadBoundaryTests.cs",
+      "name": "UploadedSnapshot_DbCommitFailure_PreservesDurableUrl_AndRestartDoesNotUploadAgain",
+      "assertions": [
+        "Assert.Single(form.Files)",
+        "Assert.True(form.Files[0].Length > 4)",
+        "Assert.True(await queue.StageAsync(Event(episode: \"commit-failure\"), jpeg, default, renderedJpeg: jpeg))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.Equal(\"https://example.test/remote-commit.jpg\", durable.Command.ImageUrl)",
+        "Assert.Equal(1, Volatile.Read(ref calls))",
+        "Assert.Empty(await verify.Warnings.ToListAsync())",
+        "Assert.Empty(await verify.Incidents.ToListAsync())",
+        "Assert.Equal(\"https://example.test/remote-commit.jpg\", warning.ImageUrl)",
+        "Assert.Equal(\"COMPLETED\", warning.SnapshotStatus)",
+        "Assert.Equal(1, Volatile.Read(ref calls))",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringUploadBoundaryTests.cs",
+      "name": "SnapshotUpload_ThirtySecondTimeout_DefersDurableJob_WhileAnotherEpisodeCommits",
+      "assertions": [
+        "Assert.True(await queue.StageAsync(Event(episode: \"timeout-upload\"), jpeg, default, renderedJpeg: jpeg))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.Null(deferred.Command.ImageUrl)",
+        "Assert.True(deferred.NextAttemptAt > DateTimeOffset.UtcNow)",
+        "Assert.True(File.Exists(pending))",
+        "Assert.Equal(\"https://example.test/fast-upload.jpg\", (await verify.Warnings.AsNoTracking().SingleAsync()).ImageUrl)",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringWorkerIntegrationTests.cs",
+      "name": "StagingWorker_RetainsAcceptedWarningDuringDiskPressure_AndUsesCriticalReserve",
+      "assertions": [
+        "Assert.True(await queue.StageAsync(Event(episode: $\"disk-{index}\"), jpeg, default))",
+        "Assert.False(await queue.StageAsync(Event(episode: \"disk-overflow\"), jpeg, default))",
+        "Assert.True(queue.TryStage(Event(episode: \"retained-warning\"), jpeg))",
+        "Assert.True(queue.TryStage(Event(\"CRITICAL\", episode: \"reserved-critical\"), jpeg))",
+        "Assert.Contains(jobs, x => x.Command.Decision.Severity == \"CRITICAL\")",
+        "Assert.DoesNotContain(jobs, x => x.Command.Decision.Episode == \"retained-warning\")",
+        "Assert.Empty(await verify.Warnings.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringWorkerIntegrationTests.cs",
+      "name": "SnapshotConsumers_ProcessIndependentDurableJobs_DespiteMalformedNeighbor_WithoutDuplicates",
+      "assertions": [
+        "Assert.True(await queue.StageAsync(Event(episode: $\"concurrent-snapshot-{index}\"), [0xff, 0xd8, 0xff, 0xd9], default))",
+        "Assert.Equal(8, rows.Select(x => x.Id).Distinct().Count())",
+        "Assert.All(rows, row => { Assert.Equal(cameraId, row.CamId); Assert.Equal(\"https://example.test/concurrent.jpg\", row.ImageUrl); Assert.Equal(\"COMPLETED\", row.SnapshotStatus); })",
+        "Assert.Equal(cameraId, row.CamId)",
+        "Assert.Equal(\"https://example.test/concurrent.jpg\", row.ImageUrl)",
+        "Assert.Equal(\"COMPLETED\", row.SnapshotStatus)",
+        "Assert.True(File.Exists(invalid))",
+        "Assert.Empty(await verify.Incidents.ToListAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringWorkerIntegrationTests.cs",
+      "name": "SavedThresholds_ApplyToExistingEngine_WithoutResettingEpisodeOrObservationWindow",
+      "assertions": [
+        "Assert.Empty(engine.Observe(0, detections))",
+        "Assert.Empty(engine.Observe(1, detections))",
+        "Assert.Single(engine.Observe(2, detections))",
+        "Assert.Equal(\"WARNING\", before.Severity)",
+        "Assert.Single(engine.Observe(3, detections))",
+        "Assert.Equal(before.Episode, after.Episode)",
+        "Assert.Equal(\"CRITICAL\", after.Severity)",
+        "Assert.Equal(saved.Version, row.Version)",
+        "Assert.Equal(1, row.CriticalHoldSeconds)",
+        "Assert.ThrowsAsync<DbUpdateException>(() => thresholds.SaveAsync(new RiskOptions { ConfidenceThreshold = .95 }.ToDto(0, \"DATABASE\"), userId, default))",
+        "Assert.Equal(.6, thresholds.Current.ConfidenceThreshold)",
+        "Assert.Equal(1, thresholds.Current.CriticalHoldSeconds)",
+        "Assert.Equal(saved.Version, (await unchanged.SafetyMonitoringThresholds.AsNoTracking().SingleAsync()).Version)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SimulatorLivePipelineTests.cs",
+      "name": "SimulatorRtsp_ExercisesExistingLivePipeline_WithRealModelAndDatabase",
+      "assertions": [
+        "Assert.Equal(\"rtsp\", uri.Scheme)",
+        "Assert.True(uri.IsLoopback, \"Acceptance test chỉ nhận MediaMTX loopback.\")",
+        "Assert.Empty(uri.UserInfo)",
+        "Assert.Equal(HttpStatusCode.Created, response.StatusCode)",
+        "Assert.NotEqual(Guid.Empty, id)",
+        "Assert.NotNull(thresholds)",
+        "Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(\"/api/thresholds/safety-monitoring\", thresholds)).StatusCode)",
+        "Assert.Equal(\"DATABASE\", (await client.GetFromJsonAsync<SafetyThresholdsDto>(\"/api/thresholds/safety-monitoring\"))!.Origin)",
+        "Assert.True(secondUri.IsLoopback)",
+        "Assert.Equal(\"rtsp\", secondUri.Scheme)",
+        "Assert.Empty(secondUri.UserInfo)",
+        "Assert.Equal(uri.DnsSafeHost, secondUri.DnsSafeHost)",
+        "Assert.Equal(uri.Port, secondUri.Port)",
+        "Assert.NotEqual(uri.AbsolutePath, secondUri.AbsolutePath)",
+        "Assert.Equal(HttpStatusCode.Created, secondResponse.StatusCode)",
+        "Assert.NotEqual(id, secondId)",
+        "Assert.Equal(SetDescriptionResultEnum.OK, peer.setRemoteDescription(new RTCSessionDescriptionInit { type = RTCSdpType.answer, sdp = view.Sdp }))",
+        "Assert.True(frames.Count >= 3, $\"Chỉ nhận {frames.Count} frame AI thực tế.\")",
+        "Assert.Contains(\"alert_created\", hubEvents)",
+        "Assert.Equal(HttpStatusCode.OK, ack.StatusCode)",
+        "Assert.Equal(HttpStatusCode.Conflict, (await client.PatchAsJsonAsync($\"/api/alerts/{critical.Id}/acknowledge\", new { expectedSeverity = critical.SeverityLevel })).StatusCode)",
+        "Assert.Equal(1, await db.Incidents.CountAsync(x => x.WarningId == critical.Id && x.CameraId == id))",
+        "Assert.Equal(secondId, secondAnalysis.RootElement.GetProperty(\"cameraId\").GetGuid())",
+        "Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync($\"/api/alerts/{cancelId}/cancel\", new { expectedSeverity = cancelAlert!.Severity })).StatusCode)",
+        "Assert.False(await db.Incidents.AnyAsync(x => x.WarningId == cancelId))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/TrackEpisodeContinuityTests.cs",
+      "name": "NearbySwimmers_EachGetTheirOwnImageBackedAlert",
+      "assertions": [
+        "Assert.NotEqual(one.Alert.Id, two.Alert.Id)",
+        "Assert.Equal(2, await db.Warnings.CountAsync())",
+        "Assert.All(await db.Warnings.ToListAsync(), warning => Assert.False(string.IsNullOrEmpty(warning.ImageUrl)))",
+        "Assert.False(string.IsNullOrEmpty(warning.ImageUrl))",
+        "Assert.Equal(2, events.Names.Count(name => name == \"alert_created\"))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/TrackEpisodeContinuityTests.cs",
+      "name": "MovingPerson_PreservesPendingAlertBeyondCooldown_AndEscalatesSameRow",
+      "assertions": [
+        "Assert.Equal(id, (await Repo(db).RecordAsync(later, default)).Alert.Id)",
+        "Assert.Equal(id, critical.Alert.Id)",
+        "Assert.Equal(\"CRITICAL\", critical.Alert.Severity)",
+        "Assert.Equal(1, await db.Warnings.CountAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/TrackEpisodeContinuityTests.cs",
+      "name": "MovingAcknowledgedPerson_DoesNotReopenSameSeverityAlert",
+      "assertions": [
+        "Assert.Equal(id, result.Alert.Id)",
+        "Assert.Equal(\"ACKNOWLEDGED\", result.Alert.Status)",
+        "Assert.Equal(1, await verify.Warnings.CountAsync())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyThresholdSynchronizationTests.cs",
+      "name": "Thresholds_TwoInstances_SerializeSavesAndRefreshSharedDatabaseVersion",
+      "assertions": [
+        "Assert.Equal(.7, second.Current.ConfidenceThreshold)",
+        "Assert.Equal(new[] { initial.Version + 1, initial.Version + 2 }, saved.Select(x => x.Version).Order().ToArray())",
+        "Assert.Equal(latest.ConfidenceThreshold, first.Current.ConfidenceThreshold)",
+        "Assert.Equal(latest.ConfidenceThreshold, second.Current.ConfidenceThreshold)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Authorization/SafetyAlertsAuthorizationTests.cs",
+      "name": "SafetyEndpoints_ApplyTheSameCaseInsensitiveOperatorBoundary",
+      "assertions": [
+        "Assert.NotNull(policy)",
+        "Assert.Equal(expected, result.Succeeded)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraAccessUnitTests.cs",
+      "name": "ParameterOnlyPackets_DoNotBecomeVideoFrames_ButRemainAvailableForNextKeyframe",
+      "assertions": [
+        "Assert.Null(Read(firstNal))",
+        "Assert.Null(Read(secondNal))",
+        "Assert.Null(Read(Nal(9)))",
+        "Assert.Null(Read(Nal(6)))",
+        "Assert.True(frame.Key)",
+        "Assert.Equal(codec == \"H265\" ? \"hevc\" : \"h264\", frame.Format)",
+        "Assert.Equal(expected, frame.Data)",
+        "Assert.False(delta.Key)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "SimulatorRetry_IsFast_AndPhysicalCameraKeepsConfiguredDelay",
+      "assertions": [
+        "Assert.Equal(TimeSpan.FromMilliseconds(250), options.GetReconnectDelay(true))",
+        "Assert.Equal(TimeSpan.FromSeconds(7), options.GetReconnectDelay(false))",
+        "Assert.Equal(TimeSpan.FromMilliseconds(100), options.GetReconnectDelay(true))",
+        "Assert.Equal(TimeSpan.FromSeconds(2), options.GetReconnectDelay(true))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "ViewConfiguration_EnablesFastRetryOnlyForSimulatorSession",
+      "assertions": [
+        "Assert.Equal(simulator, result.FastReconnect)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "SimulatorEndpoint_RequiresDevelopmentOrTesting",
+      "assertions": [
+        "Assert.True(provider.GetRequiredService<IOptions<CameraOptions>>().Value.AllowedEndpoints.Single().Simulator)",
+        "Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IOptions<CameraOptions>>().Value)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "Simulator_DistinguishesStreamsAndKeepsCredentialFreeRtsp",
+      "assertions": [
+        "Assert.True(first.Simulator)",
+        "Assert.NotEqual(first.Identity, second.Identity)",
+        "Assert.Equal(first.Identity, repeated.Identity)",
+        "Assert.Empty(first.Uri.UserInfo)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "PhysicalCamera_KeepsExistingIdentityAndDoesNotEnableSimulatorReset",
+      "assertions": [
+        "Assert.Equal(expected, target.Identity)",
+        "Assert.False(target.Simulator)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "AddressPolicy_RejectsTargetsOutsideApprovedEndpointOrProtocol",
+      "assertions": [
+        "Assert.ThrowsAsync<CameraConnectionException>(() => policy.ValidateAsync(new() { StreamUrl = url, Protocol = protocol }, CancellationToken.None))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "AddressPolicy_DefaultDeniesAndDoesNotTrustUnpinnedHostnames",
+      "assertions": [
+        "Assert.ThrowsAsync<CameraConnectionException>(() => new CameraAddressPolicy(Options.Create(new CameraOptions()))\r\n            .ValidateAsync(new() { StreamUrl = \"rtsp://127.0.0.1:554/live\" }, CancellationToken.None))",
+        "Assert.ThrowsAsync<CameraConnectionException>(() => new CameraAddressPolicy(Options.Create(new CameraOptions { AllowedEndpoints = [new() { Host = \"localhost\" }] }))\r\n            .ValidateAsync(new() { StreamUrl = \"rtsp://localhost:554/live\" }, CancellationToken.None))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "Validator_RequiresCameraConfigurationAndRejectsConfigurationOnOtherGroups",
+      "assertions": [
+        "Assert.False(validator.Validate(new CreateEquipmentCommand { Name = \"Camera\", Category = \"Camera\" }).IsValid)",
+        "Assert.False(validator.Validate(new CreateEquipmentCommand { Name = \"Pump\", Category = \"Pump\", CameraConnection = new() }).IsValid)",
+        "Assert.True(validator.Validate(new CreateEquipmentCommand { Name = \"Camera\", Category = \"camera\", CameraConnection = new() { StreamUrl = \"rtsp://127.0.0.1:554/live\" } }).IsValid)",
+        "Assert.False(validator.Validate(new CreateEquipmentCommand { Name = \"Camera\", Category = \"Camera\", CameraConnection = new() { StreamUrl = \"rtsp://user:password@127.0.0.1:554/live\" } }).IsValid)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "Validator_KeepsCredentialsOutOfPublicSpecifications",
+      "assertions": [
+        "Assert.Contains(new CreateEquipmentValidator().Validate(command).Errors, x => x.PropertyName == \"Metadata\")"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+      "name": "CameraCreate_PublishesOnlyAfterStorageAndDisposesUncommittedRegistration",
+      "assertions": [
+        "Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(command, CancellationToken.None))",
+        "Assert.NotNull(stored)",
+        "Assert.DoesNotContain(\"secret\", stored.Metadata!)",
+        "Assert.Null(response.Metadata)",
+        "Assert.Equal(\"Active\", response.Status)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraRtpClockTests.cs",
+      "name": "PreservesNormalSpacingAndWrap_AndUsesElapsedTimeForANewPublisher",
+      "assertions": [
+        "Assert.Equal(0xfffff000u, Observe(0xfffff000u, 0))",
+        "Assert.Equal(0x1000u, Observe(0x1000u, 91))",
+        "Assert.Equal(0x1000u + 3600, Observe(0x1000u + 3600, 131))",
+        "Assert.Equal(0x1000u + 3600 + 18000, Observe(789000u, 331))",
+        "Assert.Equal(0x1000u + 7200 + 18000, Observe(792600u, 371))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraRtpFrameBufferTests.cs",
+      "name": "SharedTimestampSlices_FormOneImmutablePicture_WithOriginalCaptureTime",
+      "assertions": [
+        "Assert.Null(Push(100, time, pooled))",
+        "Assert.Null(Push(100, time.AddMilliseconds(1), [0x68, 1]))",
+        "Assert.Null(Push(100, time.AddMilliseconds(2), [0x65, 1]))",
+        "Assert.Null(Push(100, time.AddMilliseconds(3), [0x65, 2]))",
+        "Assert.Equal(100u, picture.GetType().GetProperty(\"Timestamp\")!.GetValue(picture))",
+        "Assert.Equal(time, picture.GetType().GetProperty(\"CapturedAt\")!.GetValue(picture))",
+        "Assert.Equal(4, data.Length)",
+        "Assert.Equal(0x67, data[0].Span[0])",
+        "Assert.Single((ReadOnlyMemory<byte>[])next.GetType().GetProperty(\"Parts\")!.GetValue(next)!)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraRtpFrameBufferTests.cs",
+      "name": "OversizedPicture_IsDroppedAsAWhole_ThenNextPictureCanRecover",
+      "assertions": [
+        "Assert.Null(Push(1, new byte[4 * 1024 * 1024 + 1]))",
+        "Assert.Null(Push(1, [0x65, 1]))",
+        "Assert.Null(Push(2, [0x65, 2]))",
+        "Assert.NotNull(Push(3, [0x41, 1]))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageReports/GetIncidentStatisticsHandlerTests.cs",
+      "name": "UTC_IN01_EmptyIncidents_ReturnsZeroAndDefaultMttr",
+      "assertions": [
+        "Assert.Equal(0, result.TotalIncidents)",
+        "Assert.Equal(0, result.ResolvedIncidents)",
+        "Assert.Equal(0.0, result.ResolvedPercentage)",
+        "Assert.Equal(0, result.InProgressIncidents)",
+        "Assert.Equal(2.4, result.AverageResolutionTimeHours)",
+        "Assert.Equal(6, result.MonthlyTrends.Count)",
+        "Assert.Empty(result.RecentIncidents)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageReports/GetIncidentStatisticsHandlerTests.cs",
+      "name": "UTC_IN02_MixedIncidents_ClassifiesCategoriesAndCalculatesKpis",
+      "assertions": [
+        "Assert.Equal(4, result.TotalIncidents)",
+        "Assert.Equal(2, result.ResolvedIncidents)",
+        "Assert.Equal(50.0, result.ResolvedPercentage)",
+        "Assert.Equal(2, result.InProgressIncidents)",
+        "Assert.Equal(1.2, result.AverageResolutionTimeHours)",
+        "Assert.Equal(\"+0% so với tháng trước\", result.ComparisonWithLastMonth)",
+        "Assert.Equal(4, result.CategoryDistributions.Count)",
+        "Assert.Equal(\"Lê Văn C\", pumpIncident.HandlerStaffName)",
+        "Assert.Equal(\"Khẩn cấp\", pumpIncident.SeverityLevel)",
+        "Assert.Equal(\"2 giờ\", pumpIncident.ResolutionTime)",
+        "Assert.Equal(\"tran_van_d\", waterIncident.HandlerStaffName)",
+        "Assert.Equal(\"30 phút\", waterIncident.ResolutionTime)",
+        "Assert.Equal(\"Chưa phân công\", safetyIncident.HandlerStaffName)",
+        "Assert.Equal(\"Đang tiến hành\", safetyIncident.ResolutionTime)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageReports/GetIncidentStatisticsHandlerTests.cs",
+      "name": "UTC_IN03_Filters_CriticalUrgentAndInProgress_FilterRecentListProperly",
+      "assertions": [
+        "Assert.Single(criticalOnly.RecentIncidents)",
+        "Assert.Equal(\"Khẩn cấp\", criticalOnly.RecentIncidents[0].SeverityLevel)",
+        "Assert.Single(inProgressOnly.RecentIncidents)",
+        "Assert.Equal(\"Đang xử lý\", inProgressOnly.RecentIncidents[0].Status)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertFilterValidationTests.cs",
+      "name": "InvalidFilterBounds_RejectBeforeReadingAlerts",
+      "assertions": [
+        "Assert.ThrowsAsync<ArgumentException>(() => handler.Handle(query, default))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertSnapshotQueueTests.cs",
+      "name": "SlowUpload_CoalescesLaterFrames_ButStagesEscalationImmediately",
+      "assertions": [
+        "Assert.True(queue.TryStage(command, jpeg))",
+        "Assert.True(queue.TryStage(command with { ObservedAt = command.ObservedAt.AddSeconds(second) }, jpeg))",
+        "Assert.True(queue.TryStage(command with { Decision = command.Decision with { Severity = \"CRITICAL\" } }, jpeg))",
+        "Assert.Equal(2, queue.PendingFiles().Count())",
+        "Assert.Contains(jobs, job => job.Command.Decision.Severity == \"CRITICAL\")",
+        "Assert.Equal(command.ObservedAt, job.Command.ObservedAt)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertSnapshotQueueTests.cs",
+      "name": "CompletedUpload_ReleasesEpisodeForLaterObservations",
+      "assertions": [
+        "Assert.True(await queue.StageAsync(command, jpeg, default))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.True(await queue.StageAsync(command with { ObservedAt = command.ObservedAt.AddSeconds(30) }, jpeg, default))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.True(await queue.StageAsync(command with { ObservedAt = command.ObservedAt.AddSeconds(31) }, jpeg, default))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.NotEqual(first.Id, next.Id)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertSnapshotQueueTests.cs",
+      "name": "LiveStaging_NeverTouchesDiskOnProducer_BoundsMemory_AndDrainsOnShutdown",
+      "assertions": [
+        "Assert.False(queue.TryStage(command, [1, 2, 3, 4]))",
+        "Assert.True(queue.TryStage(command, jpeg))",
+        "Assert.True(queue.TryStage(command, jpeg))",
+        "Assert.True(queue.TryStage(Command(episode: i.ToString()), jpeg))",
+        "Assert.False(queue.TryStage(Command(), jpeg))",
+        "Assert.False(Directory.Exists(root))",
+        "Assert.Equal(16, queue.PendingFiles().Count())",
+        "Assert.Null((await queue.ReadAsync(path, default)).Command.ImageUrl)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertSnapshotQueueTests.cs",
+      "name": "OutboxStagesImmutableFrameAndSurvivesNewQueueInstance_BeforeDatabaseWrite",
+      "assertions": [
+        "Assert.True(await queue.StageAsync(command, jpeg, default))",
+        "Assert.True(await queue.StageAsync(command, [0xff, 0xd8, 1, 0xff, 0xd9], default))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.Null(job.Command.ImageUrl)",
+        "Assert.Equal(command.CameraId, job.Command.CameraId)",
+        "Assert.Equal(command.Decision, job.Command.Decision with { Box = command.Decision.Box })",
+        "Assert.Equal(jpeg, await File.ReadAllBytesAsync(files.PathFor($\"{job.Id:N}-source.jpg\")))",
+        "Assert.Equal(\"https://example.test/uploaded.jpg\", (await recovered.ReadAsync(path, default)).Command.ImageUrl)",
+        "Assert.Empty(recovered.PendingFiles())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertSnapshotQueueTests.cs",
+      "name": "LiveStaging_ReusesRenderedPixels_AndRecoveryPrioritisesLiveCritical",
+      "assertions": [
+        "Assert.True(queue.TryStage(warning, source, rendered))",
+        "Assert.True(queue.TryStage(critical, source, rendered))",
+        "Assert.Equal(\"CRITICAL\", first.Command.Decision.Severity)",
+        "Assert.Equal(rendered, await File.ReadAllBytesAsync(files.PathFor($\"{first.Id:N}.jpg\")))",
+        "Assert.Equal(source, await File.ReadAllBytesAsync(files.PathFor($\"{first.Id:N}-source.jpg\")))",
+        "Assert.Null(first.Command.ImageUrl)",
+        "Assert.ThrowsAsync<ArgumentException>(() => recovered.StageAsync(Command(), source, default, [1, 2, 3, 4]))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertSnapshotQueueTests.cs",
+      "name": "OutboxIsBoundedAndInvalidJpegIsNotAccepted",
+      "assertions": [
+        "Assert.ThrowsAsync<ArgumentException>(() => queue.StageAsync(Command(), [1, 2, 3, 4], default))",
+        "Assert.True(await queue.StageAsync(Command(episode: i.ToString()), [0xff, 0xd8, 0xff, 0xd9], default))",
+        "Assert.False(await queue.StageAsync(Command(), [0xff, 0xd8, 0xff, 0xd9], default))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "RecordAsync_ExistingEpisode_AppliesLifecycleMatrix",
+      "assertions": [
+        "Assert.Equal(action == \"create\" ? 1 : 0, added.Count)",
+        "Assert.Equal(action == \"ignore\" ? 0 : 1, events.Count)",
+        "Assert.Equal(current!.Id, result.Alert.Id)",
+        "Assert.NotEqual(old.Id, current.Id)",
+        "Assert.Equal(\"PENDING\", current.Status)",
+        "Assert.Same(old, current)",
+        "Assert.Equal(\"CRITICAL\", current.SeverityLevel)",
+        "Assert.Equal(command.ImageUrl, current.ImageUrl)",
+        "Assert.Equal(status, current.Status)",
+        "Assert.Equal(severity, current.SeverityLevel)",
+        "Assert.Equal(\"COMPLETED\", current.SnapshotStatus)",
+        "Assert.Equal(clock.GetUtcNow().UtcDateTime, current.UpdatedAt)",
+        "Assert.Empty(incidents)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "RecordAsync_NewEpisode_PersistsImageAndClampedConfidence",
+      "assertions": [
+        "Assert.Single(added)",
+        "Assert.Equal(id, saved.Id)",
+        "Assert.Equal(id, result.Alert.Id)",
+        "Assert.Equal((decimal)expected, saved.Confidence)",
+        "Assert.Equal(command.Decision.Box, saved.Box)",
+        "Assert.Equal(command.ObservedAt, saved.WarningTime)",
+        "Assert.Equal(command.ImageUrl, saved.ImageUrl)",
+        "Assert.NotNull(saved.RiskEpisode)",
+        "Assert.Equal(new[] { \"alert_created\" }, events)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "RecordAsync_UntrustedImage_RejectsBeforeRepository",
+      "assertions": [
+        "Assert.ThrowsAsync<ArgumentException>(() => Service.RecordAsync(Command(image: image), cancellation.Token))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "PrepareSnapshotAsync_InvalidAiSeverity_RejectsBeforeRead",
+      "assertions": [
+        "Assert.ThrowsAsync<ArgumentException>(() => Service.PrepareSnapshotAsync(Command(severity), cancellation.Token))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "PrepareSnapshotAsync_CurrentEpisode_ReturnsTargetWithoutMutation",
+      "assertions": [
+        "Assert.Equal(target, result.HasValue)",
+        "Assert.Same(before, current)",
+        "Assert.Equal(before.Id, result)",
+        "Assert.Empty(added)",
+        "Assert.Empty(events)",
+        "Assert.False(committed)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "HandleAsync_PendingAlert_UpdatesAuditAndCreatesOnlyApplicableIncident",
+      "assertions": [
+        "Assert.Equal(action, result.Status)",
+        "Assert.Equal(user, current.VerifiedBy)",
+        "Assert.Equal(clock.GetUtcNow().UtcDateTime, current.VerifiedAt)",
+        "Assert.Equal(clock.GetUtcNow().UtcDateTime, current.UpdatedAt)",
+        "Assert.Equal(severity, current.SeverityLevel)",
+        "Assert.Equal(severity, result.Severity)",
+        "Assert.Empty(incidents)",
+        "Assert.Null(current.IncidentId)",
+        "Assert.Null(result.IncidentId)",
+        "Assert.Equal(new[] { \"alert_updated\" }, events)",
+        "Assert.Single(incidents)",
+        "Assert.Equal(incidentSeverity, incident.SeverityLevel)",
+        "Assert.Equal(\"Pending\", incident.Status)",
+        "Assert.Equal(current.Id, incident.WarningId)",
+        "Assert.Equal(current.ImageUrl, incident.ImageIncidents)",
+        "Assert.Equal(camera, incident.CameraId)",
+        "Assert.Equal(user, incident.ReportedBy)",
+        "Assert.Equal(clock.GetUtcNow().UtcDateTime, incident.CreatedAt)",
+        "Assert.Equal(clock.GetUtcNow().UtcDateTime, incident.UpdatedAt)",
+        "Assert.Equal(incident.Id, current.IncidentId)",
+        "Assert.Equal(incident.Id, result.IncidentId)",
+        "Assert.Equal(new[] { \"alert_updated\", \"incident_created\" }, events)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "HandleAsync_AlreadyHandled_RejectsWithoutMutationOrEvent",
+      "assertions": [
+        "Assert.ThrowsAsync<MonitoringConflictException>(() => Service.HandleAsync(current.Id, \"ACKNOWLEDGED\", user, true, cancellation.Token))",
+        "Assert.Equal(status, current.Status)",
+        "Assert.False(committed)",
+        "Assert.Empty(incidents)",
+        "Assert.Empty(events)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "HandleAsync_AlertMissing_ThrowsKeyNotFoundWithoutEvent",
+      "assertions": [
+        "Assert.ThrowsAsync<KeyNotFoundException>(() => Service.HandleAsync(Guid.NewGuid(), \"CANCELLED\", user, true, cancellation.Token))",
+        "Assert.False(committed)",
+        "Assert.Empty(events)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "HandleAsync_ExistingIncident_DoesNotCreateAnother",
+      "assertions": [
+        "Assert.Equal(id, current.IncidentId)",
+        "Assert.Empty(incidents)",
+        "Assert.Equal(new[] { \"alert_updated\" }, events)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "HandleAsync_AcknowledgementWithoutImage_RejectsBeforeMutation",
+      "assertions": [
+        "Assert.ThrowsAsync<MonitoringConflictException>(() => Service.HandleAsync(current.Id, \"ACKNOWLEDGED\", user, true, cancellation.Token))",
+        "Assert.Equal(\"PENDING\", current.Status)",
+        "Assert.False(committed)",
+        "Assert.Empty(events)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "HandleAsync_InvalidActionOrSeverity_RejectsBeforeRepository",
+      "assertions": [
+        "Assert.ThrowsAsync<ArgumentException>(() => Service.HandleAsync(Guid.NewGuid(), action, user, true, cancellation.Token, severity))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "HandleAsync_RepositoryCancelled_PropagatesTokenWithoutPublishing",
+      "assertions": [
+        "Assert.ThrowsAnyAsync<OperationCanceledException>(() => Service.HandleAsync(Guid.NewGuid(), \"CANCELLED\", user, true, cancellation.Token))",
+        "Assert.Equal(cancellation.Token, error.CancellationToken)",
+        "Assert.Empty(events)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "RecordAsync_RepositoryFails_DoesNotReadOrPublish",
+      "assertions": [
+        "Assert.ThrowsAsync<IOException>(() => Service.RecordAsync(Command(), cancellation.Token))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "RecordAsync_NotificationFails_ReturnsCommittedAlert",
+      "assertions": [
+        "Assert.True(committed)",
+        "Assert.Equal(Assert.Single(added).Id, result.Alert.Id)",
+        "Assert.Single(added)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "RecordAsync_DifferentIdentities_UsesSeparateEpisodePrefixes",
+      "assertions": [
+        "Assert.Equal(2, prefixes.Distinct().Count())",
+        "Assert.Equal(2, added.Count)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "PrepareSnapshotAsync_NewAlert_PreservesReservedIdUnlessAlreadyUsed",
+      "assertions": [
+        "Assert.NotNull(target)",
+        "Assert.NotEqual(Guid.Empty, target.Value)",
+        "Assert.Equal(!reused, target == reserved)",
+        "Assert.Empty(added)",
+        "Assert.Empty(events)",
+        "Assert.False(committed)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "HandleAsync_UpdatePublicationFails_StillPublishesIncidentAndReturnsCommittedResult",
+      "assertions": [
+        "Assert.True(committed)",
+        "Assert.Equal(\"ACKNOWLEDGED\", result.Status)",
+        "Assert.Equal(Assert.Single(incidents).Id, result.IncidentId)",
+        "Assert.Single(incidents)",
+        "Assert.Equal(new[] { \"incident_created\" }, events)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "name": "CompleteSnapshotAsync_ExistingAlert_UpdatesPhotoAndLinkedIncident",
+      "assertions": [
+        "Assert.Equal(url, current.ImageUrl)",
+        "Assert.Equal(\"COMPLETED\", current.SnapshotStatus)",
+        "Assert.Equal(clock.GetUtcNow().UtcDateTime, current.UpdatedAt)",
+        "Assert.Equal(new[] { \"alert_updated\" }, events)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/CameraAndAiAuditTests.cs",
+      "name": "DecodeAsync_GuardBoundary_RejectsOrRequiresConfigurationWithoutProcess",
+      "assertions": [
+        "Assert.Null(await decoder.DecodeAsync(new byte[length], format, default))",
+        "Assert.ThrowsAsync<CameraConnectionException>(() => decoder.DecodeAsync(new byte[length], format, default))",
+        "Assert.Equal(\"NotConfigured\", ex.Code)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/CameraAndAiAuditTests.cs",
+      "name": "GetReconnectDelay_ClampLimits_ReturnsBoundedDelay",
+      "assertions": [
+        "Assert.Equal(TimeSpan.FromMilliseconds(milliseconds), options.GetReconnectDelay(simulator))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/CameraAndAiAuditTests.cs",
+      "name": "ValidateAsync_UnsafeLiteralEvenWhenAllowlisted_RejectsWithoutDns",
+      "assertions": [
+        "Assert.ThrowsAsync<CameraConnectionException>(() => policy.ValidateAsync(new() { StreamUrl = $\"rtsp://{host}:554/live\" }, default))",
+        "Assert.Equal(\"AddressNotAllowed\", ex.Code)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/CameraAndAiAuditTests.cs",
+      "name": "Select_ReconnectGraceBoundary_RetainsRunningCameraThroughInclusiveLimit",
+      "assertions": [
+        "Assert.Equal(retained ? new[] { id } : [], result)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/CameraAndAiAuditTests.cs",
+      "name": "Detections_ProtocolResponse_ParsesOrReportsSchemaFailureWithoutWorker",
+      "assertions": [
+        "Assert.Throws<TargetInvocationException>(() => method.Invoke(null, [document]))",
+        "Assert.IsType<KeyNotFoundException>(error.InnerException)",
+        "Assert.IsType<JsonException>(error.InnerException)",
+        "Assert.Empty(result)",
+        "Assert.Single(result)",
+        "Assert.Equal(\"7\", detection.TrackId)",
+        "Assert.Equal(.8, detection.Confidence)",
+        "Assert.Equal(new double[] { 0, 0, 1, 1 }, detection.Box)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/MonitoringContractsAuditTests.cs",
+      "name": "Handle_FilterLimits_ValidatesBeforeDelegatingIdentityAndToken",
+      "assertions": [
+        "Assert.Same(expected, await handler.Handle(query, stop.Token))",
+        "Assert.ThrowsAsync<ArgumentException>(() => handler.Handle(query, stop.Token))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/MonitoringContractsAuditTests.cs",
+      "name": "Handle_MissingIdentity_ThrowsBeforeService",
+      "assertions": [
+        "Assert.Throws<UnauthorizedAccessException>(() => {\n            return operation switch {\n                \"list\" => (object)new GetAlertsHandler(service.Object, user.Object).Handle(new(), default),\n                \"get\" => new GetAlertHandler(service.Object, user.Object).Handle(new(Guid.NewGuid()), default),\n                _ => new HandleAlertHandler(service.Object, user.Object).Handle(new(Guid.NewGuid(), \"CANCELLED\"), default)\n            };\n        })"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/MonitoringContractsAuditTests.cs",
+      "name": "Handle_InvalidCommand_ThrowsBeforeService",
+      "assertions": [
+        "Assert.ThrowsAsync<ArgumentException>(() => new HandleAlertHandler(service.Object, Mock.Of<ICurrentUser>()).Handle(new(Guid.NewGuid(), action, severity), default))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/MonitoringContractsAuditTests.cs",
+      "name": "Handle_ValidCommand_ForwardsSeverityIdentityAndCancellation",
+      "assertions": [
+        "Assert.Null(await new HandleAlertHandler(service.Object, user.Object).Handle(command, stop.Token))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/MonitoringContractsAuditTests.cs",
+      "name": "AcknowledgeOrCancel_MissingExpectedSeverity_ReturnsBadRequestWithoutSending",
+      "assertions": [
+        "Assert.IsType<BadRequestObjectResult>(result)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/MonitoringContractsAuditTests.cs",
+      "name": "Get_KnownApplicationException_MapsHttpStatus",
+      "assertions": [
+        "Assert.Equal(status, result is ObjectResult obj ? obj.StatusCode : ((StatusCodeResult)result).StatusCode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "Observe_WarningRatioBoundary_RequiresInclusiveThreshold",
+      "assertions": [
+        "Assert.Empty(engine.Observe(0, [Detection(label: \"normal\")]))",
+        "Assert.Equal(warning ? 1 : 0, decisions.Count)",
+        "Assert.Equal(\"WARNING\", decisions[0].Severity)",
+        "Assert.Equal(.5, decisions[0].Ratio)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "Observe_CriticalRatioBoundary_RequiresInclusiveThresholdForEntireHold",
+      "assertions": [
+        "Assert.Equal(\"WARNING\", Assert.Single(engine.Observe(1, [Detection(label: \"normal\")])).Severity)",
+        "Assert.Single(engine.Observe(1, [Detection(label: \"normal\")]))",
+        "Assert.Single(engine.Observe(2, [Detection()]))",
+        "Assert.Equal(.5, decision.Ratio)",
+        "Assert.Equal(severity, decision.Severity)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "Observe_ConfidenceBoundary_CountsOnlyAcceptedEvidence",
+      "assertions": [
+        "Assert.Empty(engine.Observe(0, [Detection(confidence)]))",
+        "Assert.Equal(accepted ? 1 : 0, engine.Observe(1, [Detection(confidence)]).Count)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "Observe_NonFiniteTimestamp_ThrowsBeforeCreatingTracks",
+      "assertions": [
+        "Assert.Throws<ArgumentOutOfRangeException>(() => engine.Observe(timestamp, [Detection()]))",
+        "Assert.Empty(engine.ActiveTrackIds())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "Observe_InvalidDetection_DoesNotAccumulateEvidence",
+      "assertions": [
+        "Assert.Empty(engine.Observe(0, [detection]))",
+        "Assert.Empty(engine.Observe(1, [detection]))",
+        "Assert.Empty(engine.ActiveTrackIds())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "Observe_CriticalHoldBoundary_EscalatesAtInclusiveLimit",
+      "assertions": [
+        "Assert.Single(engine.Observe(1, [Detection()]))",
+        "Assert.Single(engine.Observe(1 + elapsed, [Detection()]))",
+        "Assert.Equal(severity, actual.Severity)",
+        "Assert.Equal(warning.Episode, actual.Episode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "Observe_TrackRetentionBoundary_RemovesOnlyAfterLimit",
+      "assertions": [
+        "Assert.Empty(engine.Observe(1 + age, []))",
+        "Assert.Equal(retained, engine.ActiveTrackIds().Contains(\"1\"))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "Observe_DuplicateTrack_UsesHighestConfidenceOncePerTimestamp",
+      "assertions": [
+        "Assert.Empty(engine.Observe(0, [Detection(.7, label: \"normal\"), Detection(.9)]))",
+        "Assert.Empty(engine.Observe(0, [Detection()]))",
+        "Assert.Equal(1, Assert.Single(engine.Observe(1, [Detection()])).Ratio)",
+        "Assert.Single(engine.Observe(1, [Detection()]))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "Observe_WindowBoundary_RetainsEvidenceAtInclusiveLimit",
+      "assertions": [
+        "Assert.Equal(emitted ? 1 : 0, engine.Observe(timestamp, [Detection()]).Count)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "Observe_ObservationGapBoundary_ResetsWindowOnlyAfterLimit",
+      "assertions": [
+        "Assert.Equal(emitted ? 1 : 0, engine.Observe(timestamp, [Detection()]).Count)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "Observe_RecoveryHoldBoundary_RequiresSustainedNormalEvidence",
+      "assertions": [
+        "Assert.Equal(active ? 1 : 0, engine.Observe(1.3 + elapsed, [Detection(label: \"normal\")]).Count)",
+        "Assert.Equal(active, engine.ActiveTrackIds().Contains(\"1\"))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "name": "IsValid_ThresholdLimits_ReturnsSourceDefinedValidity",
+      "assertions": [
+        "Assert.Equal(expected, options.IsValid())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/BroadcastRegressionTests.cs",
+      "name": "F05_HealthyCameraMetadata_ShouldNotWaitForSevenOtherSendTimeouts",
+      "assertions": [
+        "Assert.Equal(7, slowGroups.Count)",
+        "Assert.Equal(0, Volatile.Read(ref slowCompleted))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisBroadcastDiagnosticsTests.cs",
+      "name": "WorkerRecordsBroadcastOutcomeWithPayloadIdentityAndTiming",
+      "assertions": [
+        "Assert.Equal(\"frame-1\", success.FrameId)",
+        "Assert.NotNull(success.ElapsedMilliseconds)",
+        "Assert.DoesNotContain(diagnostics.Get(id), x => x.Kind == \"broadcast_failure\")"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisBroadcastDiagnosticsTests.cs",
+      "name": "BroadcastFailuresAreCountedPerCamera",
+      "assertions": [
+        "Assert.Equal(3, diagnostics.BroadcastCount(id).Failures)",
+        "Assert.Equal(1, diagnostics.BroadcastCount(id).Successes)",
+        "Assert.Equal(3, diagnostics.BroadcastCount(id).Failures)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisBroadcastDiagnosticsTests.cs",
+      "name": "ThreeCamerasStayBoundedAndIndependent_WithoutWorseningHealthyBroadcasts",
+      "assertions": [
+        "Assert.True(latency < 1000, $\"Healthy camera blocked by {latency:F0} ms; three-camera load must not stall it.\")",
+        "Assert.True(diagnostics.Get(healthy).Count <= 512)",
+        "Assert.True(diagnostics.Get(slow).Count <= 512)",
+        "Assert.Equal(0, diagnostics.BroadcastCount(healthy).Failures)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisBroadcastTests.cs",
+      "name": "CoalescesMetadata_WithoutBlockingFramesOnSlowClients",
+      "assertions": [
+        "Assert.Equal(101, frameCount)",
+        "Assert.Equal(\"frame-99\", state.Get(id).FrameId)",
+        "Assert.Contains(\"frame-99\", sent)",
+        "Assert.True(sent.Count < 10, \"Metadata should coalesce instead of replaying every frame to a slow client.\")"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisHubTests.cs",
+      "name": "Subscribe_RejectsRolesWithoutCameraPermission",
+      "assertions": [
+        "Assert.ThrowsAsync<HubException>(() => hub.SubscribeCameraAnalysis(Guid.NewGuid()))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisHubTests.cs",
+      "name": "Subscribe_AllowedRolesJoinOnlyRequestedCameraGroup",
+      "assertions": [
+        "Assert.ThrowsAsync<HubException>(() => hub.SubscribeCameraAnalysis(Guid.Empty))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisStateTests.cs",
+      "name": "FrameRead_AfterNextInference_StillReturnsTheRequestedPixels_AndExpiresOldFrames",
+      "assertions": [
+        "Assert.Empty(state.Get(id).Risks)",
+        "Assert.Equal(\"CRITICAL\", Assert.Single(state.Get(id).DisplayRisks!).Severity)",
+        "Assert.Single(state.Get(id).DisplayRisks!)",
+        "Assert.Equal(new[] { \"track\" }, state.Get(id).ActiveRiskTrackIds)",
+        "Assert.Equal(10, state.Get(id).InferenceMilliseconds)",
+        "Assert.Equal(2, state.Get(id).RenderMilliseconds)",
+        "Assert.Equal(14, state.Get(id).AnalysisMilliseconds)",
+        "Assert.Equal(new byte[] { 1 }, state.Frame(id, \"first\"))",
+        "Assert.Equal(new byte[] { 2 }, state.Frame(id, \"second\"))",
+        "Assert.Null(state.Frame(id, \"old\"))",
+        "Assert.Null(state.Frame(Guid.NewGuid(), \"first\"))",
+        "Assert.Null(state.Frame(id, \"first\"))",
+        "Assert.Null(state.Frame(id, \"new-8\"))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraDiagnosticsTests.cs",
+      "name": "DiagnosticsDisabled_ByDefault_RecordsNothingAndDoesNotSample",
+      "assertions": [
+        "Assert.False(diagnostics.Enabled)",
+        "Assert.False(diagnostics.ShouldSampleFrame(Guid.NewGuid(), DateTimeOffset.UtcNow))",
+        "Assert.Empty(diagnostics.Get(cameraId))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraDiagnosticsTests.cs",
+      "name": "DiagnosticsEnabled_RecordsOnlyWhileOn_AndBoundsThePerCameraQueue",
+      "assertions": [
+        "Assert.Equal(32, events.Count)",
+        "Assert.Equal(\"f8\", events[0].FrameId)",
+        "Assert.Equal(\"f39\", events[^1].FrameId)",
+        "Assert.Equal(\"camera_analysis_frame\", first.Kind)",
+        "Assert.Equal(cameraId, first.CameraId)",
+        "Assert.Equal(2, first.DetectionCount)",
+        "Assert.Equal(\"t1\", first.Detections![0].TrackId)",
+        "Assert.Equal(.4, first.Detections[1].Confidence)",
+        "Assert.Equal(1, first.RiskDecisionCount)",
+        "Assert.Equal(1, first.DisplayRiskCount)",
+        "Assert.Equal(new[] { \"t1\" }, first.ActiveRiskTrackIds)",
+        "Assert.Equal(\"drowning\", first.Detections![0].Class)",
+        "Assert.Equal(new[] { .1, .2, .3, .4 }, first.Detections[0].Box)",
+        "Assert.Equal(\"cam-session\", first.CameraSession)",
+        "Assert.Equal(\"worker-session\", first.WorkerSession)",
+        "Assert.DoesNotContain(\"rtsp\", string.Join(\"|\", events))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraDiagnosticsTests.cs",
+      "name": "FrameSamplingIsRateLimited",
+      "assertions": [
+        "Assert.True(diagnostics.ShouldSampleFrame(cameraId, now))",
+        "Assert.False(diagnostics.ShouldSampleFrame(cameraId, now.AddMilliseconds(10)), \"Second sample within the interval is suppressed\")",
+        "Assert.True(diagnostics.ShouldSampleFrame(cameraId, now.AddMilliseconds(60)), \"A later sample is allowed\")",
+        "Assert.True(diagnostics.ShouldSampleFrame(other, now))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraDiagnosticsTests.cs",
+      "name": "RestartEventsAreRecordedLikeAnyOtherDiagnosticEvent",
+      "assertions": [
+        "Assert.Equal(\"decoder_restart\", events[0].Kind)",
+        "Assert.Equal(\"DecodeError\", events[0].RestartReason)",
+        "Assert.Empty(diagnostics.Get(cameraId))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraJpegParserTests.cs",
+      "name": "MarkerBoundariesAndMultipleFrames_PreserveEveryJpegByte",
+      "assertions": [
+        "Assert.Equal(3, frames.Count)",
+        "Assert.Equal(first, frames[0])",
+        "Assert.Equal(large, frames[1])",
+        "Assert.Equal(last, frames[2])"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraJpegParserTests.cs",
+      "name": "OversizedJpeg_IsRejectedWithoutPublishingPartialPixels",
+      "assertions": [
+        "Assert.ThrowsAsync<IOException>(() => Read(input, _ => emitted = true))",
+        "Assert.False(emitted)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraSearchValidationTests.cs",
+      "name": "Search_RequiresTwoLettersOrDigitsIgnoringWhitespace",
+      "assertions": [
+        "Assert.Equal(valid, new GetCameraListValidator().Validate(new GetCameraListQuery(Search: search)).IsValid)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraSearchValidationTests.cs",
+      "name": "Search_NormalizesWhitespaceAndChecksNormalizedLength",
+      "assertions": [
+        "Assert.Equal(\"camera2\", GetCameraListValidator.NormalizeSearch(\" ca\\tmera \\n2 \"))",
+        "Assert.True(validator.Validate(new GetCameraListQuery(Search: string.Concat(Enumerable.Repeat(\"a \", 200)))).IsValid)",
+        "Assert.False(validator.Validate(new GetCameraListQuery(Search: new string('a', 201))).IsValid)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraSearchValidationTests.cs",
+      "name": "Search_OmittedOrBlankApiFilter_AllowsInitialListAndReset",
+      "assertions": [
+        "Assert.True(new GetCameraListValidator().Validate(new GetCameraListQuery(Search: search)).IsValid)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraSearchValidationTests.cs",
+      "name": "Search_InvalidInput_DoesNotReadRepositoryOrCameraStatus",
+      "assertions": [
+        "Assert.ThrowsAsync<ValidationException>(() => handler.Handle(new(Search: search), default))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/LiveRiskOverlayTests.cs",
+      "name": "ConfidenceDip_KeepsPairedPixelsAndNewViewerMetadata_WithoutCreatingRiskEvidence",
+      "assertions": [
+        "Assert.Empty(decisions)",
+        "Assert.Single(display.Current)",
+        "Assert.Equal(\"CRITICAL\", current.Severity)",
+        "Assert.Equal(faint[0].Box, current.Box)",
+        "Assert.Equal(5.1, current.Timestamp)",
+        "Assert.Equal(current, Assert.Single(display.Rendered))",
+        "Assert.Single(display.Rendered)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/LiveRiskOverlayTests.cs",
+      "name": "MissingPerson_DoesNotSeedNewViewersOrRenewHold_AndRecoveryRemovesColour",
+      "assertions": [
+        "Assert.Single(missing.Rendered)",
+        "Assert.Empty(missing.Current)",
+        "Assert.Empty(overlay.Update(.51, [], [], [\"person\"]).Rendered)",
+        "Assert.Empty(overlay.Update(.4, [Detection(.4)], [], []).Rendered)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/LiveRiskOverlayTests.cs",
+      "name": "MissingDetection_AtFourHundredMilliseconds_KeepsLatchedRiskVisible",
+      "assertions": [
+        "Assert.Equal(\"CRITICAL\", Assert.Single(missing.Rendered).Severity)",
+        "Assert.Single(missing.Rendered)",
+        "Assert.Empty(missing.Current)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/LiveRiskOverlayTests.cs",
+      "name": "TrackingSessionReset_NeverTransfersOldRiskToReusedTrackId",
+      "assertions": [
+        "Assert.Empty(overlay.Update(.1, [Detection(.4)], [], [\"person\"]).Rendered)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/OutboxRegressionTests.cs",
+      "name": "F02_CriticalAcceptedIntoRam_ShouldNotDisappearWhenDiskOutboxIsFull",
+      "assertions": [
+        "Assert.True(await queue.StageAsync(Event(\"old-\" + i, \"WARNING\"), jpeg, default))",
+        "Assert.True(queue.TryStage(Event(\"critical-new\", \"CRITICAL\"), jpeg))",
+        "Assert.Contains(persisted, job => job.Command.Decision.Episode == \"critical-new\")"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskDecisionEngineTests.cs",
+      "name": "ActiveTrackIds_KeepSkippedObservationsDistinctFromConfirmedRecovery",
+      "assertions": [
+        "Assert.Empty(engine.ActiveTrackIds())",
+        "Assert.Equal(\"CRITICAL\", Assert.Single(engine.Observe(.4, [Detection()])).Severity)",
+        "Assert.Single(engine.Observe(.4, [Detection()]))",
+        "Assert.Empty(engine.Observe(.5, [Detection(confidence: .4)]))",
+        "Assert.Equal(new[] { \"1\" }, engine.ActiveTrackIds())",
+        "Assert.Empty(engine.Observe(.6, []))",
+        "Assert.Equal(new[] { \"1\" }, engine.ActiveTrackIds())",
+        "Assert.Empty(engine.Observe(2.1, [Detection(\"normal\")]))",
+        "Assert.Empty(engine.ActiveTrackIds())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskDecisionEngineTests.cs",
+      "name": "SingleFrameAndLowConfidence_DoNotTrigger",
+      "assertions": [
+        "Assert.Empty(engine.Observe(0, [Detection()]))",
+        "Assert.Empty(engine.Observe(t, [Detection(confidence: .59)]))",
+        "Assert.Empty(engine.Observe(15, []))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskDecisionEngineTests.cs",
+      "name": "SustainedRisk_EscalatesWithinSameEpisode_AfterHold",
+      "assertions": [
+        "Assert.Single(engine.Observe(2, [Detection()]))",
+        "Assert.Equal(\"WARNING\", warning.Severity)",
+        "Assert.Equal(\"WARNING\", Assert.Single(engine.Observe(3, [Detection()])).Severity)",
+        "Assert.Single(engine.Observe(3, [Detection()]))",
+        "Assert.Equal(\"WARNING\", Assert.Single(engine.Observe(4, [Detection()])).Severity)",
+        "Assert.Single(engine.Observe(4, [Detection()]))",
+        "Assert.Single(engine.Observe(5, [Detection()]))",
+        "Assert.Equal(\"CRITICAL\", critical.Severity)",
+        "Assert.Equal(warning.Episode, critical.Episode)",
+        "Assert.Equal(\"CRITICAL\", Assert.Single(engine.Observe(6, [Detection(\"normal\")])).Severity)",
+        "Assert.Single(engine.Observe(6, [Detection(\"normal\")]))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskDecisionEngineTests.cs",
+      "name": "Critical_RemainsLatchedInWarningBand_AndAfterShortObservationGap",
+      "assertions": [
+        "Assert.Equal(\"CRITICAL\", critical!.Severity)",
+        "Assert.Single(engine.Observe(t, [Detection(t % 2 == 0 ? \"normal\" : \"drowning\")]))",
+        "Assert.Equal(\"CRITICAL\", result.Severity)",
+        "Assert.Equal(critical.Episode, result.Episode)",
+        "Assert.Empty(engine.Observe(41, []))",
+        "Assert.Empty(engine.Observe(45, [Detection()]))",
+        "Assert.Empty(engine.Observe(46, [Detection()]))",
+        "Assert.Single(engine.Observe(47, [Detection()]))",
+        "Assert.Equal(\"CRITICAL\", resumed.Severity)",
+        "Assert.Equal(critical.Episode, resumed.Episode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskDecisionEngineTests.cs",
+      "name": "ChangedTrack_StartsItsOwnWarning_WhileOriginalTrackKeepsCritical",
+      "assertions": [
+        "Assert.Single(decisions, decision => decision.TrackId == \"new\")",
+        "Assert.Equal(\"WARNING\", warning.Severity)",
+        "Assert.Single(decisions, decision => decision.TrackId == \"original\")",
+        "Assert.Equal(\"CRITICAL\", original.Severity)",
+        "Assert.NotEqual(warning.Episode, original.Episode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskDecisionEngineTests.cs",
+      "name": "MissingTracking_DoesNotCountAsNormal_OrSatisfyCriticalHold",
+      "assertions": [
+        "Assert.Empty(engine.Observe(3, []))",
+        "Assert.Empty(engine.Observe(20, [Detection()]))",
+        "Assert.Empty(engine.Observe(21, [Detection()]))",
+        "Assert.Equal(\"WARNING\", Assert.Single(engine.Observe(22, [Detection()])).Severity)",
+        "Assert.Single(engine.Observe(22, [Detection()]))",
+        "Assert.Equal(\"CRITICAL\", Assert.Single(engine.Observe(25, [Detection()])).Severity)",
+        "Assert.Single(engine.Observe(25, [Detection()]))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskDecisionEngineTests.cs",
+      "name": "RecoveryRequiresSustainedEvidence_ThenNewEpisodeAndCooldown",
+      "assertions": [
+        "Assert.Equal(\"CRITICAL\", Assert.Single(engine.Observe(t, [Detection(\"normal\")])).Severity)",
+        "Assert.Single(engine.Observe(t, [Detection(\"normal\")]))",
+        "Assert.Empty(engine.Observe(15, [Detection(\"normal\")]))",
+        "Assert.Empty(engine.Observe(16, [Detection()]))",
+        "Assert.Empty(engine.Observe(17, [Detection()]))",
+        "Assert.Single(engine.Observe(18, [Detection()]))",
+        "Assert.Equal(\"WARNING\", next.Severity)",
+        "Assert.NotEqual(original!.Episode, next.Episode)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskDecisionEngineTests.cs",
+      "name": "TracksAndVideoTimestamps_AreIndependentOfCpuTime",
+      "assertions": [
+        "Assert.DoesNotContain(result, x => x.TrackId == \"safe\")",
+        "Assert.Equal(\"CRITICAL\", Assert.Single(result).Severity)",
+        "Assert.Single(result)",
+        "Assert.Empty(engine.Observe(5, [Detection()]))",
+        "Assert.Empty(engine.Observe(4, [Detection(track: \"risk\")]))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskOptionsHotReloadTests.cs",
+      "name": "ChangingOptionsMidStream_ChangesBehaviorWithoutResettingState",
+      "assertions": [
+        "Assert.Empty(engine.Observe(0, [Detection()]))",
+        "Assert.Empty(engine.Observe(1, [Detection()]))",
+        "Assert.Single(engine.Observe(2, [Detection()]))",
+        "Assert.Equal(\"CRITICAL\", decision.Severity)",
+        "Assert.Equal(decision.Episode, Assert.Single(engine.Observe(3, [Detection()])).Episode)",
+        "Assert.Single(engine.Observe(3, [Detection()]))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskOptionsHotReloadTests.cs",
+      "name": "CopyFrom_ReplacesAllFields_AndIsValid",
+      "assertions": [
+        "Assert.Equal(.8, target.ConfidenceThreshold)",
+        "Assert.Equal(5, target.CooldownSeconds)",
+        "Assert.Equal(4, target.MinObservations)",
+        "Assert.True(target.IsValid())"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyHardeningTests.cs",
+      "name": "ConnectedCamera_TakesPriorityOverOfflineWorkers_AndExpiredDisconnectsReleaseSlots",
+      "assertions": [
+        "Assert.Equal(new[] { connected }, LiveCameraSelection.Select(candidates, running, 1, now, TimeSpan.FromSeconds(15)))",
+        "Assert.Equal(new[] { offline }, LiveCameraSelection.Select(candidates.Take(1), running, 1, now, TimeSpan.FromSeconds(15)))",
+        "Assert.Empty(LiveCameraSelection.Select(candidates.Take(1), running, 1, now.AddSeconds(16), TimeSpan.FromSeconds(15)))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyHardeningTests.cs",
+      "name": "ConnectedWorkers_AreStableWhenOtherConnectedCamerasCompeteForCapacity",
+      "assertions": [
+        "Assert.Equal(new[] { current }, LiveCameraSelection.Select(candidates, new HashSet<Guid> { current }, 1, now, TimeSpan.FromSeconds(15)))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyHardeningTests.cs",
+      "name": "ThresholdSnapshots_NeverMixTwoConcurrentVersions",
+      "assertions": [
+        "Assert.True(snapshot.ConfidenceThreshold == .6 && snapshot.MinObservations == 2 && snapshot.WindowSeconds == 3 ||\n                    snapshot.ConfidenceThreshold == .9 && snapshot.MinObservations == 5 && snapshot.WindowSeconds == 8)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyHardeningTests.cs",
+      "name": "FullDiskOutbox_RetainsAcceptedWarningUntilCapacityReturns_AndReservesCriticalRam",
+      "assertions": [
+        "Assert.True(queue.TryStage(pending, jpeg))",
+        "Assert.Single(queue.PendingFiles())",
+        "Assert.Equal(\"accepted-warning\", saved.Command.Decision.Episode)",
+        "Assert.True(ram.TryStage(Command(\"ram-\" + i), jpeg))",
+        "Assert.False(ram.TryStage(Command(\"overflow\"), jpeg))",
+        "Assert.Equal(1, ram.RejectedSnapshots)",
+        "Assert.True(ram.TryStage(Command(\"reserved-critical\", \"CRITICAL\"), jpeg))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyIncidentFlowTests.cs",
+      "name": "History_DelegatesValidatedFiltersAndPagingToTheDatabaseReader",
+      "assertions": [
+        "Assert.Same(expected, await new GetSafetyIncidentsHandler(reader.Object).Handle(query, default))",
+        "Assert.ThrowsAsync<ArgumentException>(() => new GetSafetyIncidentsHandler(reader.Object).Handle(new() { PageSize = 101 }, default))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyIncidentFlowTests.cs",
+      "name": "CameraWithoutSnapshot_StaysPendingAndKeepsLocation",
+      "assertions": [
+        "Assert.Equal(\"Pending\", dto.Status)",
+        "Assert.Equal(\"Khu vực A\", dto.Zone)",
+        "Assert.Equal(\"Camera AI giám sát\", dto.SourceType)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyIncidentFlowTests.cs",
+      "name": "ManualPhotoDoesNotBecomeCameraAi_AndLegacyStatusIsNormalized",
+      "assertions": [
+        "Assert.Equal(\"Cứu hộ viên phát hiện thực tế\", dto.SourceType)",
+        "Assert.Equal(\"Resolved\", dto.Status)",
+        "Assert.Equal(\"Bể trẻ em\", dto.Zone)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyIncidentFlowTests.cs",
+      "name": "Activation_PersistsPendingBeforeBroadcast_AndEchoesCorrelation",
+      "assertions": [
+        "Assert.True(committed)",
+        "Assert.Equal(correlation, result.ClientRequestId)",
+        "Assert.NotNull(saved)",
+        "Assert.Equal(\"Pending\", saved.Status)",
+        "Assert.Equal(\"Bể trẻ em\", saved.Location)",
+        "Assert.Equal(saved.Id, result.AlertId)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyIncidentFlowTests.cs",
+      "name": "FailedSave_DoesNotReportSuccessfulActivationOrBroadcast",
+      "assertions": [
+        "Assert.ThrowsAsync<InvalidOperationException>(() =>\r\n            new ActivateSafetyAlertHandler(notifications.Object, operations.Object).Handle(new() { Zone = \"Bể lớn\" }, default))"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyMonitoringServiceTests.cs",
+      "name": "CriticalLiveAcknowledgement_CreatesOneIncident_AndPublishesOnlyAfterCommit",
+      "assertions": [
+        "Assert.Single(incidents)",
+        "Assert.Equal(incident.Id, dto.IncidentId)",
+        "Assert.Equal(warning.Id, incident.WarningId)",
+        "Assert.Equal(warning.ImageUrl, incident.ImageIncidents)",
+        "Assert.Equal(user, incident.ReportedBy)",
+        "Assert.ThrowsAsync<MonitoringConflictException>(() => Service.HandleAsync(warning.Id, \"ACKNOWLEDGED\", user, true, default))",
+        "Assert.Single(incidents)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyMonitoringServiceTests.cs",
+      "name": "StaleSeverity_DoesNotMutateOrCommitOrNotify",
+      "assertions": [
+        "Assert.ThrowsAsync<MonitoringConflictException>(() => Service.HandleAsync(warning.Id, \"ACKNOWLEDGED\", Guid.NewGuid(), true, default, \"WARNING\"))",
+        "Assert.Equal(\"PENDING\", warning.Status)",
+        "Assert.False(committed)",
+        "Assert.Empty(incidents)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SnapshotDispatchTests.cs",
+      "name": "SlowWarnings_LeaveCapacityForEscalationOfTheSameEpisode",
+      "assertions": [
+        "Assert.Equal(1, Volatile.Read(ref warningCalls))",
+        "Assert.False(release.Task.IsCompleted)"
+      ]
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SnapshotDispatchTests.cs",
+      "name": "SlowEpisode_DoesNotBlockOtherCameras_AndDuplicateEpisodeIsNotUploadedConcurrently",
+      "assertions": [
+        "Assert.DoesNotContain(slow, recorded)",
+        "Assert.Equal(1, Volatile.Read(ref slowCalls))"
+      ]
+    }
+  ]
+}

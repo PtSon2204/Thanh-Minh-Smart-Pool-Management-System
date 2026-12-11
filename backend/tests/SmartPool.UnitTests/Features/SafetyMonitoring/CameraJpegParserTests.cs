@@ -11,12 +11,15 @@ public sealed class CameraJpegParserTests
         .Invoke(null, [stream, emit, CancellationToken.None])!;
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(17)]
-    [InlineData(16384)]
-    public async Task MarkerBoundariesAndMultipleFrames_PreserveEveryJpegByte(int chunk)
+    [InlineData("CAM-UT-031-01", 1)]
+    [InlineData("CAM-UT-031-02", 2)]
+    [InlineData("CAM-UT-031-03", 17)]
+    [InlineData("CAM-UT-031-04", 16384)]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    public async Task MarkerBoundariesAndMultipleFrames_PreserveEveryJpegByte(string testCaseId, int chunk)
     {
+        _ = testCaseId;
         byte[] first = [0xff, 0xd8, 1, 0xff, 0, 2, 0xff, 0xd9];
         byte[] large = [0xff, 0xd8, ..Enumerable.Repeat((byte)37, 50000), 0xff, 0xd9];
         byte[] last = [0xff, 0xd8, 0xff, 0xd8, 3, 0xff, 0xd9];
@@ -24,10 +27,15 @@ public sealed class CameraJpegParserTests
         var frames = new List<byte[]>();
         await Read(input, frames.Add);
         Assert.Equal(3, frames.Count);
-        Assert.Equal(first, frames[0]); Assert.Equal(large, frames[1]); Assert.Equal(last, frames[2]);
+        Assert.Equal(first, frames[0]);
+        Assert.Equal(large, frames[1]);
+        Assert.Equal(last, frames[2]);
     }
 
-    [Fact]
+    [Fact(DisplayName = "CAM-UT-032-01 | OversizedJpeg_IsRejectedWithoutPublishingPartialPixels")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "CAM-UT-032-01")]
     public async Task OversizedJpeg_IsRejectedWithoutPublishingPartialPixels()
     {
         // EOI is split exactly at the 4 MiB boundary; the final byte must still be counted.

@@ -96,86 +96,133 @@ public sealed partial class SafetyMonitoringTests
         return scope.ServiceProvider.GetRequiredService<IAccessTokenService>().CreateToken(user, roleName).Token;
     }
 
-    [Fact]
-    public async Task HttpEndpoints_EnforceRoles_JwtAndQueryValidation()
+    [Theory]
+    [InlineData("MSA-AL-IT-017-01", "/api/cameras")]
+    [InlineData("MSA-AL-IT-017-02", "/api/alerts")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    public async Task GetSafetyResource_Anonymous_ReturnsUnauthorized(string testCaseId, string path)
+    {
+        _ = testCaseId;
+        await using var app = await ApiAsync();
+        using var client = new HttpClient
+        {
+            BaseAddress = new(app.Urls.Single())
+        };
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode);
+        await app.StopAsync();
+    }
+
+    [Theory]
+    [InlineData("MSA-AL-IT-018-01", "/api/cameras")]
+    [InlineData("MSA-AL-IT-018-02", "/api/alerts")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    public async Task GetSafetyResource_SalesRole_ReturnsForbidden(string testCaseId, string path)
+    {
+        _ = testCaseId;
+        await using var app = await ApiAsync();
+        using var client = new HttpClient
+        {
+            BaseAddress = new(app.Urls.Single())
+        };
+        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "SALES"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path)).StatusCode);
+        await app.StopAsync();
+    }
+
+    [Theory]
+    [InlineData("MSA-AL-IT-019-01", "LIFEGUARD", "/api/alerts")]
+    [InlineData("MSA-AL-IT-019-02", "LIFEGUARD", "/api/cameras")]
+    [InlineData("MSA-AL-IT-019-03", "ADMIN", "/api/cameras")]
+    [InlineData("MSA-AL-IT-019-04", "Admin", "/api/alerts")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    public async Task GetSafetyResource_AllowedRole_ReturnsOk(string testCaseId, string role, string path)
+    {
+        _ = testCaseId;
+        await using var app = await ApiAsync();
+        using var client = new HttpClient
+        {
+            BaseAddress = new(app.Urls.Single())
+        };
+        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, role));
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode);
+        await app.StopAsync();
+    }
+
+    [Theory]
+    [InlineData("MSA-AL-IT-020-01", "/api/cameras?page=0")]
+    [InlineData("MSA-AL-IT-020-02", "/api/alerts?status=invalid")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    public async Task GetSafetyResource_InvalidQuery_ReturnsBadRequest(string testCaseId, string path)
+    {
+        _ = testCaseId;
+        await using var app = await ApiAsync();
+        using var client = new HttpClient
+        {
+            BaseAddress = new(app.Urls.Single())
+        };
+        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "ADMIN"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path)).StatusCode);
+        await app.StopAsync();
+    }
+
+    [SafetyLegacyUiFact(DisplayName = "MSA-AL-AT-001-01 | SafetyBrowser_ConfiguredLegacyHarness_EnforcesOperatorAccess")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "MSA-AL-AT-001-01")]
+    public async Task SafetyBrowser_ConfiguredLegacyHarness_EnforcesOperatorAccess()
     {
         await using var app = await ApiAsync();
-        using var client = new HttpClient { BaseAddress = new(app.Urls.Single()) };
-        foreach (var path in new[] { "/api/cameras", "/api/alerts" })
-            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode);
-        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "SALES"));
-        foreach (var path in new[] { "/api/cameras", "/api/alerts" })
-            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path)).StatusCode);
-        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "LIFEGUARD"));
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/alerts")).StatusCode);
-        // LIFEGUARD là operator an toàn — đọc được danh sách camera cùng dữ liệu AI.
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/cameras")).StatusCode);
-        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "ADMIN"));
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/cameras")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/cameras?page=0")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/alerts?status=invalid")).StatusCode);
-        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "Admin"));
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/alerts")).StatusCode);
         var uiScript = Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_UI_SCRIPT");
         if (!string.IsNullOrWhiteSpace(uiScript) && File.Exists(uiScript))
         {
-            var adminToken = await TokenAsync(app, "ADMIN"); var guardToken = await TokenAsync(app, "LIFEGUARD");
-            var run = new ProcessStartInfo("node", uiScript) { UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            var adminToken = await TokenAsync(app, "ADMIN");
+            var guardToken = await TokenAsync(app, "LIFEGUARD");
+            var run = new ProcessStartInfo("node", uiScript)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
             using var process = Process.Start(run)!;
-            var stdout = process.StandardOutput.ReadToEndAsync(); var stderr = process.StandardError.ReadToEndAsync();
-            await process.StandardInput.WriteLineAsync(System.Text.Json.JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), adminToken, guardToken,
-                adminId = apiUserIds["ADMIN"], guardId = apiUserIds["LIFEGUARD"], root = RepositoryRoot() }));
+            var stdout = process.StandardOutput.ReadToEndAsync();
+            var stderr = process.StandardError.ReadToEndAsync();
+            await process.StandardInput.WriteLineAsync(System.Text.Json.JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), adminToken, guardToken, adminId = apiUserIds["ADMIN"], guardId = apiUserIds["LIFEGUARD"], root = RepositoryRoot() }));
             process.StandardInput.Close();
             await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(90));
             Assert.True(process.ExitCode == 0, (await stdout) + (await stderr));
         }
+
         await app.StopAsync();
     }
 
-    [Fact]
-    public async Task ThresholdsEndpoint_ReadsForOperators_WritesForAdmins_AndHotReloads()
+    [Fact(DisplayName = "CFG-IT-001-01 | SaveSafetyThresholds_AdminRequest_CommitsVersionAndHotReloads")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    [Trait("TestCaseId", "CFG-IT-001-01")]
+    public async Task SaveSafetyThresholds_AdminRequest_CommitsVersionAndHotReloads()
     {
         await using var app = await ApiAsync();
-        using var client = new HttpClient { BaseAddress = new(app.Urls.Single()) };
+        using var client = new HttpClient
+        {
+            BaseAddress = new(app.Urls.Single())
+        };
         const string path = "/api/thresholds/safety-monitoring";
-        // Chưa đăng nhập: 401.
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode);
-
-        // Operator (LIFEGUARD) đọc được, không sửa được (403); SALES bị cấm (403).
-        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "LIFEGUARD"));
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,
-            (await client.PutAsJsonAsync(path, new { confidenceThreshold = 0.7, warningRatio = 0.5, criticalRatio = 0.9,
-                recoveryRatio = 0.2, criticalHoldSeconds = 3, recoveryHoldSeconds = 5, cooldownSeconds = 15,
-                windowSeconds = 5, maxObservationGapSeconds = 3, minObservations = 3 })).StatusCode);
-        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "SALES"));
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path)).StatusCode);
-
         // Admin sửa được: ghi DB (bảng đã có seed row sau migration) + version tăng.
         client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "ADMIN"));
         var before = await client.GetFromJsonAsync<JsonDocument>(path);
-        var saved = await client.PutAsJsonAsync(path, new
-        {
-            confidenceThreshold = 0.75,
-            warningRatio = 0.5,
-            criticalRatio = 0.9,
-            recoveryRatio = 0.2,
-            criticalHoldSeconds = 3,
-            recoveryHoldSeconds = 5,
-            cooldownSeconds = 15,
-            windowSeconds = 5,
-            maxObservationGapSeconds = 3,
-            minObservations = 3,
-        });
+        var saved = await client.PutAsJsonAsync(path, new { confidenceThreshold = 0.75, warningRatio = 0.5, criticalRatio = 0.9, recoveryRatio = 0.2, criticalHoldSeconds = 3, recoveryHoldSeconds = 5, cooldownSeconds = 15, windowSeconds = 5, maxObservationGapSeconds = 3, minObservations = 3, });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         var body = await saved.Content.ReadAsStringAsync();
         using var doc = System.Text.Json.JsonDocument.Parse(body);
         Assert.Equal("DATABASE", doc.RootElement.GetProperty("origin").GetString());
         Assert.True(doc.RootElement.GetProperty("version").GetInt32() > 0);
-        Assert.NotEqual(before.RootElement.TryGetProperty("version", out var v) ? v.GetInt32() : 0,
-            doc.RootElement.GetProperty("version").GetInt32());
-
+        Assert.NotEqual(before.RootElement.TryGetProperty("version", out var v) ? v.GetInt32() : 0, doc.RootElement.GetProperty("version").GetInt32());
         // GET sau PUT đọc lại đúng giá trị (nguồn DATABASE), và provider áp nóng lên RiskOptions dùng chung.
         using var scope = app.Services.CreateScope();
         var thresholds = scope.ServiceProvider.GetRequiredService<SmartPool.Application.Features.SafetyMonitoring.IRiskThresholds>();
@@ -183,26 +230,94 @@ public sealed partial class SafetyMonitoringTests
         var after = await client.GetFromJsonAsync<JsonDocument>(path);
         Assert.Equal("DATABASE", after.RootElement.GetProperty("origin").GetString());
         Assert.Equal(0.75, after.RootElement.GetProperty("confidenceThreshold").GetDouble());
+        await app.StopAsync();
+    }
 
-        // Giá trị không hợp lệ (vi phạm RiskOptions.IsValid) → 400.
-        var invalid = await client.PutAsJsonAsync(path, new
+    [Fact(DisplayName = "CFG-IT-002-01 | GetSafetyThresholds_Anonymous_ReturnsUnauthorized")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    [Trait("TestCaseId", "CFG-IT-002-01")]
+    public async Task GetSafetyThresholds_Anonymous_ReturnsUnauthorized()
+    {
+        await using var app = await ApiAsync();
+        using var client = new HttpClient
         {
-            confidenceThreshold = 1.5,
-            warningRatio = 0.5,
-            criticalRatio = 0.9,
-            recoveryRatio = 0.2,
-            criticalHoldSeconds = 3,
-            recoveryHoldSeconds = 5,
-            cooldownSeconds = 15,
-            windowSeconds = 5,
-            maxObservationGapSeconds = 3,
-            minObservations = 3,
-        });
+            BaseAddress = new(app.Urls.Single())
+        };
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/thresholds/safety-monitoring")).StatusCode);
+        await app.StopAsync();
+    }
+
+    [Fact(DisplayName = "CFG-IT-003-01 | GetSafetyThresholds_SalesRole_ReturnsForbidden")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    [Trait("TestCaseId", "CFG-IT-003-01")]
+    public async Task GetSafetyThresholds_SalesRole_ReturnsForbidden()
+    {
+        await using var app = await ApiAsync();
+        using var client = new HttpClient
+        {
+            BaseAddress = new(app.Urls.Single())
+        };
+        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "SALES"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/thresholds/safety-monitoring")).StatusCode);
+        await app.StopAsync();
+    }
+
+    [Fact(DisplayName = "CFG-IT-004-01 | GetSafetyThresholds_Lifeguard_ReturnsOK")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    [Trait("TestCaseId", "CFG-IT-004-01")]
+    public async Task GetSafetyThresholds_Lifeguard_ReturnsOK()
+    {
+        await using var app = await ApiAsync();
+        using var client = new HttpClient
+        {
+            BaseAddress = new(app.Urls.Single())
+        };
+        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "LIFEGUARD"));
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/thresholds/safety-monitoring")).StatusCode);
+        await app.StopAsync();
+    }
+
+    [Fact(DisplayName = "CFG-IT-005-01 | SaveSafetyThresholds_Lifeguard_ReturnsForbidden")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    [Trait("TestCaseId", "CFG-IT-005-01")]
+    public async Task SaveSafetyThresholds_Lifeguard_ReturnsForbidden()
+    {
+        await using var app = await ApiAsync();
+        using var client = new HttpClient
+        {
+            BaseAddress = new(app.Urls.Single())
+        };
+        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "LIFEGUARD"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync("/api/thresholds/safety-monitoring", new { confidenceThreshold = 0.7, warningRatio = 0.5, criticalRatio = 0.9, recoveryRatio = 0.2, criticalHoldSeconds = 3, recoveryHoldSeconds = 5, cooldownSeconds = 15, windowSeconds = 5, maxObservationGapSeconds = 3, minObservations = 3 })).StatusCode);
+        await app.StopAsync();
+    }
+
+    [Fact(DisplayName = "CFG-IT-006-01 | SaveSafetyThresholds_ConfidenceAboveOne_ReturnsBadRequest")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    [Trait("TestCaseId", "CFG-IT-006-01")]
+    public async Task SaveSafetyThresholds_ConfidenceAboveOne_ReturnsBadRequest()
+    {
+        await using var app = await ApiAsync();
+        using var client = new HttpClient
+        {
+            BaseAddress = new(app.Urls.Single())
+        };
+        client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "ADMIN"));
+        const string path = "/api/thresholds/safety-monitoring";
+        var invalid = await client.PutAsJsonAsync(path, new { confidenceThreshold = 1.5, warningRatio = 0.5, criticalRatio = 0.9, recoveryRatio = 0.2, criticalHoldSeconds = 3, recoveryHoldSeconds = 5, cooldownSeconds = 15, windowSeconds = 5, maxObservationGapSeconds = 3, minObservations = 3, });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         await app.StopAsync();
     }
 
-    [CloudinarySafetyFact]
+    [CloudinarySafetyFact(DisplayName = "SC-IT-003-01 | Snapshot_RealCloudinary_BackgroundRenderAndUpload_UpdateConfirmedIncident")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    [Trait("TestCaseId", "SC-IT-003-01")]
     public async Task Snapshot_RealCloudinary_BackgroundRenderAndUpload_UpdateConfirmedIncident()
     {
         await using var app = await ApiAsync(realCloudinary: true);
@@ -212,11 +327,13 @@ public sealed partial class SafetyMonitoringTests
         try
         {
             await using var db = new SmartPoolDbContext(options);
-            var command = Event("CRITICAL") with { ImageUrl = null };
+            var command = Event("CRITICAL")with
+            {
+                ImageUrl = null
+            };
             Assert.Empty(await db.Warnings.ToListAsync());
             var outbox = app.Services.GetRequiredService<SmartPool.Infrastructure.SafetyMonitoring.AlertSnapshotQueue>();
-            Assert.True(await outbox.StageAsync(command,
-                await File.ReadAllBytesAsync(Path.Combine(RepositoryRoot(), "frontend/thanh-minh-smart-pool/src/assets/anh-be-boi.jpg")), default));
+            Assert.True(await outbox.StageAsync(command, await File.ReadAllBytesAsync(Path.Combine(RepositoryRoot(), "frontend/thanh-minh-smart-pool/src/assets/anh-be-boi.jpg")), default));
             snapshotAssetId = (await outbox.ReadAsync(Assert.Single(outbox.PendingFiles()), default)).Id;
             // The durable worker retries transient upload faults with a 30 s upload
             // timeout, ~2 s poll and a 2^n s backoff capped at 60 s. The poll window
@@ -227,8 +344,10 @@ public sealed partial class SafetyMonitoringTests
             {
                 await Task.Delay(1000);
                 warning = await db.Warnings.AsNoTracking().SingleOrDefaultAsync();
-            } while (DateTime.UtcNow < deadline && warning == null);
-            if (warning == null) {
+            }
+            while (DateTime.UtcNow < deadline && warning == null);
+            if (warning == null)
+            {
                 // Preserve the durable outbox state as evidence before failing.
                 var diagnostics = Path.Combine(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS") ?? Path.Combine(RepositoryRoot(), "backend", ".test-runtime"), "cloudinary-timeout.json");
                 Directory.CreateDirectory(Path.GetDirectoryName(diagnostics)!);
@@ -236,36 +355,53 @@ public sealed partial class SafetyMonitoringTests
                 foreach (var path in outbox.PendingFiles())
                 {
                     var job = await outbox.ReadAsync(path, default);
-                    pending[Path.GetFileName(path)] = new { job.Attempts, nextAttemptAt = job.NextAttemptAt.ToString("O") };
+                    pending[Path.GetFileName(path)] = new
+                    {
+                        job.Attempts,
+                        nextAttemptAt = job.NextAttemptAt.ToString("O")
+                    };
                 }
-                await File.WriteAllTextAsync(diagnostics, System.Text.Json.JsonSerializer.Serialize(new {
-                    waitedSeconds = 180,
-                    outbox = pending,
-                    warnings = await db.Warnings.CountAsync(),
-                    credentialSource = "SMARTPOOL_CLOUDINARY_TEST_* environment variables"
-                }));
+
+                await File.WriteAllTextAsync(diagnostics, System.Text.Json.JsonSerializer.Serialize(new { waitedSeconds = 180, outbox = pending, warnings = await db.Warnings.CountAsync(), credentialSource = "SMARTPOOL_CLOUDINARY_TEST_* environment variables" }));
             }
+
             Assert.NotNull(warning);
             id = warning.Id;
             Assert.Equal("COMPLETED", warning.SnapshotStatus);
             Assert.StartsWith("https://res.cloudinary.com/", warning.ImageUrl);
             // Independent public delivery verification, not just an SDK response URL.
-            using (var delivery = new HttpClient { Timeout = TimeSpan.FromSeconds(30) }) {
+            using (var delivery = new HttpClient
+            {
+                Timeout = TimeSpan.FromSeconds(30)
+            }
+
+            )
+            {
                 using var downloaded = await delivery.GetAsync(warning.ImageUrl);
                 Assert.Equal(HttpStatusCode.OK, downloaded.StatusCode);
                 Assert.StartsWith("image/", downloaded.Content.Headers.ContentType?.MediaType);
                 var bytes = await downloaded.Content.ReadAsByteArrayAsync();
-                var decode = new ProcessStartInfo(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON")!) {
-                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
-                    RedirectStandardOutput = true, RedirectStandardError = true };
+                var decode = new ProcessStartInfo(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON")!)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardInput = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
                 decode.ArgumentList.Add("-c");
                 decode.ArgumentList.Add("import sys,cv2,numpy as np; a=cv2.imdecode(np.frombuffer(sys.stdin.buffer.read(),np.uint8),cv2.IMREAD_COLOR); assert a is not None and a.shape[0]>0 and a.shape[1]>0; print(str(a.shape[1])+'x'+str(a.shape[0]))");
                 using var decoder = Process.Start(decode)!;
-                var output = decoder.StandardOutput.ReadToEndAsync(); var error = decoder.StandardError.ReadToEndAsync();
-                await decoder.StandardInput.BaseStream.WriteAsync(bytes); decoder.StandardInput.Close();
+                var output = decoder.StandardOutput.ReadToEndAsync();
+                var error = decoder.StandardError.ReadToEndAsync();
+                await decoder.StandardInput.BaseStream.WriteAsync(bytes);
+                decoder.StandardInput.Close();
                 await decoder.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
-                Assert.Equal(0, decoder.ExitCode); Assert.Matches(@"^\d+x\d+", await output); Assert.Empty(await error);
+                Assert.Equal(0, decoder.ExitCode);
+                Assert.Matches(@"^\d+x\d+", await output);
+                Assert.Empty(await error);
             }
+
             await Repo(db).HandleAsync(id, "ACKNOWLEDGED", userId, true, default);
             Assert.Equal(warning.ImageUrl, (await db.Incidents.AsNoTracking().SingleAsync(x => x.WarningId == id)).ImageIncidents);
             Assert.Equal(1, await db.Incidents.CountAsync());
@@ -276,22 +412,25 @@ public sealed partial class SafetyMonitoringTests
             await app.StopAsync();
             if (snapshotAssetId is Guid assetId)
             {
-                try {
-                    var cleanup = await app.Services.GetRequiredService<CloudinaryDotNet.Cloudinary>()
-                        .DestroyAsync(new CloudinaryDotNet.Actions.DeletionParams($"smart-pool/incidents/{assetId:N}"));
-                    if (pipelineCompleted) Assert.True(cleanup.Error == null, "Cloudinary test asset cleanup failed.");
-                    else if (cleanup.Error != null && Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS") is { Length: > 0 } artifactDirectory) {
+                try
+                {
+                    var cleanup = await app.Services.GetRequiredService<CloudinaryDotNet.Cloudinary>().DestroyAsync(new CloudinaryDotNet.Actions.DeletionParams($"smart-pool/incidents/{assetId:N}"));
+                    if (pipelineCompleted)
+                        Assert.True(cleanup.Error == null, "Cloudinary test asset cleanup failed.");
+                    else if (cleanup.Error != null && Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS")is { Length: > 0 } artifactDirectory)
+                    {
                         // Preserve the original pipeline assertion rather than masking
                         // an authentication/render failure with the cleanup failure.
                         Directory.CreateDirectory(artifactDirectory);
-                        await File.WriteAllTextAsync(Path.Combine(artifactDirectory, "cloudinary-cleanup.json"),
-                            System.Text.Json.JsonSerializer.Serialize(new { cleanupFailed = true, status = cleanup.StatusCode.ToString(), credentialsPrinted = false }));
+                        await File.WriteAllTextAsync(Path.Combine(artifactDirectory, "cloudinary-cleanup.json"), System.Text.Json.JsonSerializer.Serialize(new { cleanupFailed = true, status = cleanup.StatusCode.ToString(), credentialsPrinted = false }));
                     }
-                } catch (Exception failure) when (!pipelineCompleted) {
-                    if (Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS") is { Length: > 0 } artifactDirectory) {
+                }
+                catch (Exception failure)when (!pipelineCompleted)
+                {
+                    if (Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS")is { Length: > 0 } artifactDirectory)
+                    {
                         Directory.CreateDirectory(artifactDirectory);
-                        await File.WriteAllTextAsync(Path.Combine(artifactDirectory, "cloudinary-cleanup.json"),
-                            System.Text.Json.JsonSerializer.Serialize(new { cleanupFailed = true, failureType = failure.GetType().Name, credentialsPrinted = false }));
+                        await File.WriteAllTextAsync(Path.Combine(artifactDirectory, "cloudinary-cleanup.json"), System.Text.Json.JsonSerializer.Serialize(new { cleanupFailed = true, failureType = failure.GetType().Name, credentialsPrinted = false }));
                     }
                 }
             }

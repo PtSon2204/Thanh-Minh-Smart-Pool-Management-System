@@ -4,7 +4,10 @@ namespace SmartPool.UnitTests.Features.ManageEquipments;
 
 public sealed class CameraRtpClockTests
 {
-    [Fact]
+    [Fact(DisplayName = "CAM-UT-018-01 | PreservesNormalSpacingAndWrap_AndUsesElapsedTimeForANewPublisher")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "CAM-UT-018-01")]
     public void PreservesNormalSpacingAndWrap_AndUsesElapsedTimeForANewPublisher()
     {
         var type = typeof(CameraService).Assembly.GetType("SmartPool.Infrastructure.Cameras.CameraRtpClock")!;

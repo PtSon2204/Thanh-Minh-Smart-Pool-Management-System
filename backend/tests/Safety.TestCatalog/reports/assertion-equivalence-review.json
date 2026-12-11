@@ -1,0 +1,299 @@
+[
+  {
+    "old_method": "CancelFromStaleWarningPopup_RequiresReviewOfEscalatedCritical",
+    "new_methods": [
+      "CancelAlert_MissingSeverity_ReturnsBadRequest",
+      "CancelAlert_StaleWarningSeverity_ReturnsConflict",
+      "CancelAlert_ReviewedCriticalSeverity_ReturnsOK"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.Equal(HttpStatusCode.BadRequest, (await client.PatchAsync($\"/api/alerts/{id}/cancel\", null)).StatusCode)",
+      "Assert.Equal(HttpStatusCode.Conflict, (await client.PatchAsJsonAsync($\"/api/alerts/{id}/cancel\", new { expectedSeverity = \"WARNING\" })).StatusCode)",
+      "Assert.Equal(\"PENDING\", pending.Status)",
+      "Assert.Equal(\"CRITICAL\", pending.SeverityLevel)",
+      "Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync($\"/api/alerts/{id}/cancel\", new { expectedSeverity = \"CRITICAL\" })).StatusCode)"
+    ],
+    "new_assertions": [
+      "Assert.Equal(id, (await repo.RecordAsync(Event(\"CRITICAL\"), default)).Alert.Id)",
+      "Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode)",
+      "Assert.Equal(\"PENDING\", warning.Status)",
+      "Assert.Equal(\"CRITICAL\", warning.SeverityLevel)",
+      "Assert.Null(warning.IncidentId)",
+      "Assert.Empty(await verify.Incidents.ToListAsync())",
+      "Assert.Equal(id, (await repo.RecordAsync(Event(\"CRITICAL\"), default)).Alert.Id)",
+      "Assert.Equal(HttpStatusCode.Conflict, response.StatusCode)",
+      "Assert.Equal(\"PENDING\", warning.Status)",
+      "Assert.Equal(\"CRITICAL\", warning.SeverityLevel)",
+      "Assert.Null(warning.IncidentId)",
+      "Assert.Empty(await verify.Incidents.ToListAsync())",
+      "Assert.Equal(id, (await repo.RecordAsync(Event(\"CRITICAL\"), default)).Alert.Id)",
+      "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+      "Assert.Equal(\"CANCELLED\", warning.Status)",
+      "Assert.Equal(\"CRITICAL\", warning.SeverityLevel)",
+      "Assert.Empty(await verify.Incidents.ToListAsync())"
+    ]
+  },
+  {
+    "old_method": "AcknowledgeCriticalLive_PersistsInIncidentHistory_AndCannotCreateDuplicate",
+    "new_methods": [
+      "AcknowledgeCritical_AllowedRole_PersistsLinkedIncidentHistory",
+      "AcknowledgeCritical_AlreadyAcknowledged_ReturnsConflictWithoutDuplicate"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.Equal(HttpStatusCode.Conflict, (await client.PatchAsJsonAsync($\"/api/alerts/{alertId}/acknowledge\", new { expectedSeverity = \"CRITICAL\" })).StatusCode)"
+    ],
+    "new_assertions": [
+      "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+      "Assert.Equal(\"ACKNOWLEDGED\", handled.RootElement.GetProperty(\"status\").GetString())",
+      "Assert.Single(history.RootElement.GetProperty(\"items\").EnumerateArray(), item => item.GetProperty(\"id\").GetGuid() == incidentId)",
+      "Assert.Equal(\"Area A\", incident.GetProperty(\"zone\").GetString())",
+      "Assert.Equal(\"EMERGENCY\", incident.GetProperty(\"severityLevel\").GetString())",
+      "Assert.Equal(\"Pending\", incident.GetProperty(\"status\").GetString())",
+      "Assert.Equal(\"Camera AI giám sát\", incident.GetProperty(\"sourceType\").GetString())",
+      "Assert.Equal(1, await verify.Incidents.CountAsync(row => row.WarningId == alertId && row.CameraId == cameraId))",
+      "Assert.Equal(incidentId, (await verify.Warnings.AsNoTracking().SingleAsync(row => row.Id == alertId)).IncidentId)",
+      "Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync($\"/api/alerts/{alertId}/acknowledge\", new { expectedSeverity = \"CRITICAL\" })).StatusCode)",
+      "Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode)",
+      "Assert.Equal(1, await verify.Incidents.CountAsync(row => row.WarningId == alertId && row.CameraId == cameraId))",
+      "Assert.Equal(incident.Id, (await verify.Warnings.AsNoTracking().SingleAsync(row => row.Id == alertId)).IncidentId)"
+    ]
+  },
+  {
+    "old_method": "WarningPopupEscalatedBeforeClick_RequiresReviewInsteadOfCreatingAnIncident",
+    "new_methods": [
+      "AcknowledgeAlert_MissingSeverity_ReturnsBadRequest",
+      "AcknowledgeAlert_StaleWarningSeverity_ReturnsConflict",
+      "AcknowledgeAlert_ReviewedCriticalSeverity_ReturnsOK"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode)",
+      "Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode)",
+      "Assert.Empty(await db.Incidents.ToListAsync())",
+      "Assert.Equal(HttpStatusCode.OK, accepted.StatusCode)"
+    ],
+    "new_assertions": [
+      "Assert.Equal(id, (await repo.RecordAsync(Event(\"CRITICAL\"), default)).Alert.Id)",
+      "Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode)",
+      "Assert.Equal(\"PENDING\", warning.Status)",
+      "Assert.Equal(\"CRITICAL\", warning.SeverityLevel)",
+      "Assert.Null(warning.IncidentId)",
+      "Assert.Empty(await verify.Incidents.ToListAsync())",
+      "Assert.Equal(id, (await repo.RecordAsync(Event(\"CRITICAL\"), default)).Alert.Id)",
+      "Assert.Equal(HttpStatusCode.Conflict, response.StatusCode)",
+      "Assert.Equal(\"CRITICAL\", conflict.RootElement.GetProperty(\"alert\").GetProperty(\"severity\").GetString())",
+      "Assert.Equal(\"PENDING\", warning.Status)",
+      "Assert.Equal(\"CRITICAL\", warning.SeverityLevel)",
+      "Assert.Null(warning.IncidentId)",
+      "Assert.Empty(await verify.Incidents.ToListAsync())",
+      "Assert.Equal(id, (await repo.RecordAsync(Event(\"CRITICAL\"), default)).Alert.Id)",
+      "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+      "Assert.Equal(\"ACKNOWLEDGED\", warning.Status)",
+      "Assert.Equal(\"CRITICAL\", warning.SeverityLevel)",
+      "Assert.Equal(1, await verify.Incidents.CountAsync(x => x.WarningId == id))"
+    ]
+  },
+  {
+    "old_method": "SafetyOperatorCanViewAlertDetailsAndUnknownAlertReturnsNotFound",
+    "new_methods": [
+      "GetAlertDetails_ExistingAlert_ReturnsOk",
+      "GetAlertDetails_UnknownAlert_ReturnsNotFound",
+      "GetAlertDetails_WithoutAuthentication_ReturnsUnauthorized"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.Equal(HttpStatusCode.NotFound,\r\n            (await client.GetAsync($\"/api/alerts/{Guid.NewGuid()}\")).StatusCode)",
+      "Assert.Equal(HttpStatusCode.Unauthorized,\r\n            (await client.GetAsync($\"/api/alerts/{alertId}\")).StatusCode)"
+    ],
+    "new_assertions": [
+      "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+      "Assert.Equal(alertId, body.RootElement.GetProperty(\"id\").GetGuid())",
+      "Assert.Equal(\"WARNING\", body.RootElement.GetProperty(\"severity\").GetString())",
+      "Assert.Equal(HttpStatusCode.NotFound, response.StatusCode)",
+      "Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode)"
+    ]
+  },
+  {
+    "old_method": "SafetyOperatorCanReadIncidentDetailsByIdAndUnknownIncidentReturnsNotFound",
+    "new_methods": [
+      "GetIncidentDetails_ExistingIncident_ReturnsOk",
+      "GetIncidentDetails_UnknownIncident_ReturnsNotFound",
+      "GetIncidentDetails_SalesRole_ReturnsForbidden"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.Equal(HttpStatusCode.NotFound,\r\n            (await client.GetAsync($\"/api/safety-alerts/incidents/{Guid.NewGuid()}\")).StatusCode)",
+      "Assert.Equal(HttpStatusCode.Forbidden,\r\n            (await client.GetAsync($\"/api/safety-alerts/incidents/{incidentId}\")).StatusCode)"
+    ],
+    "new_assertions": [
+      "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+      "Assert.Equal(incidentId, item.GetProperty(\"id\").GetGuid())",
+      "Assert.Equal(\"Main Pool\", item.GetProperty(\"zone\").GetString())",
+      "Assert.Equal(\"In Progress\", item.GetProperty(\"status\").GetString())",
+      "Assert.Equal(\"A swimmer required assistance.\", item.GetProperty(\"description\").GetString())",
+      "Assert.Equal(\"Test Lifeguard\", item.GetProperty(\"reportedByName\").GetString())",
+      "Assert.Equal(\"https://example.test/incident.jpg\", item.GetProperty(\"imageIncidents\").GetString())",
+      "Assert.Equal(HttpStatusCode.NotFound, response.StatusCode)",
+      "Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode)"
+    ]
+  },
+  {
+    "old_method": "LifeguardCanActivateRescueAlertAndInvalidOrUnauthorizedRequestsAreRejected",
+    "new_methods": [
+      "ActivateRescue_LifeguardRequest_PersistsPendingIncident",
+      "ActivateRescue_WithoutAuthentication_ReturnsUnauthorized",
+      "ActivateRescue_SalesRole_ReturnsForbidden",
+      "ActivateRescue_BlankZone_ReturnsBadRequest"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.Equal(HttpStatusCode.Unauthorized,\r\n            (await client.PostAsJsonAsync(\"/api/safety-alerts/activate\", request)).StatusCode)",
+      "Assert.Equal(HttpStatusCode.Forbidden,\r\n            (await client.PostAsJsonAsync(\"/api/safety-alerts/activate\", request)).StatusCode)",
+      "Assert.Equal(HttpStatusCode.BadRequest,\r\n            (await client.PostAsJsonAsync(\"/api/safety-alerts/activate\", new { zone = \" \", level = \"EMERGENCY\" })).StatusCode)"
+    ],
+    "new_assertions": [
+      "Assert.Equal(HttpStatusCode.OK, response.StatusCode)",
+      "Assert.Equal(\"Main Pool\", body.RootElement.GetProperty(\"zone\").GetString())",
+      "Assert.Equal(\"Cảnh báo cứu hộ: Main Pool\", saved.Title)",
+      "Assert.Equal(\"Pending\", saved.Status)",
+      "Assert.Equal(\"Rescue required\", saved.Description)",
+      "Assert.Equal(\"Main Pool\", saved.Location)",
+      "Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode)",
+      "Assert.Empty(await verify.Incidents.ToListAsync())",
+      "Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode)",
+      "Assert.Empty(await verify.Incidents.ToListAsync())",
+      "Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode)",
+      "Assert.Empty(await verify.Incidents.ToListAsync())"
+    ]
+  },
+  {
+    "old_method": "CameraSearch_MatchesOnlyNameOrLocationIgnoringCaseAndWhitespace",
+    "new_methods": [
+      "SearchCameras_NameOrLocationQuery_ReturnsMatchingRows"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.Equal(1, result.TotalCount)",
+      "Assert.Empty((await repository.ListAsync(new(Search: \"no matching camera\"), default)).Items)",
+      "Assert.Empty((await repository.ListAsync(new(Search: \"a.*\"), default)).Items)"
+    ],
+    "new_assertions": [
+      "Assert.Equal(expected, result.TotalCount)",
+      "Assert.Equal(expected, result.Items.Count())",
+      "Assert.Equal(cameraId, Assert.Single(result.Items).Id)",
+      "Assert.Single(result.Items)",
+      "Assert.Empty(result.Items)"
+    ]
+  },
+  {
+    "old_method": "HttpEndpoints_EnforceRoles_JwtAndQueryValidation",
+    "new_methods": [
+      "GetSafetyResource_Anonymous_ReturnsUnauthorized",
+      "GetSafetyResource_SalesRole_ReturnsForbidden",
+      "GetSafetyResource_AllowedRole_ReturnsOk",
+      "GetSafetyResource_InvalidQuery_ReturnsBadRequest",
+      "SafetyBrowser_ConfiguredLegacyHarness_EnforcesOperatorAccess"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(\"/api/alerts\")).StatusCode)",
+      "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(\"/api/cameras\")).StatusCode)",
+      "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(\"/api/cameras\")).StatusCode)",
+      "Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(\"/api/cameras?page=0\")).StatusCode)",
+      "Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(\"/api/alerts?status=invalid\")).StatusCode)",
+      "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(\"/api/alerts\")).StatusCode)"
+    ],
+    "new_assertions": [
+      "Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode)",
+      "Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path)).StatusCode)",
+      "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode)",
+      "Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path)).StatusCode)",
+      "Assert.True(process.ExitCode == 0, (await stdout) + (await stderr))"
+    ]
+  },
+  {
+    "old_method": "ThresholdsEndpoint_ReadsForOperators_WritesForAdmins_AndHotReloads",
+    "new_methods": [
+      "SaveSafetyThresholds_AdminRequest_CommitsVersionAndHotReloads",
+      "GetSafetyThresholds_Anonymous_ReturnsUnauthorized",
+      "GetSafetyThresholds_SalesRole_ReturnsForbidden",
+      "GetSafetyThresholds_Lifeguard_ReturnsOK",
+      "SaveSafetyThresholds_Lifeguard_ReturnsForbidden",
+      "SaveSafetyThresholds_ConfidenceAboveOne_ReturnsBadRequest"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode)",
+      "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode)",
+      "Assert.Equal(HttpStatusCode.Forbidden,\n            (await client.PutAsJsonAsync(path, new { confidenceThreshold = 0.7, warningRatio = 0.5, criticalRatio = 0.9,\n                recoveryRatio = 0.2, criticalHoldSeconds = 3, recoveryHoldSeconds = 5, cooldownSeconds = 15,\n                windowSeconds = 5, maxObservationGapSeconds = 3, minObservations = 3 })).StatusCode)",
+      "Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path)).StatusCode)"
+    ],
+    "new_assertions": [
+      "Assert.Equal(HttpStatusCode.OK, saved.StatusCode)",
+      "Assert.Equal(\"DATABASE\", doc.RootElement.GetProperty(\"origin\").GetString())",
+      "Assert.True(doc.RootElement.GetProperty(\"version\").GetInt32() > 0)",
+      "Assert.NotEqual(before.RootElement.TryGetProperty(\"version\", out var v) ? v.GetInt32() : 0, doc.RootElement.GetProperty(\"version\").GetInt32())",
+      "Assert.Equal(0.75, thresholds.Current.ConfidenceThreshold)",
+      "Assert.Equal(\"DATABASE\", after.RootElement.GetProperty(\"origin\").GetString())",
+      "Assert.Equal(0.75, after.RootElement.GetProperty(\"confidenceThreshold\").GetDouble())",
+      "Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(\"/api/thresholds/safety-monitoring\")).StatusCode)",
+      "Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(\"/api/thresholds/safety-monitoring\")).StatusCode)",
+      "Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(\"/api/thresholds/safety-monitoring\")).StatusCode)",
+      "Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync(\"/api/thresholds/safety-monitoring\", new { confidenceThreshold = 0.7, warningRatio = 0.5, criticalRatio = 0.9, recoveryRatio = 0.2, criticalHoldSeconds = 3, recoveryHoldSeconds = 5, cooldownSeconds = 15, windowSeconds = 5, maxObservationGapSeconds = 3, minObservations = 3 })).StatusCode)",
+      "Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode)"
+    ]
+  },
+  {
+    "old_method": "RealBrowser_UsesRealHttpHubAndDatabase_ForPopupLifecycleAcknowledgementAndManualRescue",
+    "new_methods": [
+      "SafetyOperator_ReviewsEscalatedLiveAlert_CreatesOneIncidentAndAnnouncement",
+      "Lifeguard_CancelsManualRescueConfirmation_SendsNoActivation",
+      "Lifeguard_ConfirmsAndStopsManualRescue_KeepsIncidentPending",
+      "SafetyOperator_SwitchesToCustomer_CannotReceiveOrReadAiAlerts"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.Equal(2, await verify.Incidents.CountAsync())"
+    ],
+    "new_assertions": [
+      "Assert.True(child.ExitCode == 0, log)",
+      "Assert.Equal(\"ACKNOWLEDGED\", warning.Status)",
+      "Assert.Equal(1, await verify.Incidents.CountAsync())",
+      "Assert.Equal(1, await verify.Incidents.CountAsync(x => x.WarningId == warning.Id))",
+      "Assert.Equal(\"Pending\", manual.Status)",
+      "Assert.Equal(1, await verify.Incidents.CountAsync())",
+      "Assert.Empty(await verify.Incidents.ToListAsync())",
+      "Assert.Empty(await verify.Warnings.ToListAsync())",
+      "Assert.All(await verify.Warnings.ToListAsync(), warning => Assert.Equal(\"PENDING\", warning.Status))",
+      "Assert.Equal(\"PENDING\", warning.Status)"
+    ]
+  },
+  {
+    "old_method": "SimulatorRetry_IsFast_AndPhysicalCameraKeepsConfiguredDelay",
+    "new_methods": [
+      "GetReconnectDelay_Simulator_ClampsConfiguredDelay",
+      "GetReconnectDelay_PhysicalCamera_UsesConfiguredSeconds",
+      "GetReconnectDelay_SimulatorDefaults_Uses250Milliseconds"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.Equal(TimeSpan.FromMilliseconds(100), options.GetReconnectDelay(true))",
+      "Assert.Equal(TimeSpan.FromSeconds(2), options.GetReconnectDelay(true))"
+    ],
+    "new_assertions": [
+      "Assert.Equal(TimeSpan.FromMilliseconds(expected), options.GetReconnectDelay(true))",
+      "Assert.Equal(TimeSpan.FromMilliseconds(250), options.GetReconnectDelay(true))",
+      "Assert.Equal(TimeSpan.FromSeconds(7), options.GetReconnectDelay(false))"
+    ]
+  },
+  {
+    "old_method": "LiveStaging_ReusesRenderedPixels_AndRecoveryPrioritisesLiveCritical",
+    "new_methods": [
+      "RecoverSnapshots_StagedFrames_PrioritizesCriticalAndPreservesPixels",
+      "StageSnapshot_InvalidRenderedJpeg_RejectsWithoutStaging"
+    ],
+    "old_assertions_requiring_equivalence_review": [
+      "Assert.ThrowsAsync<ArgumentException>(() => recovered.StageAsync(Command(), source, default, [1, 2, 3, 4]))"
+    ],
+    "new_assertions": [
+      "Assert.True(queue.TryStage(warning, source, rendered))",
+      "Assert.True(queue.TryStage(critical, source, rendered))",
+      "Assert.Equal(\"CRITICAL\", first.Command.Decision.Severity)",
+      "Assert.Equal(rendered, await File.ReadAllBytesAsync(files.PathFor($\"{first.Id:N}.jpg\")))",
+      "Assert.Equal(source, await File.ReadAllBytesAsync(files.PathFor($\"{first.Id:N}-source.jpg\")))",
+      "Assert.Null(first.Command.ImageUrl)",
+      "Assert.ThrowsAsync<ArgumentException>(() => queue.StageAsync(Command(), source, default, [1, 2, 3, 4]))"
+    ]
+  }
+]

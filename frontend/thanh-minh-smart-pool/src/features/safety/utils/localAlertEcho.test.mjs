@@ -1,4 +1,5 @@
-import test from 'node:test'
+import { safetyTest } from '../../../testing/safetyCase.mjs'
+const test = safetyTest(import.meta.url)
 import assert from 'node:assert/strict'
 import { clearLocalSafetyAlerts, isLocalSafetyAlertEcho, rememberLocalSafetyAlert } from './localAlertEcho.js'
 

@@ -51,8 +51,10 @@ export function useCameraStream({ videoRef, reconnectRef, equipmentId, attempt, 
     // when React disposes this effect. Release the view with its opening identity.
     function closeOwnedView(connection, viewId) {
       const url = new URL(`/api/equipments/${equipmentId}/camera/views/${viewId}`, apiClient.defaults.baseURL || window.location.origin)
-      return fetch(url, { method: 'DELETE', keepalive: true,
-        headers: { Authorization: `Bearer ${connection.accessToken || ''}` } }).catch(() => {})
+      return fetch(url, {
+        method: 'DELETE', keepalive: true,
+        headers: { Authorization: `Bearer ${connection.accessToken || ''}` }
+      }).catch(() => { })
     }
 
     function release(connection) {
@@ -189,8 +191,8 @@ export function useCameraStream({ videoRef, reconnectRef, equipmentId, attempt, 
             const stats = await peer.getStats()
             if (!current()) return
             stats.forEach(stat => {
-              if (stat.type === 'inbound-rtp' && (stat.kind === 'video' || stat.mediaType === 'video')) {
-                if (stat.framesDecoded > lastFrames) { lastFrames = stat.framesDecoded; lastProgress = Date.now() }
+              if (stat.type === 'inbound-rtp' && (stat.kind === 'video' || stat.mediaType === 'video')) {// inbound_rtp dữ liệu video nhận vào
+                if (stat.framesDecoded > lastFrames) { lastFrames = stat.framesDecoded; lastProgress = Date.now() }//framesDecoded: số lượng khung hình đã giải mã thành công
                 else if (lastFrames > 0 && Date.now() - lastProgress > DECODE_PROGRESS_TIMEOUT_MS) fail(connection, 'Camera hiện không khả dụng')
               }
             })

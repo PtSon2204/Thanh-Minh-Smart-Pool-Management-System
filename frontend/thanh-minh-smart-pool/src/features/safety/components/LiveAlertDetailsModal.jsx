@@ -19,7 +19,7 @@ export default function LiveAlertDetailsModal({ alert, onClose }) {
   const canPlay = camera?.status === 'Active' && camera?.source === 'RTSP'
   const { monitored, sampleRisks, sampleRisksWithDiagnostics, getPlayoutDelay } = useCameraRisks(camera?.id, canPlay)
   const critical = ['CRITICAL', 'EMERGENCY'].includes(current.severity)
-  const status = { PENDING: 'Chờ xác nhận', ACKNOWLEDGED: 'Đã xác nhận', CANCELLED: 'Đã hủy' }[current.status] || current.status
+  const status = { PENDING: 'Chờ xử lý', ACKNOWLEDGED: 'Đã tiếp nhận', CANCELLED: 'Đã hủy' }[current.status] || current.status
 
   return <Modal open destroyOnHidden className="safety-modal safety-live-detail" width={1000} zIndex={1200}
     title={`Camera LIVE · ${current.cameraName || camera?.name || 'Cảnh báo an toàn'}`}
