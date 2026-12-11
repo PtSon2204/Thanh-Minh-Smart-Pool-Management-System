@@ -118,7 +118,13 @@ const router = createBrowserRouter([{ element: <SessionBoundary />, children: [
         ],
       },
       {
-        element: <ProtectedRoute redirectTo="/dang-nhap" allowedRoles={["COACH"]} />,
+        element: (
+          <ProtectedRoute
+            redirectTo="/dang-nhap"
+            forbiddenRedirectTo="/tro-thanh-coach"
+            allowedRoles={["COACH"]}
+          />
+        ),
         children: [
           { path: "/coach/classes", element: <SwimClassListPage /> },
           { path: "/coach/classes/create", element: <CreateSwimClassPage /> },
