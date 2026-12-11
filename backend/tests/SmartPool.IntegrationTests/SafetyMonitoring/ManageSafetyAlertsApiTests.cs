@@ -12,6 +12,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "MSA-AL-IT-002-01 | CancelAlert_MissingSeverity_ReturnsBadRequest")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-002-01")]
     public async Task CancelAlert_MissingSeverity_ReturnsBadRequest()
@@ -49,6 +50,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-003-01 | CancelAlert_StaleWarningSeverity_ReturnsConflict")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-003-01")]
     public async Task CancelAlert_StaleWarningSeverity_ReturnsConflict()
@@ -86,6 +88,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-004-01 | CancelAlert_ReviewedCriticalSeverity_ReturnsOK")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-004-01")]
     public async Task CancelAlert_ReviewedCriticalSeverity_ReturnsOK()
@@ -124,6 +127,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-HI-IT-001-01", "ADMIN")]
     [InlineData("MSA-HI-IT-001-02", "LIFEGUARD")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     public async Task AcknowledgeCritical_AllowedRole_PersistsLinkedIncidentHistory(string testCaseId, string role)
     {
@@ -158,6 +162,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-005-01", "ADMIN")]
     [InlineData("MSA-AL-IT-005-02", "LIFEGUARD")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     public async Task AcknowledgeCritical_AlreadyAcknowledged_ReturnsConflictWithoutDuplicate(string testCaseId, string role)
     {
@@ -185,6 +190,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-HI-IT-002-01", "WARNING", "acknowledge")]
     [InlineData("MSA-HI-IT-002-02", "CRITICAL", "cancel")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     public async Task NonIncidentAlertActions_DoNotAddRowsToIncidentHistory(string testCaseId, string severity, string action)
     {
@@ -208,6 +214,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-006-01 | AcknowledgeAlert_MissingSeverity_ReturnsBadRequest")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-006-01")]
     public async Task AcknowledgeAlert_MissingSeverity_ReturnsBadRequest()
@@ -245,6 +252,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-007-01 | AcknowledgeAlert_StaleWarningSeverity_ReturnsConflict")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-007-01")]
     public async Task AcknowledgeAlert_StaleWarningSeverity_ReturnsConflict()
@@ -284,6 +292,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-008-01 | AcknowledgeAlert_ReviewedCriticalSeverity_ReturnsOK")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-008-01")]
     public async Task AcknowledgeAlert_ReviewedCriticalSeverity_ReturnsOK()
@@ -320,6 +329,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-01-01 | GetAlertDetails_ExistingAlert_ReturnsOk")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-01-01")]
     public async Task GetAlertDetails_ExistingAlert_ReturnsOk()
@@ -346,6 +356,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-01-02 | GetAlertDetails_UnknownAlert_ReturnsNotFound")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-01-02")]
     public async Task GetAlertDetails_UnknownAlert_ReturnsNotFound()
@@ -363,6 +374,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-01-03 | GetAlertDetails_WithoutAuthentication_ReturnsUnauthorized")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-01-03")]
     public async Task GetAlertDetails_WithoutAuthentication_ReturnsUnauthorized()
@@ -382,6 +394,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-IN-01-01 | GetIncidentDetails_ExistingIncident_ReturnsOk")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-IN-01-01")]
     public async Task GetIncidentDetails_ExistingIncident_ReturnsOk()
@@ -419,6 +432,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-IN-01-02 | GetIncidentDetails_UnknownIncident_ReturnsNotFound")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-IN-01-02")]
     public async Task GetIncidentDetails_UnknownIncident_ReturnsNotFound()
@@ -436,6 +450,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-IN-01-03 | GetIncidentDetails_SalesRole_ReturnsForbidden")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-IN-01-03")]
     public async Task GetIncidentDetails_SalesRole_ReturnsForbidden()
@@ -466,6 +481,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-HI-01-05", "Lifeguard")]
     [InlineData("MSA-HI-01-06", "lifeguard")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     public async Task GetIncidentHistory_AllowedRole_ReturnsFilteredPage(string testCaseId, string role)
     {
@@ -499,6 +515,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-HI-01-07 | GetIncidentHistory_SalesRole_ReturnsForbidden")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-01-07")]
     public async Task GetIncidentHistory_SalesRole_ReturnsForbidden()
@@ -515,6 +532,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-ACT-01-01 | ActivateRescue_LifeguardRequest_PersistsPendingIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-ACT-01-01")]
     public async Task ActivateRescue_LifeguardRequest_PersistsPendingIncident()
@@ -547,6 +565,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-ACT-01-02 | ActivateRescue_WithoutAuthentication_ReturnsUnauthorized")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-ACT-01-02")]
     public async Task ActivateRescue_WithoutAuthentication_ReturnsUnauthorized()
@@ -565,6 +584,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-ACT-01-03 | ActivateRescue_SalesRole_ReturnsForbidden")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-ACT-01-03")]
     public async Task ActivateRescue_SalesRole_ReturnsForbidden()
@@ -584,6 +604,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-ACT-01-04 | ActivateRescue_BlankZone_ReturnsBadRequest")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-ACT-01-04")]
     public async Task ActivateRescue_BlankZone_ReturnsBadRequest()

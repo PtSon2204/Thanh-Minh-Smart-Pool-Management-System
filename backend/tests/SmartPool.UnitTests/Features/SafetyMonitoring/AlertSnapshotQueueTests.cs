@@ -23,7 +23,8 @@ public sealed class AlertSnapshotQueueTests : IDisposable
 
     [Fact(DisplayName = "SC-UT-001-01 | SlowUpload_CoalescesLaterFrames_ButStagesEscalationImmediately")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-UT-001-01")]
     public async Task SlowUpload_CoalescesLaterFrames_ButStagesEscalationImmediately()
     {
@@ -46,7 +47,8 @@ public sealed class AlertSnapshotQueueTests : IDisposable
 
     [Fact(DisplayName = "SC-UT-002-01 | CompletedUpload_ReleasesEpisodeForLaterObservations")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-UT-002-01")]
     public async Task CompletedUpload_ReleasesEpisodeForLaterObservations()
     {
@@ -65,7 +67,8 @@ public sealed class AlertSnapshotQueueTests : IDisposable
 
     [Fact(DisplayName = "SC-UT-003-01 | LiveStaging_NeverTouchesDiskOnProducer_BoundsMemory_AndDrainsOnShutdown")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-UT-003-01")]
     public async Task LiveStaging_NeverTouchesDiskOnProducer_BoundsMemory_AndDrainsOnShutdown()
     {
@@ -90,7 +93,8 @@ public sealed class AlertSnapshotQueueTests : IDisposable
 
     [Fact(DisplayName = "SC-UT-004-01 | OutboxStagesImmutableFrameAndSurvivesNewQueueInstance_BeforeDatabaseWrite")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-UT-004-01")]
     public async Task OutboxStagesImmutableFrameAndSurvivesNewQueueInstance_BeforeDatabaseWrite()
     {
@@ -120,7 +124,8 @@ public sealed class AlertSnapshotQueueTests : IDisposable
 
     [Fact(DisplayName = "SC-UT-005-01 | RecoverSnapshots_StagedFrames_PrioritizesCriticalAndPreservesPixels")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-UT-005-01")]
     public async Task RecoverSnapshots_StagedFrames_PrioritizesCriticalAndPreservesPixels()
     {
@@ -150,6 +155,7 @@ public sealed class AlertSnapshotQueueTests : IDisposable
 
     [Fact(DisplayName = "SC-UT-006-01 | StageSnapshot_InvalidRenderedJpeg_RejectsWithoutStaging")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "SC-UT-006-01")]
     public async Task StageSnapshot_InvalidRenderedJpeg_RejectsWithoutStaging()
@@ -157,21 +163,25 @@ public sealed class AlertSnapshotQueueTests : IDisposable
         var queue = Queue();
         byte[] source = [0xff, 0xd8, 1, 0xff, 0xd9];
         await Assert.ThrowsAsync<ArgumentException>(() => queue.StageAsync(Command(), source, default, [1, 2, 3, 4]));
+        Assert.False(Directory.Exists(root));
     }
 
     [Fact(DisplayName = "SC-UT-007-01 | StageSnapshot_InvalidSourceJpeg_RejectsWithoutStaging")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "SC-UT-007-01")]
     public async Task StageSnapshot_InvalidSourceJpeg_RejectsWithoutStaging()
     {
         var queue = Queue();
         await Assert.ThrowsAsync<ArgumentException>(() => queue.StageAsync(Command(), [1, 2, 3, 4], default));
+        Assert.False(Directory.Exists(root));
     }
 
     [Fact(DisplayName = "SC-UT-008-01 | StageSnapshot_FullOutbox_RejectsSeventeenthJob")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-UT-008-01")]
     public async Task StageSnapshot_FullOutbox_RejectsSeventeenthJob()
     {

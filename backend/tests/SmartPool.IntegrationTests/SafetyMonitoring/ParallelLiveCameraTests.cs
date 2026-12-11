@@ -14,7 +14,8 @@ public sealed partial class SafetyMonitoringTests
 {
     [NativeSafetyFact(DisplayName = "CAM-ST-018-01 | ParallelLiveCameras_KeepProducingFrames_WhenOneCameraIsRemoved")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-018-01")]
     public async Task ParallelLiveCameras_KeepProducingFrames_WhenOneCameraIsRemoved()
     {

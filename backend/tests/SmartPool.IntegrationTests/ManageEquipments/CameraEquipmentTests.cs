@@ -23,7 +23,8 @@ public sealed class CameraEquipmentTests
     [InlineData("CAM-ST-006-01", false)]
     [InlineData("CAM-ST-006-02", true)]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-68")]
+    [Trait("TestLevel", "Integration")]
     public async Task RealRtsp_ValidatesDecodedFramePersistsEncryptedConfigurationRejectsDuplicateAndReportsDisconnect(string testCaseId, bool hevc)
     {
         _ = testCaseId;
@@ -95,7 +96,8 @@ public sealed class CameraEquipmentTests
     [InlineData("CAM-ST-007-03", true, true, false)]
     [InlineData("CAM-ST-007-04", true, true, true)]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     public async Task H265_ReassemblesSingleNalFragmentedAndAggregatedRtp(string testCaseId, bool fragmented, bool aggregated, bool omitSdp)
     {
         _ = testCaseId;
@@ -120,7 +122,8 @@ public sealed class CameraEquipmentTests
     [InlineData("CAM-ST-008-01", false)]
     [InlineData("CAM-ST-008-02", true)]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-68")]
+    [Trait("TestLevel", "Integration")]
     public async Task RealRtsp_StoredConfigurationRestoresOneSharedConnection(string testCaseId, bool hevc)
     {
         _ = testCaseId;
@@ -148,7 +151,8 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-ST-009-01 | RealRtsp_DatabaseFailureRollsBackAndReleasesRegistration")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-009-01")]
     public async Task RealRtsp_DatabaseFailureRollsBackAndReleasesRegistration()
     {
@@ -183,7 +187,8 @@ public sealed class CameraEquipmentTests
     [InlineData("AUTH-ST-001-01", false)]
     [InlineData("AUTH-ST-001-02", true)]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     public async Task PrepareRtsp_WrongCredentials_ReturnsAuthenticationFailure(string testCaseId, bool hevc)
     {
         _ = testCaseId;
@@ -199,7 +204,8 @@ public sealed class CameraEquipmentTests
     [InlineData("CAM-ST-010-01", false)]
     [InlineData("CAM-ST-010-02", true)]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     public async Task PrepareRtsp_InvalidVideo_DoesNotRegisterSource(string testCaseId, bool hevc)
     {
         _ = testCaseId;
@@ -214,7 +220,8 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-ST-011-01 | RealRtsp_RedirectCannotConnectToUnapprovedEndpoint")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-011-01")]
     public async Task RealRtsp_RedirectCannotConnectToUnapprovedEndpoint()
     {

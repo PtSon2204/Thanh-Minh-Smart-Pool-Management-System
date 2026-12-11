@@ -13,6 +13,7 @@ public sealed class SafetyAlertsAuthorizationTests
 {
     [Theory]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [InlineData("AUTH-UT-001-01", "ADMIN", true, "ActivateAlert")]
     [InlineData("AUTH-UT-001-02", "ADMIN", true, "GetIncidents")]
@@ -50,6 +51,7 @@ public sealed class SafetyAlertsAuthorizationTests
 
     [Theory]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [InlineData("AUTH-UT-001-19", "CUSTOMER", false, "ActivateAlert")]
     [InlineData("AUTH-UT-001-20", "CUSTOMER", false, "GetIncidents")]

@@ -12,6 +12,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "MSA-HI-ST-001-01 | SafetySystem_EngineEscalation_RequiresReviewedHttpAcknowledgement_AndPublishesCommittedIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "MSA-HI-ST-001-01")]
     public async Task SafetySystem_EngineEscalation_RequiresReviewedHttpAcknowledgement_AndPublishesCommittedIncident()

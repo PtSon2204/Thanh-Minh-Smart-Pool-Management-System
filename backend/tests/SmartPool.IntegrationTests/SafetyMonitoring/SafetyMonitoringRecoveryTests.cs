@@ -10,6 +10,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "SC-IT-008-01 | DurableSnapshot_SurvivesHostRestart_AndReplayDoesNotDuplicateCommittedWarning"), Trait("PlanId", "IMG-04")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-008-01")]
     public async Task DurableSnapshot_SurvivesHostRestart_AndReplayDoesNotDuplicateCommittedWarning()
@@ -65,6 +66,7 @@ public sealed partial class SafetyMonitoringTests
 
     [CloudinarySafetyFact(DisplayName = "SC-IT-009-01 | DurableSnapshot_RealCloudinary_SurvivesHostRestart_ReplaysOnce"), Trait("PlanId", "IMG-04")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-009-01")]
     public async Task DurableSnapshot_RealCloudinary_SurvivesHostRestart_ReplaysOnce()
@@ -127,6 +129,7 @@ public sealed partial class SafetyMonitoringTests
 
     [CloudinarySafetyFact(DisplayName = "SC-IT-010-01 | TwoSnapshotHosts_RealCloudinary_ExclusiveLease_RendersOneWarning"), Trait("PlanId", "IMG-05")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-010-01")]
     public async Task TwoSnapshotHosts_RealCloudinary_ExclusiveLease_RendersOneWarning()
@@ -161,6 +164,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-029-01 | AcknowledgeAlert_LegacyMissingImage_ReturnsConflictWithoutMutation")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-029-01")]
     public async Task AcknowledgeAlert_LegacyMissingImage_ReturnsConflictWithoutMutation()
@@ -198,6 +202,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-HI-IT-014-01 | CancelAlert_LegacyMissingImage_CancelsWithoutIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-014-01")]
     public async Task CancelAlert_LegacyMissingImage_CancelsWithoutIncident()

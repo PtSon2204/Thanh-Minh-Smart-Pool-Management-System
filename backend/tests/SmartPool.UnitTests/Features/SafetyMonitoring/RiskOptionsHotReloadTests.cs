@@ -9,6 +9,7 @@ public sealed class RiskOptionsHotReloadTests
 
     [Fact(DisplayName = "CFG-UT-004-01 | ChangingOptionsMidStream_ChangesBehaviorWithoutResettingState")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CFG-UT-004-01")]
     public void ChangingOptionsMidStream_ChangesBehaviorWithoutResettingState()
@@ -28,6 +29,7 @@ public sealed class RiskOptionsHotReloadTests
 
     [Fact(DisplayName = "CFG-UT-005-01 | CopyFrom_ReplacesAllFields_AndIsValid")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CFG-UT-005-01")]
     public void CopyFrom_ReplacesAllFields_AndIsValid()

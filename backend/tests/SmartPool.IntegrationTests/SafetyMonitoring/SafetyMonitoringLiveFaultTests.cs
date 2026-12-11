@@ -13,11 +13,12 @@ namespace SmartPool.IntegrationTests.SafetyMonitoring;
 
 public sealed partial class SafetyMonitoringTests
 {
-    [NativeSafetyFact(DisplayName = "MSA-AL-ST-003-01 | LiveSourceSessionChange_DiscardsInflightResult_ResetsTracker_AndPreservesPendingWarning"), Trait("PlanId", "CAM-08")]
+    [NativeSafetyFact(DisplayName = "MSA-AL-ST-003-01 | LiveSourceSessionChange_DiscardsInflightResult_ResetsTracker_AndRetainsAutomaticallyCancelledWarning"), Trait("PlanId", "CAM-08")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-ST-003-01")]
-    public async Task LiveSourceSessionChange_DiscardsInflightResult_ResetsTracker_AndPreservesPendingWarning()
+    public async Task LiveSourceSessionChange_DiscardsInflightResult_ResetsTracker_AndRetainsAutomaticallyCancelledWarning()
     {
         var source = new FaultCameraSource();
         var control = await FaultControlAsync();
@@ -50,7 +51,13 @@ public sealed partial class SafetyMonitoringTests
             Assert.All(requests, x => Assert.True(x.GetProperty("resetTracker").GetBoolean()));
             await using var verify = new SmartPoolDbContext(options);
             Assert.Equal(pending, (await verify.Warnings.AsNoTracking().SingleAsync()).Id);
-            Assert.Equal("PENDING", (await verify.Warnings.AsNoTracking().SingleAsync()).Status);
+            // The controlled worker returned a fresh frame with no risk. The
+            // actual expiry worker must preserve the row, cancel it and avoid
+            // attributing a human decision. A process reset alone is not safety.
+            await EventuallyAsync(async () => (await verify.Warnings.AsNoTracking().SingleAsync()).Status == "CANCELLED");
+            var cancelled = await verify.Warnings.AsNoTracking().SingleAsync();
+            Assert.Null(cancelled.VerifiedBy);
+            Assert.NotNull(cancelled.VerifiedAt);
             Assert.Empty(await verify.Incidents.ToListAsync());
         }
         finally
@@ -61,8 +68,9 @@ public sealed partial class SafetyMonitoringTests
 
     [NativeSafetyTheory, InlineData("MSA-AL-ST-004-01", "crash"), InlineData("MSA-AL-ST-004-02", "hang"), Trait("PlanId", "CAM-09")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
-    public async Task LiveWorkerFault_RestartsProcessAndTracking_WithoutResolvingPendingAlert(string testCaseId, string mode)
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
+    public async Task LiveWorkerFault_RestartsProcessAndTracking_AndRetainsAutomaticallyCancelledAlert(string testCaseId, string mode)
     {
         _ = testCaseId;
         var source = new FaultCameraSource();
@@ -87,7 +95,10 @@ public sealed partial class SafetyMonitoringTests
             Assert.Equal(2, requests.Select(x => x.GetProperty("pid").GetInt32()).Distinct().Count());
             Assert.True(requests[^1].GetProperty("resetTracker").GetBoolean());
             await using var verify = new SmartPoolDbContext(options);
-            Assert.Equal("PENDING", (await verify.Warnings.AsNoTracking().SingleAsync()).Status);
+            // Fresh normal analysis or the ten-second evidence fallback now
+            // cancels the persisted alert independently of process recovery.
+            await EventuallyAsync(async () => (await verify.Warnings.AsNoTracking().SingleAsync()).Status == "CANCELLED", 15);
+            Assert.Null((await verify.Warnings.AsNoTracking().SingleAsync()).VerifiedBy);
             Assert.Empty(await verify.Incidents.ToListAsync());
         }
         finally
@@ -98,7 +109,8 @@ public sealed partial class SafetyMonitoringTests
 
     [NativeSafetyFact(DisplayName = "CAM-ST-021-01 | LiveCapacityAndReconnectGrace_RetainsWorkerWithinGrace_ThenReleasesSlotToNextCamera"), Trait("PlanId", "CAM-09")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-021-01")]
     public async Task LiveCapacityAndReconnectGrace_RetainsWorkerWithinGrace_ThenReleasesSlotToNextCamera()
     {

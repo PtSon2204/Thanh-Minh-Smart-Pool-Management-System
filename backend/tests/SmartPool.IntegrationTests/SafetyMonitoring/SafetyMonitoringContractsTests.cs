@@ -17,6 +17,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "CAM-IT-008-01 | CurrentHttpContracts_ExposeCameraStates_AndExcludeRemovedVideoFieldsAndRoutes"), Trait("PlanId", "LEG-01"), Trait("PlanId", "CAM-06")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-IT-008-01")]
     public async Task CurrentHttpContracts_ExposeCameraStates_AndExcludeRemovedVideoFieldsAndRoutes()
@@ -89,6 +90,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-024-05", "cancel", "")]
     [InlineData("MSA-AL-IT-024-06", "cancel", "INVALID")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     public async Task HandleAlert_InvalidExpectedSeverity_ReturnsBadRequestWithoutMutation(string testCaseId, string action, string? severity)
     {
@@ -123,6 +125,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-025-01", "acknowledge")]
     [InlineData("MSA-AL-IT-025-02", "cancel")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     public async Task HandleAlert_UnknownAlert_ReturnsNotFoundWithoutMutation(string testCaseId, string action)
     {
@@ -155,6 +158,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-HI-IT-011-01 | ManualClientRequestId_IsCorrelationOnly_AndTwoHttpRequestsCreateTwoIncidents"), Trait("PlanId", "MAN-02")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-011-01")]
     public async Task ManualClientRequestId_IsCorrelationOnly_AndTwoHttpRequestsCreateTwoIncidents()
@@ -200,6 +204,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-HI-IT-012-01 | ManualPublishFailure_LeavesCommittedIncident_WhenHttpRequestFails"), Trait("PlanId", "MAN-02")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-012-01")]
     public async Task ManualPublishFailure_LeavesCommittedIncident_WhenHttpRequestFails()
@@ -243,6 +248,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("CFG-IT-008-10", "cooldownSeconds", -1)]
     [InlineData("CFG-IT-008-11", "minObservations", 1)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     public async Task InvalidThresholdBoundary_Returns400_WithoutChangingVersionOrEffectiveOptions(string testCaseId, string field, double value)
     {
@@ -285,6 +291,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-HI-IT-013-01 | IncidentReport_ReflectsManualAndAcknowledgedAiRows_ButNotCancelledWarning"), Trait("PlanId", "HIS-03")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-013-01")]
     public async Task IncidentReport_ReflectsManualAndAcknowledgedAiRows_ButNotCancelledWarning()

@@ -16,6 +16,7 @@ public sealed class CameraJpegParserTests
     [InlineData("CAM-UT-031-03", 17)]
     [InlineData("CAM-UT-031-04", 16384)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task MarkerBoundariesAndMultipleFrames_PreserveEveryJpegByte(string testCaseId, int chunk)
     {
@@ -34,6 +35,7 @@ public sealed class CameraJpegParserTests
 
     [Fact(DisplayName = "CAM-UT-032-01 | OversizedJpeg_IsRejectedWithoutPublishingPartialPixels")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-032-01")]
     public async Task OversizedJpeg_IsRejectedWithoutPublishingPartialPixels()

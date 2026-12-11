@@ -54,6 +54,7 @@ public sealed class AlertLifecycleAuditTests
     [Theory]
     [Trait("Function", "SafetyMonitoringService.RecordAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [InlineData("MSA-AL-UT-002-01", "L01", "PENDING", "WARNING", "WARNING", 0, "ignore")]
     [InlineData("MSA-AL-UT-002-03", "L03", "PENDING", "CRITICAL", "WARNING", 0, "ignore")]
@@ -103,6 +104,7 @@ public sealed class AlertLifecycleAuditTests
     [Theory]
     [Trait("Function", "SafetyMonitoringService.RecordAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [InlineData("MSA-AL-UT-002-02", "L02", "PENDING", "WARNING", "CRITICAL", 0, "escalate")]
     public async Task RecordRisk_PendingWarningBecomesCritical_UpdatesSameWarning(string testCaseId, string utcId, string status, string severity, string incoming, double elapsed, string action)
@@ -147,6 +149,7 @@ public sealed class AlertLifecycleAuditTests
     [Theory]
     [Trait("Function", "SafetyMonitoringService.RecordAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [InlineData("MSA-AL-UT-002-06", "L06", "CANCELLED", "WARNING", "WARNING", 15, "create")]
     [InlineData("MSA-AL-UT-002-07", "L07", "CANCELLED", "WARNING", "WARNING", 15.000001, "create")]
@@ -197,6 +200,7 @@ public sealed class AlertLifecycleAuditTests
     [InlineData("MSA-AL-UT-003-03", "L14", 1.1, 1)]
     [Trait("Function", "SafetyMonitoringService.RecordAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task RecordAsync_NewEpisode_PersistsImageAndClampedConfidence(string testCaseId, string utcId, double confidence, double expected)
     {
@@ -228,6 +232,7 @@ public sealed class AlertLifecycleAuditTests
     [InlineData("MSA-AL-UT-004-05", "L19", null)]
     [Trait("Function", "SafetyMonitoringService.RecordAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task RecordAsync_UntrustedImage_RejectsBeforeRepository(string testCaseId, string utcId, string? image)
     {
@@ -244,6 +249,7 @@ public sealed class AlertLifecycleAuditTests
     [InlineData("SC-UT-009-03", "L22", "warning")]
     [Trait("Function", "SafetyMonitoringService.PrepareSnapshotAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task PrepareSnapshotAsync_InvalidAiSeverity_RejectsBeforeRead(string testCaseId, string utcId, string severity)
     {
@@ -259,6 +265,7 @@ public sealed class AlertLifecycleAuditTests
     [InlineData("SC-UT-010-03", "L25", "PENDING", "CRITICAL", true)]
     [Trait("Function", "SafetyMonitoringService.PrepareSnapshotAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task PrepareSnapshotAsync_CurrentEpisode_ReturnsTargetWithoutMutation(string testCaseId, string utcId, string status, string severity, bool target)
     {
@@ -287,6 +294,7 @@ public sealed class AlertLifecycleAuditTests
     [InlineData("MSA-HI-UT-005-04", "L29", "CANCELLED", "CRITICAL", null)]
     [Trait("Function", "SafetyMonitoringService.HandleAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     public async Task HandleAsync_PendingAlert_UpdatesAuditAndCreatesOnlyApplicableIncident(string testCaseId, string utcId, string action, string severity, string? incidentSeverity)
     {
@@ -330,6 +338,7 @@ public sealed class AlertLifecycleAuditTests
     [InlineData("MSA-AL-UT-005-02", "L31", "CANCELLED")]
     [Trait("Function", "SafetyMonitoringService.HandleAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     public async Task HandleAsync_AlreadyHandled_RejectsWithoutMutationOrEvent(string testCaseId, string utcId, string status)
     {
@@ -346,6 +355,7 @@ public sealed class AlertLifecycleAuditTests
     [Fact(DisplayName = "MSA-AL-UT-006-01 | HandleAsync_AlertMissing_ThrowsKeyNotFoundWithoutEvent")]
     [Trait("Function", "SafetyMonitoringService.HandleAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-AL-UT-006-01")]
     public async Task HandleAsync_AlertMissing_ThrowsKeyNotFoundWithoutEvent()
@@ -361,6 +371,7 @@ public sealed class AlertLifecycleAuditTests
     [InlineData("MSA-HI-UT-006-03", "EMERGENCY")]
     [Trait("Function", "SafetyMonitoringService.HandleAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     public async Task HandleAsync_ExistingIncident_DoesNotCreateAnother(string testCaseId, string severity)
     {
@@ -377,6 +388,7 @@ public sealed class AlertLifecycleAuditTests
     [Fact(DisplayName = "MSA-AL-UT-007-01 | HandleAsync_AcknowledgementWithoutImage_RejectsBeforeMutation")]
     [Trait("Function", "SafetyMonitoringService.HandleAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-AL-UT-007-01")]
     public async Task HandleAsync_AcknowledgementWithoutImage_RejectsBeforeMutation()
@@ -395,6 +407,7 @@ public sealed class AlertLifecycleAuditTests
     [InlineData("MSA-AL-UT-008-03", "L34", "CANCELLED", "NORMAL")]
     [Trait("Function", "SafetyMonitoringService.HandleAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     public async Task HandleAsync_InvalidActionOrSeverity_RejectsBeforeRepository(string testCaseId, string utcId, string action, string? severity)
     {
@@ -408,6 +421,7 @@ public sealed class AlertLifecycleAuditTests
     [Fact(DisplayName = "MSA-AL-UT-009-01 | HandleAsync_RepositoryCancelled_PropagatesTokenWithoutPublishing")]
     [Trait("Function", "SafetyMonitoringService.HandleAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-AL-UT-009-01")]
     public async Task HandleAsync_RepositoryCancelled_PropagatesTokenWithoutPublishing()
@@ -422,6 +436,7 @@ public sealed class AlertLifecycleAuditTests
     [Fact(DisplayName = "MSA-AL-UT-010-01 | RecordAsync_RepositoryFails_DoesNotReadOrPublish")]
     [Trait("Function", "SafetyMonitoringService.RecordAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-AL-UT-010-01")]
     public async Task RecordAsync_RepositoryFails_DoesNotReadOrPublish()
@@ -435,6 +450,7 @@ public sealed class AlertLifecycleAuditTests
     [Fact(DisplayName = "MSA-AL-UT-011-01 | RecordAsync_NotificationFails_ReturnsCommittedAlert")]
     [Trait("Function", "SafetyMonitoringService.RecordAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-AL-UT-011-01")]
     public async Task RecordAsync_NotificationFails_ReturnsCommittedAlert()
@@ -452,6 +468,7 @@ public sealed class AlertLifecycleAuditTests
     [InlineData("MSA-AL-UT-012-03", "episode")]
     [Trait("Function", "SafetyMonitoringService.RecordAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task RecordAsync_DifferentIdentities_UsesSeparateEpisodePrefixes(string testCaseId, string changed)
     {
@@ -489,6 +506,7 @@ public sealed class AlertLifecycleAuditTests
     [InlineData("SC-UT-011-01", false)]
     [InlineData("SC-UT-011-02", true)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task PrepareSnapshotAsync_NewAlert_PreservesReservedIdUnlessAlreadyUsed(string testCaseId, bool reused)
     {
@@ -506,6 +524,7 @@ public sealed class AlertLifecycleAuditTests
 
     [Fact(DisplayName = "MSA-HI-UT-007-01 | HandleAsync_UpdatePublicationFails_StillPublishesIncidentAndReturnsCommittedResult")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-HI-UT-007-01")]
     public async Task HandleAsync_UpdatePublicationFails_StillPublishesIncidentAndReturnsCommittedResult()
@@ -524,6 +543,7 @@ public sealed class AlertLifecycleAuditTests
     [InlineData("SC-UT-012-02", "L36", true)]
     [Trait("Function", "SafetyMonitoringService.CompleteSnapshotAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task CompleteSnapshotAsync_ExistingAlert_UpdatesPhotoAndLinkedIncident(string testCaseId, string utcId, bool linked)
     {
@@ -544,6 +564,7 @@ public sealed class AlertLifecycleAuditTests
 
     [Fact(DisplayName = "MSA-AL-UT-033-01 | CancelExpiredAsync_PendingAlert_CancelsWithoutAttributingUserOrCreatingIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-AL-UT-033-01")]
     public async Task CancelExpiredAsync_PendingAlert_CancelsWithoutAttributingUserOrCreatingIncident()
@@ -561,6 +582,7 @@ public sealed class AlertLifecycleAuditTests
 
     [Theory]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     [InlineData("MSA-AL-UT-034-01", "ACKNOWLEDGED", false)]
     [InlineData("MSA-AL-UT-034-02", "CANCELLED", false)]

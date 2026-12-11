@@ -14,7 +14,8 @@ public sealed class CameraPixelAlignmentTests
     [InlineData("CAM-ST-012-01", false)]
     [InlineData("CAM-ST-012-02", true)]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     public async Task DecodedPixelIdentity_MatchesRtp_EvenAfterCorruptedPicture(string testCaseId, bool corrupt)
     {
         _ = testCaseId;

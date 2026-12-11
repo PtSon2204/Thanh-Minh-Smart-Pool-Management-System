@@ -1,4 +1,8 @@
-"""Cross-check registry, source, independent filters, reports, and runner discovery."""
+"""Validate current source/catalog; --legacy retains the historical validator."""
+import sys
+if '--legacy' not in sys.argv:
+    from audit_reports import validate
+    raise SystemExit(validate())
 import collections, hashlib, json, re
 from catalog import ROOT,HERE,ART,load,read,save,traits
 catalog=load(HERE/'catalog.json'); cases=catalog['cases']; source=load(ART/'stamped.json'); before=load(HERE/'baseline.json')

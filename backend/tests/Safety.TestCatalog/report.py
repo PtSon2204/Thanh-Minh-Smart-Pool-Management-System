@@ -1,4 +1,9 @@
-"""Generate four source-backed reports and old/new mapping; reconcile only actual new evidence."""
+"""Generate audited current reports; --legacy retains the historical generator."""
+import sys
+if '--legacy' not in sys.argv:
+    from audit_reports import generate
+    generate()
+    raise SystemExit(0)
 import collections, hashlib, json, re, xml.etree.ElementTree as ET
 from pathlib import Path
 from catalog import ROOT, HERE, ART, read, load, save, traits

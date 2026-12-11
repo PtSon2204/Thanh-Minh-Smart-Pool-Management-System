@@ -1,0 +1,10 @@
+<Project>
+  <!-- Test invocation only: isolated output directories must never become
+       Web SDK content inputs on a later build. Production projects are unchanged. -->
+  <ItemGroup>
+    <Compile Remove="**/bin/**;**/obj/**" />
+    <Content Remove="**/bin/**;**/obj/**" />
+    <None Remove="**/bin/**;**/obj/**" />
+    <EmbeddedResource Remove="**/bin/**;**/obj/**" />
+  </ItemGroup>
+</Project>

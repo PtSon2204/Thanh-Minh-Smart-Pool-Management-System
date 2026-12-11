@@ -9,6 +9,7 @@ public sealed class LiveRiskOverlayTests
 
     [Fact(DisplayName = "MSA-AL-UT-019-01 | ConfidenceDip_KeepsPairedPixelsAndNewViewerMetadata_WithoutCreatingRiskEvidence")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-AL-UT-019-01")]
     public void ConfidenceDip_KeepsPairedPixelsAndNewViewerMetadata_WithoutCreatingRiskEvidence()
@@ -34,6 +35,7 @@ public sealed class LiveRiskOverlayTests
 
     [Fact(DisplayName = "MSA-AL-UT-020-01 | MissingPerson_DoesNotSeedNewViewersOrRenewHold_AndRecoveryRemovesColour")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-AL-UT-020-01")]
     public void MissingPerson_DoesNotSeedNewViewersOrRenewHold_AndRecoveryRemovesColour()
@@ -50,6 +52,7 @@ public sealed class LiveRiskOverlayTests
 
     [Fact(DisplayName = "MSA-AL-UT-021-01 | MissingDetection_AtFourHundredMilliseconds_KeepsLatchedRiskVisible")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-AL-UT-021-01")]
     public void MissingDetection_AtFourHundredMilliseconds_KeepsLatchedRiskVisible()
@@ -64,6 +67,7 @@ public sealed class LiveRiskOverlayTests
 
     [Fact(DisplayName = "MSA-AL-UT-022-01 | TrackingSessionReset_NeverTransfersOldRiskToReusedTrackId")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-AL-UT-022-01")]
     public void TrackingSessionReset_NeverTransfersOldRiskToReusedTrackId()

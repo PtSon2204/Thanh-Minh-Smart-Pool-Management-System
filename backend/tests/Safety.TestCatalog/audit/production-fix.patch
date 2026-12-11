@@ -1,0 +1,34 @@
+diff --git a/backend/src/SmartPool.Application/Features/SafetyMonitoring/AlertExpiryTracker.cs b/backend/src/SmartPool.Application/Features/SafetyMonitoring/AlertExpiryTracker.cs
+index 499f1f4b..cc97ca85 100644
+--- a/backend/src/SmartPool.Application/Features/SafetyMonitoring/AlertExpiryTracker.cs
++++ b/backend/src/SmartPool.Application/Features/SafetyMonitoring/AlertExpiryTracker.cs
+@@ -8,6 +8,7 @@ public sealed class AlertExpiryTracker
+ {
+     public static readonly TimeSpan FallbackLifetime = TimeSpan.FromSeconds(10);
+     private readonly Dictionary<Guid, DateTime> lastSeen = new();
++    private readonly Dictionary<Guid, DateTime> lastObserved = new();
+ 
+     public bool HasExpired(Warning warning, CameraAnalysisDto frame, DateTime now)
+     {
+@@ -15,8 +16,13 @@ public sealed class AlertExpiryTracker
+         if (warning.WarningTime > evidenceAt) evidenceAt = warning.WarningTime;
+         if (frame.State == "Connected" && frame.CameraId == warning.CamId
+             && frame.ObservedAt is { } observed && observed.UtcDateTime >= warning.WarningTime
+-            && observed.UtcDateTime <= now && now - observed.UtcDateTime < TimeSpan.FromSeconds(6))
++            && observed.UtcDateTime <= now && now - observed.UtcDateTime < TimeSpan.FromSeconds(6)
++            // Timestamp identifies the ordering of camera observations. Replays
++            // (including conflicting data at an equal timestamp) cannot replace
++            // the first accepted observation or renew the fallback deadline.
++            && (!lastObserved.TryGetValue(warning.Id, out var accepted) || observed.UtcDateTime > accepted))
+         {
++            lastObserved[warning.Id] = observed.UtcDateTime;
+             var active = frame.ActiveRiskTrackIds ?? [];
+             var current = frame.DisplayRisks ?? frame.Risks;
+             var own = current.Where(x => x.TrackId == warning.TrackId).ToArray();
+@@ -33,5 +39,6 @@ public sealed class AlertExpiryTracker
+     public void Retain(IReadOnlySet<Guid> pending)
+     {
+         foreach (var id in lastSeen.Keys.Where(id => !pending.Contains(id)).ToArray()) lastSeen.Remove(id);
++        foreach (var id in lastObserved.Keys.Where(id => !pending.Contains(id)).ToArray()) lastObserved.Remove(id);
+     }
+ }

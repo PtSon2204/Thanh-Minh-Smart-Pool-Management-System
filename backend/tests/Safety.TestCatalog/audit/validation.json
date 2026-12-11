@@ -1,0 +1,13 @@
+{
+  "automated_cases": 698,
+  "original_cases": 676,
+  "discovery": [
+    {
+      "manifest": "artifacts/safety-audit-2026-12-11/round-1/20261211T172129763000Z/run-manifest.json",
+      "expected": 687,
+      "missing": [],
+      "non_unique": []
+    }
+  ],
+  "issues": []
+}

@@ -10,6 +10,7 @@ public sealed class CameraAnalysisStateTests
 {
     [Fact(DisplayName = "CAM-UT-026-01 | FrameRead_AfterNextInference_StillReturnsTheRequestedPixels_AndExpiresOldFrames")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-026-01")]
     public void FrameRead_AfterNextInference_StillReturnsTheRequestedPixels_AndExpiresOldFrames()

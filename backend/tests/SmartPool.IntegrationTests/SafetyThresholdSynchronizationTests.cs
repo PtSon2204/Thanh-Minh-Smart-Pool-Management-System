@@ -12,6 +12,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "CFG-IT-010-01 | Thresholds_TwoInstances_SerializeSavesAndRefreshSharedDatabaseVersion")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-010-01")]
     public async Task Thresholds_TwoInstances_SerializeSavesAndRefreshSharedDatabaseVersion()

@@ -14,6 +14,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "SC-IT-013-01 | UploadedSnapshot_DbCommitFailure_PreservesDurableUrl_AndRestartDoesNotUploadAgain"), Trait("PlanId", "IMG-04")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-013-01")]
     public async Task UploadedSnapshot_DbCommitFailure_PreservesDurableUrl_AndRestartDoesNotUploadAgain()
@@ -78,6 +79,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "SC-IT-014-01 | SnapshotUpload_ThirtySecondTimeout_DefersDurableJob_WhileAnotherEpisodeCommits"), Trait("PlanId", "IMG-05")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-014-01")]
     public async Task SnapshotUpload_ThirtySecondTimeout_DefersDurableJob_WhileAnotherEpisodeCommits()

@@ -20,6 +20,7 @@ public sealed class CameraAnalysisHubTests
 
     [Fact(DisplayName = "RT-UT-006-01 | SubscribeCamera_WithoutRole_RejectsWithoutJoiningGroup")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RT-UT-006-01")]
     public async Task SubscribeCamera_WithoutRole_RejectsWithoutJoiningGroup()
@@ -31,6 +32,7 @@ public sealed class CameraAnalysisHubTests
 
     [Fact(DisplayName = "RT-UT-007-01 | SubscribeCamera_SalesRole_RejectsWithoutJoiningGroup")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RT-UT-007-01")]
     public async Task SubscribeCamera_SalesRole_RejectsWithoutJoiningGroup()
@@ -44,6 +46,7 @@ public sealed class CameraAnalysisHubTests
     [InlineData("RT-UT-008-01", "ADMIN")]
     [InlineData("RT-UT-008-02", "LIFEGUARD")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task SubscribeCamera_AllowedRole_JoinsRequestedGroup(string testCaseId, string role)
     {
@@ -58,6 +61,7 @@ public sealed class CameraAnalysisHubTests
     [InlineData("RT-UT-009-01", "ADMIN")]
     [InlineData("RT-UT-009-02", "LIFEGUARD")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task SubscribeCamera_EmptyCameraId_RejectsWithoutJoiningGroup(string testCaseId, string role)
     {

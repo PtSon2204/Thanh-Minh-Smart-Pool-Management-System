@@ -13,7 +13,8 @@ public sealed class OutboxRegressionTests
 {
     [Fact(DisplayName = "SC-UT-013-01 | F02_CriticalAcceptedIntoRam_ShouldNotDisappearWhenDiskOutboxIsFull")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-UT-013-01")]
     public async Task F02_CriticalAcceptedIntoRam_ShouldNotDisappearWhenDiskOutboxIsFull()
     {

@@ -9,6 +9,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-033-01", .02)]
     [InlineData("MSA-AL-IT-033-02", .25)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task NearbySwimmers_EachGetTheirOwnImageBackedAlert(string testCaseId, double offset)
     {
@@ -33,6 +34,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-034-01 | MovingPerson_PreservesPendingAlertBeyondCooldown_AndEscalatesSameRow")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-034-01")]
     public async Task MovingPerson_PreservesPendingAlertBeyondCooldown_AndEscalatesSameRow()
@@ -62,6 +64,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-035-01 | MovingAcknowledgedPerson_DoesNotReopenSameSeverityAlert")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-035-01")]
     public async Task MovingAcknowledgedPerson_DoesNotReopenSameSeverityAlert()

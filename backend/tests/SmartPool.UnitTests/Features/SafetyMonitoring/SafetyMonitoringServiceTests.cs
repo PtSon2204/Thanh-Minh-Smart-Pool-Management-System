@@ -39,6 +39,7 @@ public sealed class SafetyMonitoringServiceTests
 
     [Fact(DisplayName = "MSA-HI-UT-010-01 | HandleCriticalAlert_FirstAcknowledgement_PublishesLinkedIncidentAfterCommit")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-HI-UT-010-01")]
     public async Task HandleCriticalAlert_FirstAcknowledgement_PublishesLinkedIncidentAfterCommit()
@@ -55,6 +56,7 @@ public sealed class SafetyMonitoringServiceTests
 
     [Fact(DisplayName = "MSA-HI-UT-011-01 | HandleCriticalAlert_RepeatedAcknowledgement_RejectsWithoutDuplicateIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-HI-UT-011-01")]
     public async Task HandleCriticalAlert_RepeatedAcknowledgement_RejectsWithoutDuplicateIncident()
@@ -68,6 +70,7 @@ public sealed class SafetyMonitoringServiceTests
 
     [Fact(DisplayName = "MSA-AL-UT-023-01 | StaleSeverity_DoesNotMutateOrCommitOrNotify")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-AL-UT-023-01")]
     public async Task StaleSeverity_DoesNotMutateOrCommitOrNotify()

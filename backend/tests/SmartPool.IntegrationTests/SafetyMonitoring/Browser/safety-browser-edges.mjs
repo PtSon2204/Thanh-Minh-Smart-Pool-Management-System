@@ -20,6 +20,11 @@ const auth=identities.LIFEGUARD.token;
 async function api(endpoint,method='POST',body){const response=await fetch(apiBase+endpoint,{method,headers:{Authorization:`Bearer ${auth}`,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});const text=await response.text();return {status:response.status,data:text?JSON.parse(text):null};}
 async function risk(episode,severity='WARNING'){const r=await api(`/test/edge/risk/${severity}?episode=${episode}`);assert.equal(r.status,200);return r.data.alert;}
 async function cancel(alert){const r=await api(`/api/alerts/${alert.id}/cancel`,'PATCH',{expectedSeverity:alert.severity});assert.equal(r.status,200);cancelIds.push(alert.id);}
+async function automaticallyCancelled(alert){
+ const deadline=Date.now()+6000;let result;
+ do{result=(await api(`/api/alerts/${alert.id}`,'GET')).data;if(result.status==='CANCELLED')break;await wait(100);}while(Date.now()<deadline);
+ assert.equal(result.status,'CANCELLED');assert.equal(result.handledBy,null);assert.ok(result.handledAt);assert.equal(result.incidentId,null);cancelIds.push(alert.id);
+}
 const popup=page=>page.getByRole('alertdialog',{name:'Cảnh báo an toàn'});
 const dialog=page=>page.getByRole('dialog').filter({hasText:'Camera LIVE'});
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -80,17 +85,21 @@ try{
  await guard.evaluate(async()=>{const m=await import('/src/services/signalrClient.js');await m.getSignalRConnection().stop();});
  await api('/test/edge/camera/cleared');await row(first).getByRole('button',{name:'Xác nhận',exact:true}).waitFor({state:'detached'});
  assert.equal(await buttons(first).count(),0);assert.equal(await row(first).getByRole('button',{name:'Xem chi tiết',exact:true}).count(),1);
- assert.equal((await api(`/api/alerts/${first.id}`,'GET')).data.status,'PENDING');
+ await automaticallyCancelled(first);
  await row(first).getByRole('button',{name:'Xem chi tiết',exact:true}).click();await guard.getByRole('dialog').filter({hasText:'Ảnh chụp camera'}).waitFor();
  await guard.getByRole('dialog').filter({hasText:'Ảnh chụp camera'}).getByRole('button',{name:'Close',exact:true}).click();
  await guard.unroute('**/hubs/notifications/**');await guard.evaluate(async()=>{const m=await import('/src/services/signalrClient.js');await m.startSignalRConnection();});await connected(guard);
- checks.push('List: real HTTP polling removes actions on recovery while Hub is unavailable; expired PENDING remains view-only and its snapshot opens');
- const second=await risk('list-new-episode','CRITICAL');await api('/test/edge/camera/present');
- await row(second).getByRole('button',{name:'Xác nhận',exact:true}).waitFor();assert.equal(await buttons(first).count(),0);
- await api('/test/edge/camera/new-episode');await row(second).getByRole('button',{name:'Xác nhận',exact:true}).waitFor({state:'detached'});
- await api('/test/edge/camera/present');await row(second).getByRole('button',{name:'Xác nhận',exact:true}).waitFor();
- await api('/test/edge/camera/other-track');await row(second).getByRole('button',{name:'Xác nhận',exact:true}).waitFor({state:'detached'});
- await api('/test/edge/camera/present');await row(second).getByRole('button',{name:'Hủy',exact:true}).waitFor();
+ checks.push('List: real HTTP polling removes actions on recovery while Hub is unavailable; automatically CANCELLED row remains view-only and its snapshot opens');
+ const reused=await risk('list-new-episode','CRITICAL');await api('/test/edge/camera/present');
+ await row(reused).getByRole('button',{name:'Xác nhận',exact:true}).waitFor();assert.equal(await buttons(first).count(),0);
+ await api('/test/edge/camera/new-episode');await row(reused).getByRole('button',{name:'Xác nhận',exact:true}).waitFor({state:'detached'});
+ await automaticallyCancelled(reused);
+ const other=await risk('list-other-track','CRITICAL');await api('/test/edge/camera/present');
+ await row(other).getByRole('button',{name:'Xác nhận',exact:true}).waitFor();
+ await api('/test/edge/camera/other-track');await row(other).getByRole('button',{name:'Xác nhận',exact:true}).waitFor({state:'detached'});
+ await automaticallyCancelled(other);
+ const second=await risk('list-manual-cancel','CRITICAL');await api('/test/edge/camera/present');
+ await row(second).getByRole('button',{name:'Hủy',exact:true}).waitFor();
  const cancelled=guard.waitForResponse(r=>r.request().method()==='PATCH'&&r.url().endsWith(`/api/alerts/${second.id}/cancel`));
  await row(second).getByRole('button',{name:'Hủy',exact:true}).click();assert.equal((await cancelled).status(),200);cancelIds.push(second.id);
  await row(second).getByRole('button',{name:'Hủy',exact:true}).waitFor({state:'detached'});
@@ -138,7 +147,7 @@ try{
  const start=Date.now();while(Date.now()-start<11000){await api('/test/edge/camera/present');await wait(400);}
  assert.equal(await popup(guard).count(),1);await api('/test/edge/camera/other');await api('/test/edge/camera/offline');await wait(250);assert.equal(await popup(guard).count(),1);
  await guard.waitForTimeout(8500);assert.equal(await popup(guard).count(),1);await popup(guard).waitFor({state:'detached',timeout:4000});
- assert.equal((await api(`/api/alerts/${timed.id}`,'GET')).data.status,'PENDING');checks.push('UI-02: risk refresh retains popup past 10s; unknown/offline do not clear it; silence expires near the unchanged 10s boundary');await cancel(timed);
+ await automaticallyCancelled(timed);checks.push('UI-02: matching risk retains popup past 10s; offline evidence expires the persisted alert after the 10s fallback without a human handler');
  }
  if(scenario==="full"||scenario==="co-view"){
  const old=await risk('old-modal','CRITICAL');await popup(guard).waitFor();await popup(admin).waitFor();
@@ -146,7 +155,7 @@ try{
  // modal must not remove the other client's card or create a duplicate alert.
  assert.equal(await popup(admin).count(),1);
  await openVideo(guard);
- await dialog(guard).getByText('AI đang chờ dữ liệu',{exact:true}).waitFor();
+ await dialog(guard).getByText('AI đang giám sát',{exact:true}).waitFor();
  assert.equal(await popup(admin).count(),1);
  // Pending Warning geometry must not be reconstructed as a live overlay with no AI observations.
  // Smooth playback paints the blue source video into the canvas too; opaque

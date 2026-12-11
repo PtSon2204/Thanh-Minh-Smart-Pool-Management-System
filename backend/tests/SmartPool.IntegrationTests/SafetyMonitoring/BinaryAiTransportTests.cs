@@ -10,7 +10,8 @@ public sealed partial class SafetyMonitoringTests
 {
     [NativeSafetyFact(DisplayName = "MSA-AL-ST-001-01 | BinaryAiTransport_RendersWarningPixels_AndReadsTheNextJsonHeaderWithoutLosingAlignment")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-ST-001-01")]
     public async Task BinaryAiTransport_RendersWarningPixels_AndReadsTheNextJsonHeaderWithoutLosingAlignment()
     {

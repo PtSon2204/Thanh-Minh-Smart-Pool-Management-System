@@ -16,6 +16,7 @@ public sealed class CameraDiagnosticsTests
 
     [Fact(DisplayName = "CAM-UT-027-01 | DiagnosticsDisabled_ByDefault_RecordsNothingAndDoesNotSample")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-027-01")]
     public void DiagnosticsDisabled_ByDefault_RecordsNothingAndDoesNotSample()
@@ -31,6 +32,7 @@ public sealed class CameraDiagnosticsTests
 
     [Fact(DisplayName = "CAM-UT-028-01 | DiagnosticsEnabled_RecordsOnlyWhileOn_AndBoundsThePerCameraQueue")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-028-01")]
     public void DiagnosticsEnabled_RecordsOnlyWhileOn_AndBoundsThePerCameraQueue()
@@ -63,6 +65,7 @@ public sealed class CameraDiagnosticsTests
 
     [Fact(DisplayName = "CAM-UT-029-01 | FrameSamplingIsRateLimited")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-029-01")]
     public void FrameSamplingIsRateLimited()
@@ -80,6 +83,7 @@ public sealed class CameraDiagnosticsTests
 
     [Fact(DisplayName = "CAM-UT-030-01 | RestartEventsAreRecordedLikeAnyOtherDiagnosticEvent")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-030-01")]
     public void RestartEventsAreRecordedLikeAnyOtherDiagnosticEvent()

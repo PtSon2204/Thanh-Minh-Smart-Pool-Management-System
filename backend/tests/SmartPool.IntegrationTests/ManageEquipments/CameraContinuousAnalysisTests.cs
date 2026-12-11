@@ -10,7 +10,8 @@ public sealed class CameraContinuousAnalysisTests
 {
     [CameraFact(DisplayName = "CAM-ST-001-01 | ContinuousDecoder_RefreshesPreviewAndHealth_WithoutPeriodicDecoderProcesses")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-001-01")]
     public async Task ContinuousDecoder_RefreshesPreviewAndHealth_WithoutPeriodicDecoderProcesses()
     {
@@ -54,7 +55,8 @@ public sealed class CameraContinuousAnalysisTests
 
     [CameraFact(DisplayName = "CAM-ST-002-01 | AnalysisCapture_ConcurrentReadersAndDisposal_ShareOnePumpPerCamera")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-002-01")]
     public async Task AnalysisCapture_ConcurrentReadersAndDisposal_ShareOnePumpPerCamera()
     {
@@ -106,7 +108,8 @@ public sealed class CameraContinuousAnalysisTests
     [InlineData("CAM-ST-003-02", 1920, 1200, 1152, 720)]
     [InlineData("CAM-ST-003-03", 320, 240, 320, 240)]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     public async Task AnalysisCapture_PreservesPreviewDetailAndAspectRatio_WithoutUpscaling(string testCaseId, int width, int height, int expectedWidth, int expectedHeight)
     {
         _ = testCaseId;
@@ -155,7 +158,8 @@ public sealed class CameraContinuousAnalysisTests
 
     [CameraFact(DisplayName = "CAM-ST-004-01 | SimulatorReconnect_RotatesAnalysisSession_AndSupportsMultiplePaths")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-004-01")]
     public async Task SimulatorReconnect_RotatesAnalysisSession_AndSupportsMultiplePaths()
     {
@@ -193,7 +197,8 @@ public sealed class CameraContinuousAnalysisTests
     [InlineData("CAM-ST-005-01", false)]
     [InlineData("CAM-ST-005-02", true)]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     public async Task AnalysisCapture_ReceivesContinuousFramesFromSharedRtsp_WithoutTwoSecondSampling(string testCaseId, bool hevc)
     {
         _ = testCaseId;

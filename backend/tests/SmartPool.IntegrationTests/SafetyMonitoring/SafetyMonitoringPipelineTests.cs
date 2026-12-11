@@ -12,6 +12,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "MSA-AL-IT-026-01 | AlertPagination_WithEqualCreationTimes_UsesStableIdOrderAndFilteredTotal"), Trait("PlanId", "RISK-10")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-026-01")]
     public async Task AlertPagination_WithEqualCreationTimes_UsesStableIdOrderAndFilteredTotal()
@@ -39,6 +40,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-027-01 | EngineToPostgres_RejectsWeakEvidence_EscalatesAndRecoversWithoutHandlingPendingAlert"), Trait("PlanId", "RISK-01"), Trait("PlanId", "RISK-02"), Trait("PlanId", "RISK-04")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-027-01")]
     public async Task EngineToPostgres_RejectsWeakEvidence_EscalatesAndRecoversWithoutHandlingPendingAlert()
@@ -96,6 +98,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CAM-IT-009-01 | ConcurrentEpisodeWriters_DeduplicateWithinCamera_AndIsolateOtherCameraAndTrack"), Trait("PlanId", "RISK-03")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-IT-009-01")]
     public async Task ConcurrentEpisodeWriters_DeduplicateWithinCamera_AndIsolateOtherCameraAndTrack()
@@ -135,6 +138,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-028-01 | FailedAiPublication_DoesNotRollbackCommittedAlert_AndHttpRecoversIt"), Trait("PlanId", "RT-02")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-028-01")]
     public async Task FailedAiPublication_DoesNotRollbackCommittedAlert_AndHttpRecoversIt()

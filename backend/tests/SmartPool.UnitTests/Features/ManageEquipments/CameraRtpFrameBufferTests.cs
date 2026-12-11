@@ -8,6 +8,7 @@ public sealed class CameraRtpFrameBufferTests
 
     [Fact(DisplayName = "CAM-UT-019-01 | SharedTimestampSlices_FormOneImmutablePicture_WithOriginalCaptureTime")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-019-01")]
     public void SharedTimestampSlices_FormOneImmutablePicture_WithOriginalCaptureTime()
@@ -33,6 +34,7 @@ public sealed class CameraRtpFrameBufferTests
 
     [Fact(DisplayName = "CAM-UT-020-01 | OversizedPicture_IsDroppedAsAWhole_ThenNextPictureCanRecover")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-020-01")]
     public void OversizedPicture_IsDroppedAsAWhole_ThenNextPictureCanRecover()

@@ -100,6 +100,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-017-01", "/api/cameras")]
     [InlineData("MSA-AL-IT-017-02", "/api/alerts")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task GetSafetyResource_Anonymous_ReturnsUnauthorized(string testCaseId, string path)
     {
@@ -117,6 +118,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-018-01", "/api/cameras")]
     [InlineData("MSA-AL-IT-018-02", "/api/alerts")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task GetSafetyResource_SalesRole_ReturnsForbidden(string testCaseId, string path)
     {
@@ -137,6 +139,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-019-03", "ADMIN", "/api/cameras")]
     [InlineData("MSA-AL-IT-019-04", "Admin", "/api/alerts")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task GetSafetyResource_AllowedRole_ReturnsOk(string testCaseId, string role, string path)
     {
@@ -155,6 +158,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-020-01", "/api/cameras?page=0")]
     [InlineData("MSA-AL-IT-020-02", "/api/alerts?status=invalid")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task GetSafetyResource_InvalidQuery_ReturnsBadRequest(string testCaseId, string path)
     {
@@ -171,7 +175,8 @@ public sealed partial class SafetyMonitoringTests
 
     [SafetyLegacyUiFact(DisplayName = "MSA-AL-AT-001-01 | SafetyBrowser_ConfiguredLegacyHarness_EnforcesOperatorAccess")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-AT-001-01")]
     public async Task SafetyBrowser_ConfiguredLegacyHarness_EnforcesOperatorAccess()
     {
@@ -203,6 +208,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-001-01 | SaveSafetyThresholds_AdminRequest_CommitsVersionAndHotReloads")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-001-01")]
     public async Task SaveSafetyThresholds_AdminRequest_CommitsVersionAndHotReloads()
@@ -235,6 +241,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-002-01 | GetSafetyThresholds_Anonymous_ReturnsUnauthorized")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-002-01")]
     public async Task GetSafetyThresholds_Anonymous_ReturnsUnauthorized()
@@ -250,6 +257,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-003-01 | GetSafetyThresholds_SalesRole_ReturnsForbidden")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-003-01")]
     public async Task GetSafetyThresholds_SalesRole_ReturnsForbidden()
@@ -266,6 +274,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-004-01 | GetSafetyThresholds_Lifeguard_ReturnsOK")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-004-01")]
     public async Task GetSafetyThresholds_Lifeguard_ReturnsOK()
@@ -282,6 +291,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-005-01 | SaveSafetyThresholds_Lifeguard_ReturnsForbidden")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-005-01")]
     public async Task SaveSafetyThresholds_Lifeguard_ReturnsForbidden()
@@ -298,6 +308,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-006-01 | SaveSafetyThresholds_ConfidenceAboveOne_ReturnsBadRequest")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-006-01")]
     public async Task SaveSafetyThresholds_ConfidenceAboveOne_ReturnsBadRequest()
@@ -316,6 +327,7 @@ public sealed partial class SafetyMonitoringTests
 
     [CloudinarySafetyFact(DisplayName = "SC-IT-003-01 | Snapshot_RealCloudinary_BackgroundRenderAndUpload_UpdateConfirmedIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-003-01")]
     public async Task Snapshot_RealCloudinary_BackgroundRenderAndUpload_UpdateConfirmedIncident()

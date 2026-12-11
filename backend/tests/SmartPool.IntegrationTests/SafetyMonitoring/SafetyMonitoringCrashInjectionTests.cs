@@ -19,15 +19,16 @@ public sealed partial class SafetyMonitoringTests
     // OS process itself and verifies the production restart path in LiveMonitoringWorker.
     [LiveCrashTheory, InlineData("MSA-AL-ST-002-01", "crash"), InlineData("MSA-AL-ST-002-02", "hang"), Trait("PlanId", "CAM-08"), Trait("PlanId", "CAM-09")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
-    public async Task LiveWorkerProcessFault_RestartsRealOnnxWorker_AndPreservesPendingAlert(string testCaseId, string mode)
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
+    public async Task LiveWorkerProcessFault_RestartsRealOnnxWorker_AndRetainsAutomaticallyCancelledAlert(string testCaseId, string mode)
     {
         _ = testCaseId;
         var ffmpeg = Environment.GetEnvironmentVariable("SMARTPOOL_CAMERA_TEST_FFMPEG")!;
         var python = Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON")!;
         await using var rtsp = await LocalRtspCamera.StartAsync(ffmpeg);
-        // A pending alert staged before the production worker starts must survive
-        // a crash-restart cycle untouched, and no incident may be created by it.
+        // The row must survive restart. Normal footage or ten seconds without
+        // matching evidence automatically cancels it; a crash is not a human ACK.
         await using (var db = new SmartPoolDbContext(options))
             await Repo(db).RecordAsync(Event(), default);
         var pythonName = Path.GetFileNameWithoutExtension(python);
@@ -78,7 +79,10 @@ public sealed partial class SafetyMonitoringTests
             Assert.False(pythonPids().Contains(pid), "The faulted inference process must not remain running.");
             Assert.True(state.Get(cameraId).FrameId is { Length: > 0 }, "Analysis must resume producing frames after restart.");
             await using var verify = new SmartPoolDbContext(options);
-            Assert.Equal("PENDING", (await verify.Warnings.AsNoTracking().SingleAsync()).Status);
+            await EventuallyAsync(async () => (await verify.Warnings.AsNoTracking().SingleAsync()).Status == "CANCELLED", 15);
+            var cancelled = await verify.Warnings.AsNoTracking().SingleAsync();
+            Assert.Null(cancelled.VerifiedBy);
+            Assert.NotNull(cancelled.VerifiedAt);
             Assert.Empty(await verify.Incidents.ToListAsync());
         }
         finally

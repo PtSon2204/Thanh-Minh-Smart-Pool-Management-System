@@ -115,7 +115,12 @@ foreach (var file in files)
             code = method.ToString(), body = method.Body?.ToString() ?? method.ExpressionBody?.ToString(),
             attributes = attributes.Select(a => new { name = a.Name.ToString(), args = a.ArgumentList?.Arguments.Select(x => x.Expression.ToString()).ToArray(), start = a.SpanStart, length = a.Span.Length }),
             statements = method.Body?.Statements.Select(s => new { start = s.SpanStart, length = s.Span.Length, code = s.ToString(), kind = s.Kind().ToString() }),
-            assertions = method.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(i => i.Expression.ToString().StartsWith("Assert.")).Select(i => i.ToString()).ToArray(),
+            assertions = method.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(i => i.Expression.ToString().StartsWith("Assert.")
+                || System.Text.RegularExpressions.Regex.IsMatch(i.Expression.ToString(), @"\.Verify(All|NoOtherCalls)?$")).Select(i => i.ToString()).ToArray(),
+            assertion_details = method.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(i => i.Expression.ToString().StartsWith("Assert.")
+                || System.Text.RegularExpressions.Regex.IsMatch(i.Expression.ToString(), @"\.Verify(All|NoOtherCalls)?$"))
+                .Select(i => new { code = i.ToString(), guards = i.Ancestors().OfType<IfStatementSyntax>()
+                    .Select(branch => branch.Statement.Span.Contains(i.Span) ? branch.Condition.ToString() : "!(" + branch.Condition + ")").Reverse().ToArray() }).ToArray(),
             inputs = method.DescendantNodes().OfType<VariableDeclaratorSyntax>().Where(v => v.Initializer != null
                 && !v.Identifier.Text.StartsWith("expected", StringComparison.OrdinalIgnoreCase)
                 && !v.Initializer!.Value.ToString().Contains("Assert.")
@@ -124,6 +129,10 @@ foreach (var file in files)
                 .Select(v => new { name = v.Identifier.Text, value = v.Initializer!.Value.ToString() }).ToArray(),
             requests = method.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(i => System.Text.RegularExpressions.Regex.IsMatch(i.Expression.ToString(), @"\.(Get|Post|Patch|Put|Delete)(AsJson|FromJson)?Async$")).Select(i => i.ToString()).ToArray(),
             calls = method.DescendantNodes().OfType<InvocationExpressionSyntax>().Select(i => i.Expression.ToString()).Distinct().ToArray()
+            , operations = method.DescendantNodes().OfType<InvocationExpressionSyntax>()
+                .Where(i => !i.Expression.ToString().StartsWith("Assert.") && !i.Expression.ToString().StartsWith("It.")
+                    && !System.Text.RegularExpressions.Regex.IsMatch(i.Expression.ToString(), @"\.(Verify(All|NoOtherCalls)?|Setup(Get)?)$"))
+                .Select(i => i.ToString()).Distinct().ToArray()
         };
         if (isTest) methods.Add(row); else supports.Add(row);
     }

@@ -9,6 +9,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "MSA-HI-IT-004-01 | RemoveVideoAnalysisMigration_DeletesUploadRows_PreservesLiveAndIncident_AndDropsLegacySchema"), Trait("PlanId", "LEG-02")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-004-01")]
     public async Task RemoveVideoAnalysisMigration_DeletesUploadRows_PreservesLiveAndIncident_AndDropsLegacySchema()

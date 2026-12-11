@@ -1,10 +1,11 @@
-// Real frontend + HTTP/JWT/Hub/PostgreSQL. Risk decisions and speech are controlled fixtures.
+// Real frontend + HTTP/JWT/Hub/PostgreSQL. Risk input, HTTPS snapshot delivery
+// and speech are controlled fixtures; no remote Cloudinary delivery is claimed.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 let input = ''; for await (const chunk of process.stdin) input += chunk;
-const { apiBase, token, customerToken, customerId, userId, root, output, cameraId, scenario = "full" } = JSON.parse(input);
+const { apiBase, token, adminToken, adminId, customerToken, customerId, userId, root, output, cameraId, scenario = "full" } = JSON.parse(input);
 process.env.VITE_API_BASE_URL = apiBase;
 process.env.VITE_SIGNALR_HUB_URL = apiBase;
 process.env.VITE_SAFETY_TEST_AUDIO = 'true';
@@ -17,9 +18,11 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const checks = []; const errors = []; let page;
 try {
   const context = await browser.newContext();
-  await context.addInitScript(({ token, userId }) => {
+  const snapshotFixture = await fs.readFile(path.join(frontend, 'src/assets/anh-be-boi.jpg'));
+  await context.route('https://example.test/**', route => route.fulfill({ contentType: 'image/jpeg', body: snapshotFixture }));
+  await context.addInitScript(({ token, userId, role }) => {
     sessionStorage.setItem('thanh-minh-auth-session', JSON.stringify({ state: { session: {
-      id: userId, role: 'LIFEGUARD', roles: ['LIFEGUARD'], username: 'Safety review operator', accessToken: token,
+      id: userId, role, roles: [role], username: 'Safety review operator', accessToken: token,
       expiresAtUtc: new Date(Date.now() + 300000).toISOString()
     } }, version: 0 }));
     window.__spoken = [];
@@ -27,7 +30,7 @@ try {
     window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
     // Physical audio is replaced; API, Hub and database are never intercepted.
     HTMLMediaElement.prototype.play = async function () {};
-  }, { token, userId });
+  }, ['thresholds','threshold-effect'].includes(scenario) ? { token: adminToken, userId: adminId, role: 'ADMIN' } : { token, userId, role: 'LIFEGUARD' });
   page = await context.newPage(); page.setDefaultTimeout(15000);
   const activationRequests = [];
   page.on('request', request => {
@@ -44,6 +47,139 @@ try {
     const body = await response.text(); return body ? JSON.parse(body) : {};
   };
   const popup = page.getByRole('alertdialog', { name: 'Cảnh báo an toàn' });
+  const jsonRequest = async (endpoint, method, body, credential = token) => {
+    const response = await fetch(apiBase + endpoint, { method, headers: { Authorization: `Bearer ${credential}`,
+      'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { status: response.status, data: await response.json() };
+  };
+  if (scenario === 'review-warning') {
+    const warning = (await request('/test/safety/risk/WARNING?episode=acceptance-review')).alert;
+    await popup.getByText('Chú ý', { exact: true }).waitFor();
+    await popup.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
+    const details = page.getByRole('dialog').filter({ hasText: 'Camera LIVE' });
+    await details.getByText('Chờ xử lý', { exact: true }).waitFor();
+    await details.getByText('Camera A', { exact: true }).first().waitFor();
+    await details.getByText('Area A', { exact: true }).waitFor();
+    await details.getByText('Ảnh tại thời điểm phát hiện', { exact: true }).click();
+    const snapshot = details.getByRole('img', { name: 'Ảnh camera tại thời điểm cảnh báo', exact: true });
+    await snapshot.waitFor();
+    assert.equal(await snapshot.getAttribute('src'), warning.imageUrl);
+    await snapshot.evaluate(image => image.decode());
+    assert.equal(await snapshot.evaluate(image => image.naturalWidth > 0 && image.naturalHeight > 0), true);
+    await details.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+    await details.waitFor({ state: 'hidden' });
+    const handled = await jsonRequest(`/api/alerts/${warning.id}`, 'GET');
+    assert.equal(handled.data.status, 'ACKNOWLEDGED');
+    assert.equal(handled.data.incidentId, null);
+    await page.goto(new URL('/admin/safety/alerts', server.resolvedUrls.local[0]).href);
+    await page.getByRole('cell', { name: 'Đã tiếp nhận', exact: true }).waitFor();
+    await page.reload();
+    await page.getByRole('cell', { name: 'Đã tiếp nhận', exact: true }).waitFor();
+    checks.push('SC-65: operator reviews an active WARNING, acknowledges receipt and sees the received state after reload without creating a rescue incident');
+  }
+  if (scenario === 'history') {
+    for (const zone of ['Acceptance East', 'Acceptance West']) {
+      const saved = await jsonRequest('/api/safety-alerts/activate', 'POST', { zone, level: 'EMERGENCY', description: 'Acceptance history drill' });
+      assert.equal(saved.status, 200);
+    }
+    await page.goto(new URL('/admin/safety/incident-history', server.resolvedUrls.local[0]).href);
+    await page.getByText('Acceptance East', { exact: true }).first().waitFor();
+    const search = page.getByPlaceholder('Tìm theo mã sự cố, nội dung, người báo...');
+    await search.fill('Acceptance East');
+    await search.press('Enter');
+    const match = page.getByRole('row').filter({ hasText: 'Acceptance East' });
+    await match.waitFor();
+    await page.getByRole('row').filter({ hasText: 'Acceptance West' }).waitFor({ state: 'detached' });
+    const sourceFilter = page.locator('.incident-filter-card').getByRole('combobox');
+    await sourceFilter.click();
+    await page.locator('.ant-select-dropdown:visible').getByText('Camera AI', { exact: true }).click();
+    await match.waitFor({ state: 'detached' });
+    await page.locator('.ant-table-placeholder').waitFor();
+    await sourceFilter.click();
+    await page.locator('.ant-select-dropdown:visible').getByText('Cứu hộ viên', { exact: true }).click();
+    await match.waitFor();
+    await match.getByRole('button', { name: /chi tiết/i }).click();
+    const detail = page.getByRole('dialog');
+    await detail.getByText('Acceptance East', { exact: true }).waitFor();
+    await detail.getByText('Acceptance history drill', { exact: true }).waitFor();
+    await detail.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await search.fill('does-not-exist');await search.press('Enter');
+    await match.waitFor({ state: 'detached' });
+    await page.locator('.ant-table-placeholder').waitFor();
+    checks.push('SC-67: operator searches stored rescue incidents by location, inspects the correct description and sees an empty result for an unmatched search');
+  }
+  if (scenario === 'threshold-effect') {
+    const endpoint = '/api/thresholds/safety-monitoring';
+    const current = await jsonRequest(endpoint,'GET',undefined,adminToken);
+    assert.equal(current.status,200);
+    assert.equal((await jsonRequest(endpoint,'PUT',{...current.data,confidenceThreshold:.9},adminToken)).status,200);
+    for (let seconds=0;seconds<3;seconds++) {
+      const observed=await jsonRequest('/test/safety/observations','POST',{seconds,confidence:.8},adminToken);
+      assert.equal(observed.status,200);assert.equal(observed.data.decisions,0);
+    }
+    assert.equal(await popup.count(),0);
+    await page.goto(new URL('/admin/safety/thresholds',server.resolvedUrls.local[0]).href);
+    const confidence=page.locator('input#confidenceThreshold');
+    await confidence.waitFor();
+    await page.waitForFunction(()=>Number(document.querySelector('#confidenceThreshold')?.value)===.9);
+    await confidence.fill('0.7');
+    const [saved]=await Promise.all([
+      page.waitForResponse(r=>r.url().endsWith(endpoint)&&r.request().method()==='PUT'),
+      (async()=>{
+        await page.getByRole('button',{name:'Lưu thay đổi',exact:false}).click();
+        await page.getByText('Lưu bộ ngưỡng mới?',{exact:true}).waitFor();
+        await page.locator('.ant-popover:visible').getByRole('button',{name:'Lưu',exact:true}).click();
+      })(),
+    ]);
+    assert.equal(saved.status(),200);
+    for(let seconds=3;seconds<6;seconds++)
+      assert.equal((await jsonRequest('/test/safety/observations','POST',{seconds,confidence:.8},adminToken)).status,200);
+    await popup.getByText('Chú ý',{exact:true}).waitFor();
+    await popup.getByText(/Camera A/).first().waitFor();
+    const configured=await jsonRequest(endpoint,'GET',undefined,adminToken);
+    assert.equal(configured.data.confidenceThreshold,.7);
+    checks.push('SC-68: administrator saves .7 in the UI; the same active engine now accepts .8 drowning detections and displays WARNING after rejecting them at .9');
+  }
+  if (scenario === 'thresholds') {
+    const endpoint = '/api/thresholds/safety-monitoring';
+    await page.goto(new URL('/admin/safety/thresholds', server.resolvedUrls.local[0]).href);
+    const confidence = page.locator('input#confidenceThreshold');
+    await confidence.waitFor();
+    await page.waitForFunction(() => document.querySelector('#confidenceThreshold')?.value.length > 0);
+    await confidence.fill('0.83');
+    async function saveThresholds(expectedStatus) {
+      const [response] = await Promise.all([
+        page.waitForResponse(r => r.url().endsWith(endpoint) && r.request().method() === 'PUT'),
+        (async () => {
+          await page.getByRole('button', { name: 'Lưu thay đổi', exact: false }).click();
+          await page.getByText('Lưu bộ ngưỡng mới?', { exact: true }).waitFor();
+          await page.locator('.ant-popover:visible').getByRole('button', { name: 'Lưu', exact: true }).click();
+        })(),
+      ]);
+      assert.equal(response.status(), expectedStatus);
+      await page.getByText('Lưu bộ ngưỡng mới?', { exact: true }).waitFor({ state: 'hidden' });
+    }
+    await saveThresholds(200);
+    const approved = (await jsonRequest(endpoint, 'GET', undefined, adminToken)).data;
+    assert.equal(approved.confidenceThreshold, .83);
+    await page.locator('input#warningRatio').fill('0.95');
+    await saveThresholds(400);
+    await page.locator('.ant-message-error').waitFor();
+    assert.deepEqual((await jsonRequest(endpoint, 'GET', undefined, adminToken)).data, approved);
+    await page.reload();
+    await confidence.waitFor();
+    await page.waitForFunction(() => Number(document.querySelector('#confidenceThreshold')?.value) === .83);
+    assert.equal(Number(await confidence.inputValue()), .83);
+    assert.equal(Number(await page.locator('input#warningRatio').inputValue()), approved.warningRatio);
+    await page.evaluate(async ({ token, userId }) => {
+      const { useAuthStore } = await import('/src/features/auth/store/authStore.js');
+      useAuthStore.getState().setSession({ id: userId, role: 'LIFEGUARD', roles: ['LIFEGUARD'], accessToken: token,
+        username: 'Read-only guard', expiresAtUtc: new Date(Date.now()+300000).toISOString() });
+    }, { token, userId });
+    await page.waitForFunction(() => document.querySelector('#confidenceThreshold')?.disabled === true);
+    assert.equal(await page.getByRole('button', { name: 'Lưu thay đổi', exact: false }).isDisabled(), true);
+    checks.push('SC-68: administrator saves confidence .83, receives a visible validation error for warning ratio .95, reloads approved settings and verifies the lifeguard has a read-only form');
+  }
   if (scenario === "full" || scenario === "popup-lifecycle") {
   const warning = (await request('/test/safety/risk/WARNING')).alert;
   await popup.getByText('Chú ý', { exact: true }).waitFor();

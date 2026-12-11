@@ -11,6 +11,7 @@ public sealed class AlertFilterValidationTests
     [InlineData("MSA-AL-UT-001-02", "severity")]
     [InlineData("MSA-AL-UT-001-03", "area")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task GetAlerts_InvalidFilter_RejectsBeforeReadingAlerts(string testCaseId, string invalidField)
     {

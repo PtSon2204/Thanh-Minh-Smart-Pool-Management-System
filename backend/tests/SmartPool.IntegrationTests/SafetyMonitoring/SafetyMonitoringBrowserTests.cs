@@ -16,8 +16,23 @@ namespace SmartPool.IntegrationTests.SafetyMonitoring;
 
 public sealed partial class SafetyMonitoringTests
 {
+    [SafetyReportBrowserFact(DisplayName = "SC68-AT-002 | Administrator_ChangesConfidence_AndObservesMonitoringUseTheSavedThreshold")]
+    [Trait("SafetyScope", "true"), Trait("TestLevel", "Acceptance"), Trait("TestCaseId", "SC68-AT-002"), Trait("UseCase", "SC-68")]
+    public async Task Administrator_ChangesConfidence_AndObservesMonitoringUseTheSavedThreshold() => await RunCoreSafetyScenarioAsync("threshold-effect");
+    [SafetyReportBrowserFact(DisplayName = "SC65-AT-001 | Operator_ReviewsActiveWarning_AcknowledgesIt_AndSeesReceivedStatusAfterReload")]
+    [Trait("SafetyScope", "true"), Trait("TestLevel", "Acceptance"), Trait("TestCaseId", "SC65-AT-001"), Trait("UseCase", "SC-65")]
+    public async Task Operator_ReviewsActiveWarning_AcknowledgesIt_AndSeesReceivedStatusAfterReload() => await RunCoreSafetyScenarioAsync("review-warning");
+
+    [SafetyReportBrowserFact(DisplayName = "SC67-AT-001 | Operator_FindsHistoricalIncident_ByLocationAndSource_AndInspectsDetails")]
+    [Trait("SafetyScope", "true"), Trait("TestLevel", "Acceptance"), Trait("TestCaseId", "SC67-AT-001"), Trait("UseCase", "SC-67")]
+    public async Task Operator_FindsHistoricalIncident_ByLocationAndSource_AndInspectsDetails() => await RunCoreSafetyScenarioAsync("history");
+
+    [SafetyReportBrowserFact(DisplayName = "SC68-AT-001 | Administrator_SavesThresholds_SeesValidationError_AndReloadsApprovedSettings")]
+    [Trait("SafetyScope", "true"), Trait("TestLevel", "Acceptance"), Trait("TestCaseId", "SC68-AT-001"), Trait("UseCase", "SC-68")]
+    public async Task Administrator_SavesThresholds_SeesValidationError_AndReloadsApprovedSettings() => await RunCoreSafetyScenarioAsync("thresholds");
     [SafetyReportBrowserFact(DisplayName = "RT-AT-002-01-01 | SafetyOperator_ReviewsEscalatedLiveAlert_CreatesOneIncidentAndAnnouncement")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Acceptance")]
     [Trait("TestCaseId", "RT-AT-002-01-01")]
     [Trait("PlanId", "UI-01")]
@@ -28,6 +43,7 @@ public sealed partial class SafetyMonitoringTests
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-002-01-02 | Lifeguard_CancelsManualRescueConfirmation_SendsNoActivation")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Acceptance")]
     [Trait("TestCaseId", "RT-AT-002-01-02")]
     [Trait("PlanId", "MAN-04")]
@@ -35,6 +51,7 @@ public sealed partial class SafetyMonitoringTests
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-002-01-03 | Lifeguard_ConfirmsAndStopsManualRescue_KeepsIncidentPending")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Acceptance")]
     [Trait("TestCaseId", "RT-AT-002-01-03")]
     [Trait("PlanId", "MAN-04")]
@@ -42,7 +59,8 @@ public sealed partial class SafetyMonitoringTests
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-002-01-04 | SafetyOperator_SwitchesToCustomer_CannotReceiveOrReadAiAlerts")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "RT-AT-002-01-04")]
     [Trait("PlanId", "UI-05")]
     public async Task SafetyOperator_SwitchesToCustomer_CannotReceiveOrReadAiAlerts() => await RunCoreSafetyScenarioAsync("identity-switch");
@@ -51,6 +69,7 @@ public sealed partial class SafetyMonitoringTests
     {
         await using var app = await ApiAsync(configureTestServices: services =>
         {
+            AddObservationBoundary(services);
             services.RemoveAll<ICameraService>();
             services.AddSingleton<ICameraService>(new ControlledCameraStatus { State = "Connected" });
             foreach (var descriptor in services.Where(x => x.ServiceType == typeof(IHostedService)
@@ -62,6 +81,7 @@ public sealed partial class SafetyMonitoringTests
             });
         }, configureTestRoutes: application =>
         {
+            MapObservationBoundary(application);
             // Test host only. These routes do not exist in production, and require real operator JWTs.
             application.MapPost("/test/safety/risk/{severity}", async (string severity, string? episode,
                 ISafetyMonitoringService service, CameraAnalysisState state) =>
@@ -98,8 +118,9 @@ public sealed partial class SafetyMonitoringTests
             var stdout = child.StandardOutput.ReadToEndAsync();
             var stderr = child.StandardError.ReadToEndAsync();
             var guardToken = await TokenAsync(app, "LIFEGUARD");
+            var adminToken = await TokenAsync(app, "ADMIN");
             var customerToken = await TokenAsync(app, "CUSTOMER");
-            await child.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), token = guardToken, customerToken, customerId = apiUserIds["CUSTOMER"], userId = apiUserIds["LIFEGUARD"], root = RepositoryRoot(), output, cameraId, scenario }));
+            await child.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), token = guardToken, adminToken, adminId = apiUserIds["ADMIN"], customerToken, customerId = apiUserIds["CUSTOMER"], userId = apiUserIds["LIFEGUARD"], root = RepositoryRoot(), output, cameraId, scenario }));
             child.StandardInput.Close();
             try
             {
@@ -136,9 +157,12 @@ public sealed partial class SafetyMonitoringTests
                 var manual = await verify.Incidents.AsNoTracking().SingleAsync(x => x.WarningId == null);
                 Assert.Equal("Pending", manual.Status);
                 Assert.Equal(1, await verify.Incidents.CountAsync());
+            } else if (scenario == "history") {
+                Assert.Equal(2, await verify.Incidents.CountAsync());
             } else {
                 Assert.Empty(await verify.Incidents.ToListAsync());
                 if (scenario == "manual-cancel") Assert.Empty(await verify.Warnings.ToListAsync());
+                else if (scenario == "review-warning") Assert.Equal("ACKNOWLEDGED", (await verify.Warnings.AsNoTracking().SingleAsync()).Status);
                 else Assert.All(await verify.Warnings.ToListAsync(), warning => Assert.Contains(warning.Status, new[] { "PENDING", "CANCELLED" }));
             }
         }

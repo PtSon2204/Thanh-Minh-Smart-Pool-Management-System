@@ -1,0 +1,34 @@
+{
+  "cases": 661,
+  "xunit_methods": 288,
+  "unique_ids": 661,
+  "report_cases": 661,
+  "problems": [],
+  "assertion_groups_reviewed": 12,
+  "discovery": [
+    {
+      "level": "Unit",
+      "expected_rows": 303,
+      "matched_rows": 303,
+      "file": "artifacts/safety-test-standardization/round-1/20261210T023754984/unit-list.txt"
+    },
+    {
+      "level": "Integration",
+      "expected_rows": 152,
+      "matched_rows": 152,
+      "file": "artifacts/safety-test-standardization/round-1/20261210T023754984/integration-list.txt"
+    },
+    {
+      "level": "System",
+      "expected_rows": 43,
+      "matched_rows": 43,
+      "file": "artifacts/safety-test-standardization/round-1/20261210T023754984/system-list.txt"
+    },
+    {
+      "level": "Acceptance",
+      "expected_rows": 17,
+      "matched_rows": 17,
+      "file": "artifacts/safety-test-standardization/round-1/20261210T023754984/acceptance-list.txt"
+    }
+  ]
+}

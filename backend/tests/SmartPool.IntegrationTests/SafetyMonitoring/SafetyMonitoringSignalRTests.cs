@@ -15,7 +15,8 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "RT-ST-002-01 | RealSignalR_RoutesAiToOperators_ManualToAll_AndAnalysisToAuthorizedSubscribers"), Trait("PlanId", "RT-01"), Trait("PlanId", "MAN-03"), Trait("PlanId", "CAM-10")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-66")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "RT-ST-002-01")]
     public async Task RealSignalR_RoutesAiToOperators_ManualToAll_AndAnalysisToAuthorizedSubscribers()
     {

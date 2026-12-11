@@ -47,20 +47,27 @@ for (const file of new Set(catalog.cases.filter(c => c.framework === 'node').map
       const entry = catalog.cases.find(c => c.framework === 'node' && c.file === file && c.method === name)
       if (!entry) throw Error(`Unregistered ${name}`)
       const callback = node.arguments.find(n => ['ArrowFunctionExpression', 'FunctionExpression'].includes(n.type))
-      const assertions = [], declarations = [], calls = []
+      const assertions = [], declarations = [], calls = [], helperAssertions = []
       function inspect(n) {
         if (!n || typeof n !== 'object') return
         if (n.type === 'VariableDeclarator' && n.id.type === 'Identifier' && n.init && !/expected/i.test(n.id.name)) declarations.push({ name: n.id.name, expression: code(n.init) })
         if (n.type === 'CallExpression') {
           if (code(n.callee).startsWith('assert.')) assertions.push(code(n))
           else calls.push(code(n))
+          if (n.callee.type === 'Identifier' && constants.has(n.callee.name)) {
+            const helper = constants.get(n.callee.name)
+            if (['ArrowFunctionExpression','FunctionExpression'].includes(helper.type)) {
+              const helperCode=code(helper)
+              if (helperCode.includes('assert.')) helperAssertions.push({call:code(n), helper:n.callee.name, code:helperCode})
+            }
+          }
         }
         for (const child of Object.values(n)) if (Array.isArray(child)) child.forEach(inspect); else if (child && typeof child === 'object') inspect(child)
       }
       inspect(callback)
       const data = Object.fromEntries(Object.entries(env).filter(([key]) => !/expected|valid|accepted/.test(key)))
       const expected = Object.fromEntries(Object.entries(env).filter(([key]) => /expected|valid|accepted/.test(key)))
-      result.push({ id: entry.id, file, line: source.slice(0, node.start).split('\n').length, name, data, expected, declarations, calls, assertions, code: code(node),
+      result.push({ id: entry.id, file, line: source.slice(0, node.start).split('\n').length, name, data, expected, declarations, calls, assertions, helper_assertions:helperAssertions, code: code(node),
         helpers: tree.body.filter(n => ['FunctionDeclaration','VariableDeclaration'].includes(n.type)).map(code) })
       return
     }

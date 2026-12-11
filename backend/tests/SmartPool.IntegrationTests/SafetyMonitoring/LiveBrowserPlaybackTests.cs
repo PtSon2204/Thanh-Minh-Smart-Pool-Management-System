@@ -18,6 +18,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [LiveBrowserPlaybackFact(DisplayName = "CAM-ST-017-01 | SimulatorBrowserPlayback_ThreeRealCameras_ReportsFrameCadenceAndHandlesShortStalls")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "CAM-ST-017-01")]
     public async Task SimulatorBrowserPlayback_ThreeRealCameras_ReportsFrameCadenceAndHandlesShortStalls()
@@ -48,6 +49,16 @@ public sealed partial class SafetyMonitoringTests
                 using var created = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
                 ids.Add(created.RootElement.GetProperty("id").GetGuid());
             }
+
+            // An operator discovers the available cameras before choosing a
+            // live view; exercise the real name/location search interface.
+            using var byLocation = JsonDocument.Parse(await client.GetStringAsync("/api/cameras?search=Isolated%20performance%20test&pageSize=10"));
+            Assert.Equal(3, byLocation.RootElement.GetProperty("totalCount").GetInt32());
+            Assert.Equal(ids.OrderBy(x => x), byLocation.RootElement.GetProperty("items").EnumerateArray()
+                .Select(x => x.GetProperty("id").GetGuid()).OrderBy(x => x));
+            using var byName = JsonDocument.Parse(await client.GetStringAsync("/api/cameras?search=Performance%20Camera%202&pageSize=10"));
+            Assert.Equal(1, byName.RootElement.GetProperty("totalCount").GetInt32());
+            Assert.Equal(ids[1], Assert.Single(byName.RootElement.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
 
             var monitoring = app.Services.GetRequiredService<IOptions<MonitoringOptions>>().Value;
             Assert.True(monitoring.Configured, "Native monitoring options must be configured.");

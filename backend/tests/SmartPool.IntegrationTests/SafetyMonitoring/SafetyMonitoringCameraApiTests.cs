@@ -13,7 +13,8 @@ public sealed partial class SafetyMonitoringTests
 {
     [NativeSafetyFact(DisplayName = "CAM-ST-019-01 | NativeCameraHttp_RegistersDecodedSource_RejectsDuplicate_AndStopsAndRestartsAnalysisOnStatusChange"), Trait("PlanId", "CAM-01"), Trait("PlanId", "CAM-02"), Trait("PlanId", "CAM-05"), Trait("PlanId", "CAM-06")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-019-01")]
     public async Task NativeCameraHttp_RegistersDecodedSource_RejectsDuplicate_AndStopsAndRestartsAnalysisOnStatusChange()
     {
@@ -79,6 +80,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CAM-IT-006-01 | CameraHttpList_KeepsMaintenance_ExcludesInactive_AndMarksBrowserUnavailable"), Trait("PlanId", "CAM-03")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-IT-006-01")]
     public async Task CameraHttpList_KeepsMaintenance_ExcludesInactive_AndMarksBrowserUnavailable()

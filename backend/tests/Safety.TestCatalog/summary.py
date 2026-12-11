@@ -1,4 +1,10 @@
-"""Create a concise handoff from the reconciled reports and repository paths."""
+"""Summarize audited current evidence; --legacy retains the historical handoff."""
+import sys
+if '--legacy' not in sys.argv:
+    from audit_workflow import HERE, load
+    import json
+    print(json.dumps(load(HERE/'audit/current-execution.json'), ensure_ascii=False, indent=2))
+    raise SystemExit(0)
 import collections, subprocess
 from catalog import ROOT,HERE,ART,load,read
 

@@ -9,7 +9,8 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "RT-ST-001-01 | RealHub_RejectsAnonymousAndSalesSubscriptions_AndRequiresResubscriptionAfterReconnect"), Trait("PlanId", "RT-01"), Trait("PlanId", "CAM-10")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "RT-ST-001-01")]
     public async Task RealHub_RejectsAnonymousAndSalesSubscriptions_AndRequiresResubscriptionAfterReconnect()
     {

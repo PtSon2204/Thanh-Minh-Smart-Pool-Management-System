@@ -1,0 +1,2117 @@
+{
+  "original_snapshot": "artifacts/safety-audit-2026-12-11/baseline-source",
+  "original_case_count": 676,
+  "current_case_count": 698,
+  "source_files": [
+    {
+      "file": "backend/ai/fixtures/two_swimmers_detections.json",
+      "sha256": "410511f3f96943b666b827d8657371b173b3ef96e958c8a1f8b588a64afedf49",
+      "lines": 4420,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/ai/test_tracking.py",
+      "sha256": "f9444e2ec9e42017e6a0e31ba5aa9236bcb0aa3e7b043788ce5a37b6d740fb23",
+      "lines": 176,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/ai/worker.py",
+      "sha256": "1b7a22d48805215e1b6d9efd309608a6ebe332d53f28dca6bfd62ad649e09494",
+      "lines": 524,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.API/Controllers/AlertsController.cs",
+      "sha256": "97a25937d364c5b4400b6dd009a23a989dc77ef135a1eaaafb603e1a5e90d520",
+      "lines": 44,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.API/Controllers/SafetyAlertsController.cs",
+      "sha256": "1148906b78573142809da07b9892bb2d4fc601467e5a457ada818023d42ad34d",
+      "lines": 121,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.API/Controllers/ThresholdsController.cs",
+      "sha256": "38b2601906e6cb8db12e9c29a8f49c6365a8ce500b251cddd98502718027fff4",
+      "lines": 26,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/ManageSafetyAlerts/Commands/ActivateSafetyAlert/ActivateSafetyAlertCommand.cs",
+      "sha256": "9eead247274dbcb10cfb36a91923cf52151bf15147ea64c9e88d1b9350d18506",
+      "lines": 29,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/ManageSafetyAlerts/Commands/ActivateSafetyAlert/ActivateSafetyAlertHandler.cs",
+      "sha256": "156ec6d32fadf30c3f961238767383af6915e4b51e765adc42aaada997a2afb7",
+      "lines": 71,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/ManageSafetyAlerts/Commands/ActivateSafetyAlert/ActivateSafetyAlertResult.cs",
+      "sha256": "f0b54832ccef8995e7643d292b1cf662ffea17494879e7f3d1ce77e0d659d9e5",
+      "lines": 12,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/ManageSafetyAlerts/Queries/GetSafetyIncidentById/GetSafetyIncidentByIdHandler.cs",
+      "sha256": "06a911b6c8094007202f68dfba2e222174b84cc572897c3730793183eb20f8f7",
+      "lines": 24,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/ManageSafetyAlerts/Queries/GetSafetyIncidentById/GetSafetyIncidentByIdQuery.cs",
+      "sha256": "4153a81d8a0cd0bb044b1527b4653c525b1c2c74fe72d625ddf66d8055c5cf71",
+      "lines": 6,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/ManageSafetyAlerts/Queries/GetSafetyIncidents/GetSafetyIncidentsHandler.cs",
+      "sha256": "c38a583ebfa47e00a0160454201c5b151fe8c099e8e30161fe549124e700389d",
+      "lines": 15,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/ManageSafetyAlerts/Queries/GetSafetyIncidents/GetSafetyIncidentsQuery.cs",
+      "sha256": "2ccc4cb073e1cd75380ae027e6ef0e62e095c1b843d8b9c669d0cab880b3f857",
+      "lines": 15,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/ManageSafetyAlerts/Queries/GetSafetyIncidents/GetSafetyIncidentsResult.cs",
+      "sha256": "eea78050392d27147b7a3f5de935c3c75cbcd4382273bdb7038b76fdf1d2a08c",
+      "lines": 20,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/ManageSafetyAlerts/Queries/GetSafetyIncidents/SafetyIncidentDto.cs",
+      "sha256": "a869639d9cfefa48524d3be7480e3107d1f96dff30fc2266ea3ac2996e836594",
+      "lines": 21,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/ManageSafetyAlerts/Queries/GetSafetyIncidents/SafetyIncidentMapper.cs",
+      "sha256": "7cd9565de3955bbf8a2ffbd03717146325f45a08db734fcd2b20c7397f6f85a3",
+      "lines": 46,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/AlertDto.cs",
+      "sha256": "513877e301ad0358a3c66cff6a1ceee38ca8a014f405e8b04458cb47396aeb88",
+      "lines": 17,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/AlertExpiryTracker.cs",
+      "sha256": "d1f0dc1bec1a450b447376fd5b0a32d9b8a5cd3300dbc52957a859607ad6a33e",
+      "lines": 44,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/AlertHandlers.cs",
+      "sha256": "d5ea9d34e7ef943ba21b427db3a70e475b6efaeb8b15b0294f16dbfc14e80bbe",
+      "lines": 44,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/AlertRequests.cs",
+      "sha256": "b628da00ab3ca3769f2ee9d65acb31cbd558386870938fa530d613e4efb9faf1",
+      "lines": 17,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/CameraAnalysisContracts.cs",
+      "sha256": "4fe00d37c78f0aa01ba02cfd632f4ace3632641049b2b3cab0096670c376a602",
+      "lines": 40,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/IMonitoringRepository.cs",
+      "sha256": "b0fea882f4d127b8e1f273db3b9a0196c35de1bf9139dede67e68fe5114e6f55",
+      "lines": 27,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/ISafetyMonitoringService.cs",
+      "sha256": "27c704fcc604e3468b817a313e204d12dc05092fe4bb33f14f3502b09a1e979c",
+      "lines": 14,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/MonitoringConflictException.cs",
+      "sha256": "3f8f58cc5cded6f167b0ca5a19b551a1acad240fda014002ddc27fa219180849",
+      "lines": 6,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/RiskDecisionEngine.cs",
+      "sha256": "9927e8df15819ec6e1e7886d2834284bf010ba2bdbd8bb98f09e68e7a47c9cd0",
+      "lines": 125,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/RiskEpisodeIdentity.cs",
+      "sha256": "1ced0957222e88f4f784614d070dc651755813739d20fca724db4ad3d9f5c364",
+      "lines": 14,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/RiskObservation.cs",
+      "sha256": "2a0d590f710b251105a207331b2f4544ff33396aa731594eb242a51003f2f4f1",
+      "lines": 4,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/RiskOptions.cs",
+      "sha256": "1c704795951a23597457044d374364afa8dab514fc39ebf4644fe0fc616b2558",
+      "lines": 57,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/SafetyMonitoringService.cs",
+      "sha256": "4c016e630c8e14f5922bdd81ff2fb1098ad08c5a48e46e317f76537fe0d33528",
+      "lines": 278,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Application/Features/SafetyMonitoring/ThresholdContracts.cs",
+      "sha256": "4b8bdcfa961de9d067ee75954b3a1a3886d87e06f8859b1a9fb0a8ff408632c4",
+      "lines": 111,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Domain/Entities/Incident.cs",
+      "sha256": "f478a17040e93dec27795cc41f6b5382afd9b4648c384b3c965b7cc7f5b92088",
+      "lines": 39,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Domain/Entities/Warning.cs",
+      "sha256": "d8ec05984368108d79d923c45d656bc021d2b815b396ec7025a0478af0b940c1",
+      "lines": 41,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraAddressExtensions.cs",
+      "sha256": "d55d862f712d1ee0fd1fde70f514c90644a5d16269e642c6b22f071fd8ff677e",
+      "lines": 12,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraAddressPolicy.cs",
+      "sha256": "780b28e2631d6e7b6a6c53a7b8f4a847ce40801d881c066e9fda37d1300c4536",
+      "lines": 43,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraAnalysisFramePump.cs",
+      "sha256": "f423bbc7cc8299e04dfb07408b5c897ee1353816acdf35d23985e3295ac2825a",
+      "lines": 263,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraAnalysisVideoSource.cs",
+      "sha256": "b693f1bd330fd0228664f617f50b468fa6fd8c064923fae1fb784c7c1a026bda",
+      "lines": 99,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraEncodedFrame.cs",
+      "sha256": "d58e089e0410d64f842a3b699f7c6dcec420b047d4eec03a4161e2dd0dcedd6d",
+      "lines": 10,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraEndpoint.cs",
+      "sha256": "717fe529c001cc9dd57aadcbc71b0c9799ab76fde1a5c393f36e5dd508b062dc",
+      "lines": 11,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraFrameDecoder.cs",
+      "sha256": "1c28689cf27701f328e2230163bd45dae2c365b4324cf9c8089599d0ddbe03ba",
+      "lines": 131,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraH264Profile.cs",
+      "sha256": "96114f2f713e8bd9958fac296601b04d29a7d56ebc4e0d1eb180c02ec3cc184c",
+      "lines": 9,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraKeyFrame.cs",
+      "sha256": "52d0705b94e9cfcdd463e933c5639bcad7a6eee1e67bd21b77a0354f4e59d761",
+      "lines": 143,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraOptions.cs",
+      "sha256": "04c40330e87bbc5905c95571d4d97d488be05b7c8da7e47cc422ed6e7599f8c3",
+      "lines": 25,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraRtpClock.cs",
+      "sha256": "849f55c8692e71fa7d4ef94737a9306674a972544fc860dc5c86e5869006f7f1",
+      "lines": 49,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraRtpFrameBuffer.cs",
+      "sha256": "7040dbdae674216ae03a0dd4e32809519862bf7f1c96b86f9a096316a15d8102",
+      "lines": 85,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraService.cs",
+      "sha256": "15004bef34103abbf0bade42d24d9cf32d07dcb03d396ab5c7773b9c6faf557d",
+      "lines": 138,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraStreamService.cs",
+      "sha256": "cb4de81efd22979d7483d6750bf0424de71937c44ed63fe321649c1441bb6c92",
+      "lines": 240,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraSupervisor.cs",
+      "sha256": "0933b81c3fcfac188b222a208f826e019a87469f5fbb0a0d420224b036bfb012",
+      "lines": 43,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraTarget.cs",
+      "sha256": "3ce5cdb7d5f29edd1bbc74fc8fe31253570bc40994bb09197c268a89c526de44",
+      "lines": 9,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraWebRtcOptions.cs",
+      "sha256": "61897edf9cadece330953fee2d5b7b4cd412e4f835600883d5ae9984f3b5a818",
+      "lines": 11,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraWebRtcSource.cs",
+      "sha256": "b731c4e627e1c3728a6d1e024215640ccfeb7f10bfceaef60d3ac0188f1c2069",
+      "lines": 120,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/CameraWorker.cs",
+      "sha256": "8d8b3a479dec7430c451d8908b112b95dd3ca7d40e52a08732daf4e3ebd9f720",
+      "lines": 208,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/H264AccessUnits.cs",
+      "sha256": "b8ee415a55a8ca0e4321a4ca969d32af8f449faccce4641d264a9dd23cf1cf40",
+      "lines": 85,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/ICameraFrameDecoder.cs",
+      "sha256": "b7a05a605a1c066aba9b0dfa585f0124cbf0ef5c79a7cdd94746b2ef92b95cbc",
+      "lines": 10,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Cameras/IWebRtcVideoSource.cs",
+      "sha256": "ebf28b6084d17eca0472e4528e34656641db19793f3e6c8c75867e3b326f4a3a",
+      "lines": 8,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Persistence/Repositories/MonitoringRepository.cs",
+      "sha256": "ba0781a8c07c43418198e9c626435b4ad942d20759d2613201cf843436747e72",
+      "lines": 131,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/Persistence/Repositories/SafetyMonitoring/SafetyIncidentReader.cs",
+      "sha256": "c5ac896bc3a101c988adc18b217552cfbdc73b6230e06fb87c24f61762bf8028",
+      "lines": 51,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/AiWorkerClient.cs",
+      "sha256": "8361d1229055149f3665930e465f992a1b3dc577cf8f39090b4beaa1538b7582",
+      "lines": 112,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/AlertExpiryWorker.cs",
+      "sha256": "fe89795e1d6e4c9e8c636c27e91d5d43b2f6e046d4283a7adb5a65acd681f6e5",
+      "lines": 42,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/AlertSnapshotQueue.cs",
+      "sha256": "dc58b1a3b556b9bc2afe8e499a1716f9d815afb060b1e0bfa93c02b820b8f12a",
+      "lines": 162,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/AlertSnapshotStagingWorker.cs",
+      "sha256": "76290278878e36bd572a4eea09ec1438a093bf4308acccb7efa620907fdeec41",
+      "lines": 40,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/CameraAnalysisBroadcastWorker.cs",
+      "sha256": "18fb4a87a6334eeced74048b1c1d73fe563ac42360f1e365de5bc15771870615",
+      "lines": 55,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/CameraAnalysisState.cs",
+      "sha256": "22d7e38aa1bc7885e1fae09264e350e8649f6d62752db6ad0a24ff856d3f5d19",
+      "lines": 44,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/CameraDiagnostics.cs",
+      "sha256": "12c638cb2f2b4a3ea3621f08bad7c5c51bbc69557a90ad23531c65474018f61d",
+      "lines": 98,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/CameraFrameSource.cs",
+      "sha256": "2dc8a3f32d0d323ba37d6141482b23cc0aac4c9a4a9654cc1d7e8d4c273cc713",
+      "lines": 65,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/LiveCameraSelection.cs",
+      "sha256": "67bdaf4da6fae46be8d209ec6770fda38a048f9af569a3f61b8217b10c5ea5e7",
+      "lines": 15,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/LiveMonitoringWorker.cs",
+      "sha256": "ebe5c4730b2f5f9ef0ccbecfecbf7ba1fab8ab02b758c5b49b6ba3e8287193dc",
+      "lines": 235,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/LiveRiskOverlay.cs",
+      "sha256": "d7fe3d10f7b30c964ea8f3ba13a09cd6db617bff4d73f1e30bd75fe4eff57b5d",
+      "lines": 40,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/MonitoringFiles.cs",
+      "sha256": "81f2395cfc67fb0ea568b151d5549bb3cfe37b79e997d32e135fa814d823a5fa",
+      "lines": 20,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/MonitoringOptions.cs",
+      "sha256": "962856ba93093a682bf6d03d80faf1c19b761e8f34a13e214840a8878cb5491b",
+      "lines": 18,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/RiskThresholds.cs",
+      "sha256": "2fc6fbb21538a4a808a7a8520fd98124cb571c6607e11938f788ba7c6d40ff03",
+      "lines": 124,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/SafetyThresholdsBootstrap.cs",
+      "sha256": "570da3f4fcff95b3577f67866348918e3c783cb60f5017cce11833cc9c74e8bc",
+      "lines": 33,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/SnapshotUploadWorker.Legacy.cs",
+      "sha256": "3ed1241ed209e2615650a69604aa3a4f3b752d4a52a2e55995a7e8bfd948e8db",
+      "lines": 72,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/src/SmartPool.Infrastructure/SafetyMonitoring/SnapshotUploadWorker.cs",
+      "sha256": "619b4fd214c6bf6d7089c95b7924926a4ecbe2a40c6afd5e45f66cf049297896",
+      "lines": 156,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/Program.cs",
+      "sha256": "2dc6059d8a84534a6136f0149758a023c2df37c4677d68b5a8c8cd00ffcd1c5e",
+      "lines": 144,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/Safety.TestCatalog.csproj",
+      "sha256": "814d4061c1b44b90f4551ad7600887e0a8520a424dc6f6cd7b18a8596aaa05d8",
+      "lines": 7,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/acceptance-procedures.json",
+      "sha256": "f9ce29290b7dced489e081e6509c706ba951d996bf598530769a57e8c1a2bc60",
+      "lines": 107,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/assertion-equivalence-decisions.json",
+      "sha256": "58316c6ca7fe6caee8740a40adbc37a66b69ac2f16abe76fabdaed1c194f52e2",
+      "lines": 77,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/audit_reports.py",
+      "sha256": "8259c56314c7f27c6e5e336c5fde1ccc2ab5ef91bef5ebd8d18b748b8daeb8d1",
+      "lines": 361,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/audit_workflow.py",
+      "sha256": "6574adfde92e43483bcdf39d0282498e4d0e9ce62ded12b083c41b6c4f55ff14",
+      "lines": 68,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/baseline.json",
+      "sha256": "2202a44f39e6da8374c5fb0bd4c48e1398a3d561e48a0f312d707cc5f7e0a2ff",
+      "lines": 2533,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/build-workbooks.mjs",
+      "sha256": "8c0255f9f0a4fefe8d130a6aaaaca810045727c9ea8e4f16070159e6e48eb5db",
+      "lines": 283,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/catalog.json",
+      "sha256": "82885d6b44c3d84b20d6073b2d61ce8c83464760ca1d147e897b81b03a3c0abd",
+      "lines": 26869,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/catalog.py",
+      "sha256": "321688a4d199ac77eec6303dbcafc0d667d8563805502794743daf454fe18e97",
+      "lines": 119,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/classify_audit.py",
+      "sha256": "84252314352d8ba641ee9dc23d8ea376f48ddd032e25043c5625136aa021a5cc",
+      "lines": 183,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/complete_safety.py",
+      "sha256": "024db23f095f0eb7c176454a066ea0cb66ae0886e4f26435ba07977fc32fd46a",
+      "lines": 26,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/completion_evidence.py",
+      "sha256": "9976a4bc6d4ea7912b53c60f741729c7050ce4e14d084876a22f06bb0b7dfcae",
+      "lines": 62,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/editorial_report.py",
+      "sha256": "8aa16431e0467c53bd092a11ba4dc5af9018d536f501dddbf9fe9bcb6c3fc446",
+      "lines": 448,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/finalize_audit_metadata.py",
+      "sha256": "956eb47c68fa058866c1a3a2d228ce3f4a03d0b15350d7b0246b6d5d1075d395",
+      "lines": 151,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/finish_unit_splits.py",
+      "sha256": "4fc607a74b0c037ad58079b814fe896e85857ae9fdf0eddb82588f1df5c33e21",
+      "lines": 89,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/global.json",
+      "sha256": "1908286d82a7a1bcd64222057b4c57c036aba6e8c626c4428cf7edc8320163de",
+      "lines": 1,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/inspect-browser.mjs",
+      "sha256": "9043ab03c6a7c83bf74334a4b943e805a3f60664ce26172f407baac8cd9467d5",
+      "lines": 79,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/inspect-node.mjs",
+      "sha256": "41a8f1c6f6273f19f2d7f9498f53bd2da259b601764d83d94caefab102cab19e",
+      "lines": 80,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/node-reporter.mjs",
+      "sha256": "2b964976a772986d578448fca10e179a697ee1f69fd87e1b79aa05119855c85f",
+      "lines": 9,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/normalize_mapping.py",
+      "sha256": "95e919b00bb0d00d6f08812d35bc1905cb420756a88725a6360cca283f483b61",
+      "lines": 30,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/package_audit.py",
+      "sha256": "34334071aba185117a809e44c73106ebb78d5a069eec865467c470ff1894b691",
+      "lines": 92,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/reconcile_lifecycle.py",
+      "sha256": "f83f2d3ef2e79c257ebb8eceee8e2356445f924a0918dd9dd2d54466dea0ff6d",
+      "lines": 74,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/refactor_scenarios.py",
+      "sha256": "7816e48ce346a8a7ce750d8992b08ff62ea46f70157f571104cfe1ec293dc63e",
+      "lines": 451,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/refresh_traceability.py",
+      "sha256": "98489d989933b601784706dc042f2f4ec39fa399909bcfc84ff76b2ec6a08d83",
+      "lines": 36,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/register_current.py",
+      "sha256": "c9e53d7d1782a1ed63aba4ad4bdc3ffc30d65791744a7a4f911bfeb151e44117",
+      "lines": 40,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/report.py",
+      "sha256": "50774cd9ce66b9d82207f136ec91df6e068aa9e4fc4950c1a0e4aa96e5f378ea",
+      "lines": 244,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/review_assertions.py",
+      "sha256": "cb0d58b079849c48fbd1970bcb346e6411f05bd6c565d7e03b46f1059478ab09",
+      "lines": 29,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/run-python.py",
+      "sha256": "3e3d1db3598a7d868e68f1f5f703a640f856b55e3a265c4008dc588234dd6bf1",
+      "lines": 20,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/run_audited.py",
+      "sha256": "ba46a7f50431e390c589c87ddc0c2f1a3239229c6db07355a8052724e6ff8fe6",
+      "lines": 190,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/scenario-splits.json",
+      "sha256": "4292e55be48273695b2008fdf831398d0eb0f2f4d665982a415fe3c7836c4c23",
+      "lines": 404,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/split_browser.py",
+      "sha256": "0db138dc2225f05aaca312d2af6793ec076ee3685f9f12e28408d32cef294661",
+      "lines": 108,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/summary.py",
+      "sha256": "cf94c3d5d9ef9f0b782c52a1db78dd846b7d8fec6fa597bd3a5496510ccf62ba",
+      "lines": 69,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/update_audit_docs.py",
+      "sha256": "a73875c24fda6560909e5750493cafea046f22a73f95acd61a490c68de7a6786",
+      "lines": 179,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/validate.py",
+      "sha256": "3a16b877127fdfac59bd0c8ce78fc6b74568404ba64640f64451a58e65b4afe3",
+      "lines": 75,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/Safety.TestCatalog/verify_workbooks.py",
+      "sha256": "9d84a30f9f84a7dc23f3292f715c166e3b51cf03f060b3e9885331d4aa9f4d97",
+      "lines": 65,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/IntegrationTestDatabase.cs",
+      "sha256": "e0867e019d7af12808f0af1951adadcf4bcf08d5a1193a1ebd530d9cdc4cf6c6",
+      "lines": 169,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/IntegrationTestSettings.cs",
+      "sha256": "d2677db23329b6eace51ad81d5e9090a706128ffbd5db7e215beefcfed8c2519",
+      "lines": 22,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraContinuousAnalysisTests.cs",
+      "sha256": "0224d6e12d963deed1e52c0c5080c1f25ff90412fe02a39ee45de94dd70d0264",
+      "lines": 237,
+      "functions": [
+        "ContinuousDecoder_RefreshesPreviewAndHealth_WithoutPeriodicDecoderProcesses",
+        "AnalysisCapture_ConcurrentReadersAndDisposal_ShareOnePumpPerCamera",
+        "AnalysisCapture_PreservesPreviewDetailAndAspectRatio_WithoutUpscaling",
+        "SimulatorReconnect_RotatesAnalysisSession_AndSupportsMultiplePaths",
+        "AnalysisCapture_ReceivesContinuousFramesFromSharedRtsp_WithoutTwoSecondSampling"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraEquipmentTests.cs",
+      "sha256": "c81ca53f0c71d77d158a5620214c91bebae3d3801c71382b5bb7779089a75b59",
+      "lines": 243,
+      "functions": [
+        "RealRtsp_ValidatesDecodedFramePersistsEncryptedConfigurationRejectsDuplicateAndReportsDisconnect",
+        "H265_ReassemblesSingleNalFragmentedAndAggregatedRtp",
+        "RealRtsp_StoredConfigurationRestoresOneSharedConnection",
+        "RealRtsp_DatabaseFailureRollsBackAndReleasesRegistration",
+        "PrepareRtsp_WrongCredentials_ReturnsAuthenticationFailure",
+        "PrepareRtsp_InvalidVideo_DoesNotRegisterSource",
+        "RealRtsp_RedirectCannotConnectToUnapprovedEndpoint"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraPixelAlignmentTests.cs",
+      "sha256": "dd2b4dd4e63943cc54550a3556b41b7ab5e4386712281880d92022c3957ccb51",
+      "lines": 76,
+      "functions": [
+        "DecodedPixelIdentity_MatchesRtp_EvenAfterCorruptedPicture"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraStreamEquipmentTests.cs",
+      "sha256": "7f251b8e9f4eb484b2801ae42296e02a9951f6ed62774261ef896cbec67c1212",
+      "lines": 138,
+      "functions": [
+        "WebRtc_UsesCorrectCameraSharesSourceEnforcesOwnershipAndReleasesOnlyViewer"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/LocalRtspCamera.cs",
+      "sha256": "ba60c72c3ee31b6ae287bc72ab88f9d6293530188ad71dc4591ad092610f2ec4",
+      "lines": 346,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/PairedCameraStreamTests.cs",
+      "sha256": "cdbf25d12c348bab8876d31dc354ca64be6a7e4a426ef70897d6470c651eaf0b",
+      "lines": 269,
+      "functions": [
+        "SimulatorReconnect_KeepsExistingWebRtcView_AndResumesFramesWithoutNewOffer",
+        "RealRtspSourceRestart_KeepsExistingWebRtcView_AndResumesFramesWithoutNewOffer",
+        "PairedWebRtc_SendsAnalyzedPixels_KeepsRawPreviewSeparate_WithoutSecondRtspConnection"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/AlertExpiryWorkerIntegrationTests.cs",
+      "sha256": "e4c414606b85e5ba4d2f699ef129154f5d9a1634de7fd82a982617e1d87b643c",
+      "lines": 221,
+      "functions": [
+        "ExpiryWorker_RejectsDelayedClear_ThenCommitsNewerClearAndNotifies",
+        "ExpiryWorker_UnavailableEvidence_UsesTenSecondFallbackFromAcceptedObservation",
+        "ExpiryWorker_RealAnalysisClear_PersistsCancellationAndPublishesCommittedUpdate",
+        "AcknowledgementCommitsBeforeStaleExpiry_PreservesIncidentAndHandler",
+        "OutdatedExpirySweep_AfterEscalation_DoesNotCancelNewAlertVersion"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/BinaryAiTransportTests.cs",
+      "sha256": "3d8fd38c8cd0d4153527fd465581d07672e60c4050b169e9376b438c62655e43",
+      "lines": 71,
+      "functions": [
+        "BinaryAiTransport_RendersWarningPixels_AndReadsTheNextJsonHeaderWithoutLosingAlignment"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/Browser/safety-real-model.mjs",
+      "sha256": "0ce1660ec11899abad981ee799dbaa87c4f9971923cb077d644d9961d607b0d4",
+      "lines": 81,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ControlledObservationBoundary.cs",
+      "sha256": "e5f4cc958531c02382c3d844de18e7703be0fddd5cf44a938519d371e6f4730d",
+      "lines": 30,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ImageFirstAlertsTests.cs",
+      "sha256": "9dcbc247ca1eec0fd84df22626618ae8dafc4010bbf7994ff83739b6782bde8c",
+      "lines": 112,
+      "functions": [
+        "SnapshotWorker_FailureKeepsDatabaseEmpty_AndResumesAfterUploadedImageIsAvailable",
+        "MissingOrUnverifiedImage_IsRejectedBeforeAnyAlertInsert",
+        "SnapshotPreparation_DoesNotPersistUntilImageExists_AndEscalationKeepsCorrectImage"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/LabelledModelSystemTests.cs",
+      "sha256": "1365f3caadf3f809f96b55abbb0bc3e3b6944c4170f38866ce85581309ab0aa9",
+      "lines": 116,
+      "functions": [
+        "LabelledNormalVideo_RealInferenceTracksSwimmers_WithoutAlertsDuringDefinedInterval",
+        "LabelledDrowningVideo_RealModelCreatesWarningThenCritical_WithSnapshotAndOperatorPopup"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/LiveBrowserPlaybackTests.cs",
+      "sha256": "3e8b37d4bdaec29f79d2c4a00019c24cf69e456c6f2c1c658b6b6e82f1ac05a6",
+      "lines": 131,
+      "functions": [
+        "SimulatorBrowserPlayback_ThreeRealCameras_ReportsFrameCadenceAndHandlesShortStalls"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+      "sha256": "f3ba890b0a24a513d4bc8b3980484c87cb373f36a79cf029cf5583b62b34dabd",
+      "lines": 624,
+      "functions": [
+        "CancelAlert_MissingSeverity_ReturnsBadRequest",
+        "CancelAlert_StaleWarningSeverity_ReturnsConflict",
+        "CancelAlert_ReviewedCriticalSeverity_ReturnsOK",
+        "AcknowledgeCritical_AllowedRole_PersistsLinkedIncidentHistory",
+        "AcknowledgeCritical_AlreadyAcknowledged_ReturnsConflictWithoutDuplicate",
+        "NonIncidentAlertActions_DoNotAddRowsToIncidentHistory",
+        "AcknowledgeAlert_MissingSeverity_ReturnsBadRequest",
+        "AcknowledgeAlert_StaleWarningSeverity_ReturnsConflict",
+        "AcknowledgeAlert_ReviewedCriticalSeverity_ReturnsOK",
+        "GetAlertDetails_ExistingAlert_ReturnsOk",
+        "GetAlertDetails_UnknownAlert_ReturnsNotFound",
+        "GetAlertDetails_WithoutAuthentication_ReturnsUnauthorized",
+        "GetIncidentDetails_ExistingIncident_ReturnsOk",
+        "GetIncidentDetails_UnknownIncident_ReturnsNotFound",
+        "GetIncidentDetails_SalesRole_ReturnsForbidden",
+        "GetIncidentHistory_AllowedRole_ReturnsFilteredPage",
+        "GetIncidentHistory_SalesRole_ReturnsForbidden",
+        "ActivateRescue_LifeguardRequest_PersistsPendingIncident",
+        "ActivateRescue_WithoutAuthentication_ReturnsUnauthorized",
+        "ActivateRescue_SalesRole_ReturnsForbidden",
+        "ActivateRescue_BlankZone_ReturnsBadRequest"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+      "sha256": "bcf862f7b91efb20d863faf1f571c6d7585a8606d6bd284c2580e6fc3330fbdf",
+      "lines": 343,
+      "functions": [
+        "CriticalAcknowledgement_CreatesPendingIncident_AndPreservesHandledAlert",
+        "CameraSearch_ApiFiltersNameOrLocationAndReportsMatchingCount",
+        "CameraSearch_ApiRejectsTooShortOrSpecialCharacterOnlyInput",
+        "GetAlertFilterOptions_HandledWarning_ReturnsStoredOptions",
+        "ListAlerts_HandledWarning_ReturnsHandlerProfile",
+        "SearchCameras_NameOrLocationQuery_ReturnsMatchingRows",
+        "GetAlertFilterOptions_MultipleCameras_ReturnsStoredValuesAndVietnamDate",
+        "ListAlerts_CombinedFilters_AppliesBeforePagination",
+        "ListAlerts_MismatchedArea_ReturnsEmptyPage",
+        "ListAlerts_FromTimeAfterObservation_ExcludesOlderAlert",
+        "GetAlert_UnhandledWarning_HasNoHandlerName",
+        "GetAlert_HandledWarning_UsesProfileName",
+        "GetAlert_HandlerProfileRemoved_FallsBackToUsername"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ParallelLiveCameraTests.cs",
+      "sha256": "b108467a81d519015c2dffaf1184a10ccd0daf29a289e8e071156ec3f02fa5cd",
+      "lines": 79,
+      "functions": [
+        "ParallelLiveCameras_KeepProducingFrames_WhenOneCameraIsRemoved"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/RemoveVideoAnalysisMigrationTests.cs",
+      "sha256": "9fa6001da459a7669013cb52990415cc55da5cf1862757224059b66ea6d9b8b2",
+      "lines": 50,
+      "functions": [
+        "RemoveVideoAnalysisMigration_DeletesUploadRows_PreservesLiveAndIncident_AndDropsLegacySchema"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyBusinessSystemTests.cs",
+      "sha256": "070ae2a0660d64deb9903ae497908d42f7c62aa251418a0c5eff9d27e2224e1c",
+      "lines": 161,
+      "functions": [
+        "Lifeguard_ActivatesRescue_OperatorReceivesNotification_AndIncidentRemainsReadable",
+        "Operator_SearchesCombinedHistoryFilters_PaginatesAndInspectsMatchingIncident",
+        "Admin_SavesThresholds_InvalidUpdatePreservesSettings_AndNewHostReloadsApprovedVersion"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyIncidentReaderTests.cs",
+      "sha256": "20e080fe42e51e61113b0004225f8fabed308ee29a4d8f6873d0b56f52e81880",
+      "lines": 128,
+      "functions": [
+        "SearchIncidents_FirstPage_ReturnsSummaryBeforePagination",
+        "SearchIncidents_ManualResolvedProfile_ReturnsNormalizedProjection",
+        "SearchIncidents_IncidentCode_ReturnsMatchingIncident",
+        "SearchIncidents_CameraSeverityAndTimeRange_ReturnsMatchingIncident",
+        "SearchIncidents_SecondPage_ReturnsNextIncident",
+        "SearchIncidents_UnmatchedSearch_ReturnsEmptyPage"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringApiTests.cs",
+      "sha256": "602cc8c6f45748a943e211f57b7713e820f2f49fdfafeaab1ab822c3153d0410",
+      "lines": 474,
+      "functions": [
+        "GetSafetyResource_Anonymous_ReturnsUnauthorized",
+        "GetSafetyResource_SalesRole_ReturnsForbidden",
+        "GetSafetyResource_AllowedRole_ReturnsOk",
+        "GetSafetyResource_InvalidQuery_ReturnsBadRequest",
+        "SafetyBrowser_ConfiguredLegacyHarness_EnforcesOperatorAccess",
+        "SaveSafetyThresholds_AdminRequest_CommitsVersionAndHotReloads",
+        "GetSafetyThresholds_Anonymous_ReturnsUnauthorized",
+        "GetSafetyThresholds_SalesRole_ReturnsForbidden",
+        "GetSafetyThresholds_Lifeguard_ReturnsOK",
+        "SaveSafetyThresholds_Lifeguard_ReturnsForbidden",
+        "SaveSafetyThresholds_ConfidenceAboveOne_ReturnsBadRequest",
+        "Snapshot_RealCloudinary_BackgroundRenderAndUpload_UpdateConfirmedIncident"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBoundaryIntegrationTests.cs",
+      "sha256": "07b035fa7f89c74412a7ad03176af17308561f3488963e386fc5dff51d62a08b",
+      "lines": 152,
+      "functions": [
+        "AnalysisHttp_UsesAllStates_ExpiresStaleFrames_AndRetainsOnlyEightRecentIdentities",
+        "CancelledAlert_RearmsExactlyAtCooldownBoundary_UsingControlledClockAndFreshDbContexts",
+        "ThresholdBootstrap_RefreshesASecondRunningHost_FromCommittedDatabaseVersion"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBroadcastIntegrationTests.cs",
+      "sha256": "ee5ac34d2ed69a07552807c4956f3755664bf07711e616091bec6bcf13be71ae",
+      "lines": 95,
+      "functions": [
+        "AnalysisBroadcaster_CoalescesBurst_RetriesFailedLatestFrame_AndDeliversOnceThroughRealHub"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBrowserEdgeTests.cs",
+      "sha256": "cff17a86d9abf3339d45f7a8fcea933743a59a30b3b094b965f1992b173ec91b",
+      "lines": 216,
+      "functions": [
+        "LiveRisk_OperatorAndNonOperatorSessions_ReceiveOnlyAuthorizedPopups",
+        "LiveRisk_DelayedWarningResponse_PreservesCriticalEscalation",
+        "LiveRisk_RefreshedThenSilent_UsesTenSecondFallbackExpiry",
+        "LiveRisk_AnotherOperatorViewsCamera_PreservesSharedAlertAndLivePixels",
+        "AcknowledgedIncident_RebroadcastAfterRemount_DoesNotRepeatSpeech",
+        "AcknowledgeIncident_WithoutSpeechApi_StillCommits",
+        "LiveRisk_HubUnavailable_RecoversByPollingAndRequiresSeverityReview",
+        "CameraView_LogoutThenLogin_ReleasesViewAndResubscribes",
+        "ManualRescue_HttpAndHubEcho_StartsOneAlarmAndTimesOut",
+        "ManualRescue_NetworkUnavailable_ShowsUnsavedAlarmAndAllowsStop",
+        "RealBrowser_OverlayMetadata_UsesDecodedRtpAndRejectsStaleSessionGeometry",
+        "RealBrowser_AlertList_ActionsFollowOwnLiveEpisode_AfterPopupDismissal"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBrowserTests.cs",
+      "sha256": "07de8aa76b54ebaced72353192ba0466baebad7375bfecf8b937f99c69e9caac",
+      "lines": 194,
+      "functions": [
+        "Administrator_ChangesConfidence_AndObservesMonitoringUseTheSavedThreshold",
+        "Operator_ReviewsActiveWarning_AcknowledgesIt_AndSeesReceivedStatusAfterReload",
+        "Operator_FindsHistoricalIncident_ByLocationAndSource_AndInspectsDetails",
+        "Administrator_SavesThresholds_SeesValidationError_AndReloadsApprovedSettings",
+        "SafetyOperator_ReviewsEscalatedLiveAlert_CreatesOneIncidentAndAnnouncement",
+        "Lifeguard_CancelsManualRescueConfirmation_SendsNoActivation",
+        "Lifeguard_ConfirmsAndStopsManualRescue_KeepsIncidentPending",
+        "SafetyOperator_SwitchesToCustomer_CannotReceiveOrReadAiAlerts"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringCameraApiTests.cs",
+      "sha256": "077958a914f030032191e11d8996507b10a6c2a25b0229639f322ab343751364",
+      "lines": 120,
+      "functions": [
+        "NativeCameraHttp_RegistersDecodedSource_RejectsDuplicate_AndStopsAndRestartsAnalysisOnStatusChange",
+        "CameraHttpList_KeepsMaintenance_ExcludesInactive_AndMarksBrowserUnavailable"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringCameraContractMatrixTests.cs",
+      "sha256": "e7e26905a7c3cb5f983b5ffea5aec7abc6acbb214e42d80828987d37873dbac8",
+      "lines": 145,
+      "functions": [
+        "CameraHttpFailureMatrix_MapsConnectionFailures_WithoutPersistingRejectedEquipment",
+        "CameraHttpViewOwnership_AllowsBothOperators_AndWrongOwnerDeleteDoesNotCloseTheView"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringConcurrencyApiTests.cs",
+      "sha256": "40066b60313291883e2231711e28f471abf8d3257e3a797a10832b54921e5916",
+      "lines": 135,
+      "functions": [
+        "HttpWarningAcknowledgement_RacingControlledEscalation_NeverAcknowledgesUnreviewedCritical",
+        "ConcurrentHttpActions_CommitOneTerminalState_AndAtMostOneIncident"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContinuationTests.cs",
+      "sha256": "8c4fa1e1d1555b55870dab2c2e311fa51aaadbf86315db770a2759ff9b1da4d8",
+      "lines": 265,
+      "functions": [
+        "SnapshotRamLanes_RejectSeventeenthEach_ThenDrainAndCommitOnlyAcceptedFrames",
+        "TwoSnapshotHosts_RespectExclusiveFileLease_ThenPersistOneWarning",
+        "LegacySnapshotRecovery_ExpiresStaleLeases_PreservesFreshOnes_AndStopsAfterThreeAttempts",
+        "IncidentReader_ConcurrentInsertBetweenSummaryAndPage_UsesOneRepeatableReadSnapshot"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContractsTests.cs",
+      "sha256": "a3886a006a3ef4a28e97f2ac2b1db7e714388cab38a07d4fe5f784ed97317a4d",
+      "lines": 337,
+      "functions": [
+        "CurrentHttpContracts_ExposeCameraStates_AndExcludeRemovedVideoFieldsAndRoutes",
+        "HandleAlert_InvalidExpectedSeverity_ReturnsBadRequestWithoutMutation",
+        "HandleAlert_UnknownAlert_ReturnsNotFoundWithoutMutation",
+        "ManualClientRequestId_IsCorrelationOnly_AndTwoHttpRequestsCreateTwoIncidents",
+        "ManualPublishFailure_LeavesCommittedIncident_WhenHttpRequestFails",
+        "InvalidThresholdBoundary_Returns400_WithoutChangingVersionOrEffectiveOptions",
+        "IncidentReport_ReflectsManualAndAcknowledgedAiRows_ButNotCancelledWarning"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringCrashInjectionTests.cs",
+      "sha256": "8430bc0ddfbc6d3b4d64422817ace788df9bcda7ced4650071d102398f3ab428",
+      "lines": 107,
+      "functions": [
+        "LiveWorkerProcessFault_RestartsRealOnnxWorker_AndRetainsAutomaticallyCancelledAlert"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringLiveFaultTests.cs",
+      "sha256": "6e30b943ffa881f7a043e7f8aa72d393d8acc0dd8847d2ebeda63bf25d6b98a3",
+      "lines": 204,
+      "functions": [
+        "LiveSourceSessionChange_DiscardsInflightResult_ResetsTracker_AndRetainsAutomaticallyCancelledWarning",
+        "LiveWorkerFault_RestartsProcessAndTracking_AndRetainsAutomaticallyCancelledAlert",
+        "LiveCapacityAndReconnectGrace_RetainsWorkerWithinGrace_ThenReleasesSlotToNextCamera"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringPipelineTests.cs",
+      "sha256": "ad8a7a11a0245c7cefdddfc94cb364a155f6eba9dea98fdd2b206eaa9f25b7b5",
+      "lines": 181,
+      "functions": [
+        "AlertPagination_WithEqualCreationTimes_UsesStableIdOrderAndFilteredTotal",
+        "EngineToPostgres_RejectsWeakEvidence_EscalatesAndRecoversWithoutHandlingPendingAlert",
+        "ConcurrentEpisodeWriters_DeduplicateWithinCamera_AndIsolateOtherCameraAndTrack",
+        "FailedAiPublication_DoesNotRollbackCommittedAlert_AndHttpRecoversIt"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringRealtimeRecoveryTests.cs",
+      "sha256": "73eb944e463114ca5cdbdd48cfff18698c8085a3011ca5352b029af0f3aa0cd2",
+      "lines": 64,
+      "functions": [
+        "RealHub_RejectsAnonymousAndSalesSubscriptions_AndRequiresResubscriptionAfterReconnect"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringRecoveryTests.cs",
+      "sha256": "99d9c13acda7f1a50c8191236fdfd8c4ea53f54ee3e85f57fdcb870eb3f38be7",
+      "lines": 244,
+      "functions": [
+        "DurableSnapshot_SurvivesHostRestart_AndReplayDoesNotDuplicateCommittedWarning",
+        "DurableSnapshot_RealCloudinary_SurvivesHostRestart_ReplaysOnce",
+        "TwoSnapshotHosts_RealCloudinary_ExclusiveLease_RendersOneWarning",
+        "AcknowledgeAlert_LegacyMissingImage_ReturnsConflictWithoutMutation",
+        "CancelAlert_LegacyMissingImage_CancelsWithoutIncident"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringSignalRTests.cs",
+      "sha256": "dcad8cda2b738c9a8dbd251646ae169225fe3a353d357bda77a4210b57a1a440",
+      "lines": 144,
+      "functions": [
+        "RealSignalR_RoutesAiToOperators_ManualToAll_AndAnalysisToAuthorizedSubscribers"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringSystemTests.cs",
+      "sha256": "98104d33557a1539bc1f2f470a34120023fdf40f1b0b1588252f4bd6c76745d5",
+      "lines": 88,
+      "functions": [
+        "SafetySystem_EngineEscalation_RequiresReviewedHttpAcknowledgement_AndPublishesCommittedIncident"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTests.cs",
+      "sha256": "f2f73b2be0b32db36d4c0ca7dff4e34dd9daf48ad1a8127022d3b658016be5c0",
+      "lines": 283,
+      "functions": [
+        "Migration_PreservesExistingWarningsAndIncidents",
+        "CameraList_FiltersAtDatabase_ExcludesDeletedOtherCategories_AndCredentials",
+        "Episode_IsDeduplicatedAndEscalated_AndAcknowledgementCreatesOnlyOneIncident",
+        "WarningAcknowledgementAndCancellation_DoNotCreateIncident",
+        "SnapshotAfterConfirmation_UpdatesTheAlreadyLinkedIncident",
+        "CancelledRisk_RearmsOnlyAfterCooldown_AndDoesNotCreateAlertEveryFrame",
+        "AcknowledgedCritical_DoesNotCreateAnotherIncidentInTheSameRiskEpisode",
+        "AcknowledgedWarning_CanProduceOneCriticalFollowup_WithoutReopeningTheProcessedWarning",
+        "VisibleWarningAck_RacingEscalation_NeverCreatesAnIncidentOrSilentlyHandlesTheCriticalAlert"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringTransactionTests.cs",
+      "sha256": "121385a5ab9cca9a4bb2dfbb244db694dab41014ed47b4166987b7a2347db5a4",
+      "lines": 92,
+      "functions": [
+        "SnapshotCompletion_WarningUpdateFails_RollsBackLinkedIncidentImage",
+        "Acknowledgement_IncidentInsertFails_RollsBackWarningAndAllowsSafeRetry"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringUploadBoundaryTests.cs",
+      "sha256": "dcc18f4b77f8f164ef3b216120105cd24e43b0ff64a8ac6adc076cc16591f1ac",
+      "lines": 147,
+      "functions": [
+        "UploadedSnapshot_DbCommitFailure_PreservesDurableUrl_AndRestartDoesNotUploadAgain",
+        "SnapshotUpload_ThirtySecondTimeout_DefersDurableJob_WhileAnotherEpisodeCommits"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringWorkerIntegrationTests.cs",
+      "sha256": "27512c240babffb72f874050e9618ead56d4883efd8202ce578ccddd3bc009c4",
+      "lines": 164,
+      "functions": [
+        "StagingWorker_RetainsAcceptedWarningDuringDiskPressure_AndUsesCriticalReserve",
+        "SnapshotConsumers_ProcessIndependentDurableJobs_DespiteMalformedNeighbor_WithoutDuplicates",
+        "SavedThresholds_ApplyToExistingEngine_WithoutResettingEpisodeOrObservationWindow"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SimulatorLivePipelineTests.cs",
+      "sha256": "66bba3362e2afa7eac0e2db0ffbb7d1f35fd7e78a0904bbd56445e50b67ba32e",
+      "lines": 222,
+      "functions": [
+        "SimulatorRtsp_ExercisesExistingLivePipeline_WithRealModelAndDatabase"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/TrackEpisodeContinuityTests.cs",
+      "sha256": "433a2029948d949a7ae195cc99fbcde7600608040dc96ead8568305242cf0104",
+      "lines": 94,
+      "functions": [
+        "NearbySwimmers_EachGetTheirOwnImageBackedAlert",
+        "MovingPerson_PreservesPendingAlertBeyondCooldown_AndEscalatesSameRow",
+        "MovingAcknowledgedPerson_DoesNotReopenSameSeverityAlert"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.IntegrationTests/SafetyThresholdSynchronizationTests.cs",
+      "sha256": "f7e6d3c4f8087aed45ddd252198f0524bcb0df886b951aa05b1d8fc48eadc600",
+      "lines": 35,
+      "functions": [
+        "Thresholds_TwoInstances_SerializeSavesAndRefreshSharedDatabaseVersion"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Authorization/SafetyAlertsAuthorizationTests.cs",
+      "sha256": "bbeb2f472a0f7e14d0c48ff148b933c96f26c4bdfb0eec2483703cff51d5e713",
+      "lines": 80,
+      "functions": [
+        "AuthorizeSafetyEndpoint_OperatorRole_AllowsAction",
+        "AuthorizeSafetyEndpoint_NonOperatorRole_DeniesAction"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraAccessUnitTests.cs",
+      "sha256": "9825684ff69f54685acc5aee35ba713a4a064c3b3904adb6f70adf0ed1be3b66",
+      "lines": 40,
+      "functions": [
+        "ParameterOnlyPackets_DoNotBecomeVideoFrames_ButRemainAvailableForNextKeyframe"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+      "sha256": "c60909c7c050e1f393bc44040a2e01ce8d346ad5447840b38d56ed9ecbad99aa",
+      "lines": 331,
+      "functions": [
+        "GetReconnectDelay_Simulator_ClampsConfiguredDelay",
+        "GetReconnectDelay_SimulatorDefaults_Uses250Milliseconds",
+        "GetReconnectDelay_PhysicalCamera_UsesConfiguredSeconds",
+        "ViewConfiguration_EnablesFastRetryOnlyForSimulatorSession",
+        "SimulatorEndpoint_RequiresDevelopmentOrTesting",
+        "Simulator_DistinguishesStreamsAndKeepsCredentialFreeRtsp",
+        "PhysicalCamera_KeepsExistingIdentityAndDoesNotEnableSimulatorReset",
+        "AddressPolicy_RejectsTargetsOutsideApprovedEndpointOrProtocol",
+        "ValidateAddress_NoAllowlist_RejectsLoopback",
+        "ValidateAddress_UnpinnedHostname_RejectsHostname",
+        "ValidateCamera_MissingCameraConfiguration_RejectsRequest",
+        "ValidateCamera_CameraConfigurationOnPump_RejectsRequest",
+        "ValidateCamera_LowercaseCameraCategory_AcceptsRequest",
+        "ValidateCamera_CredentialsInStreamUrl_RejectsRequest",
+        "Validator_KeepsCredentialsOutOfPublicSpecifications",
+        "CreateCamera_PersistedRegistration_ConfirmsAndPublishes",
+        "CreateCamera_StorageFailure_DisposesWithoutPublishing"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraRtpClockTests.cs",
+      "sha256": "1152aaa60d927b4a4ab385404f1f12bee627b442ad7d20de1b81cd485cea6d15",
+      "lines": 25,
+      "functions": [
+        "PreservesNormalSpacingAndWrap_AndUsesElapsedTimeForANewPublisher"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraRtpFrameBufferTests.cs",
+      "sha256": "4522b5b4eb8f034d7b1502cd5e901d61e11abf6603a80a5ebfa4afee85262df6",
+      "lines": 49,
+      "functions": [
+        "SharedTimestampSlices_FormOneImmutablePicture_WithOriginalCaptureTime",
+        "OversizedPicture_IsDroppedAsAWhole_ThenNextPictureCanRecover"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/ManageReports/GetIncidentStatisticsHandlerTests.cs",
+      "sha256": "65d8ce983660469c1f3e6ff53a55992873fdab6ec4bebbcf85e2000850fda655",
+      "lines": 190,
+      "functions": [
+        "UTC_IN01_EmptyIncidents_ReturnsZeroAndDefaultMttr",
+        "UTC_IN02_MixedIncidents_ClassifiesCategoriesAndCalculatesKpis",
+        "GetIncidentStatistics_CriticalUrgentFilter_ReturnsOnlyCriticalIncident",
+        "GetIncidentStatistics_InProgressFilter_ReturnsOnlyInProgressIncident"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertExpiryTrackerTests.cs",
+      "sha256": "6a81362f5e8e332a51f539a3254ec4ce6c26af902f54267b5b6619f06f8484d0",
+      "lines": 219,
+      "functions": [
+        "CurrentRisk_KeepsOldAlertOpen_ThenExpiresAfterTenSecondsWithoutEvidence",
+        "AllRisksClear_ExpiresImmediatelyEvenForRecentAlert",
+        "UnrelatedOrOldClearFrame_DoesNotCancelRecentAlert",
+        "AnotherTrack_DoesNotKeepExpiredAlertOpen",
+        "LatchedTrackWithoutDetection_DoesNotKeepExpiredAlertOpen",
+        "SameTrackInNewEpisode_CancelsOldAlertImmediately",
+        "OwnRiskEndsWhileOtherTrackContinues_CancelsImmediately",
+        "RepeatedCurrentEvidence_RenewsFallbackFromLastObservation",
+        "OlderClearFrameAfterNewerRisk_DoesNotCancelCurrentRisk",
+        "ReplayedObservation_FirstAcceptedTimestampWins_AndFallbackIsNotRenewed",
+        "NewerClearAfterAcceptedRisk_ExpiresImmediately",
+        "OlderRiskAfterNewerLatchedObservation_CannotRenewFallback",
+        "ReconnectedCamera_NewSessionEpisodeWithReusedTrack_CancelsPreviousAlert",
+        "StaleEvidenceOrFutureFrame_DoesNotRenewFallback"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertFilterValidationTests.cs",
+      "sha256": "59c42cb51fe7d40557f72d578f32ed82e89ed19a030eea0a2521cd9e387c73b9",
+      "lines": 30,
+      "functions": [
+        "GetAlerts_InvalidFilter_RejectsBeforeReadingAlerts"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertSnapshotQueueTests.cs",
+      "sha256": "cf02216b7d521db9b75228a4478264947346d1d4de972734709d277a3a97d14a",
+      "lines": 198,
+      "functions": [
+        "SlowUpload_CoalescesLaterFrames_ButStagesEscalationImmediately",
+        "CompletedUpload_ReleasesEpisodeForLaterObservations",
+        "LiveStaging_NeverTouchesDiskOnProducer_BoundsMemory_AndDrainsOnShutdown",
+        "OutboxStagesImmutableFrameAndSurvivesNewQueueInstance_BeforeDatabaseWrite",
+        "RecoverSnapshots_StagedFrames_PrioritizesCriticalAndPreservesPixels",
+        "StageSnapshot_InvalidRenderedJpeg_RejectsWithoutStaging",
+        "StageSnapshot_InvalidSourceJpeg_RejectsWithoutStaging",
+        "StageSnapshot_FullOutbox_RejectsSeventeenthJob"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+      "sha256": "91d8274a61a692497cb9a700b63e202120b2104638be70e7ab71ab5759a4f173",
+      "lines": 610,
+      "functions": [
+        "RecordRisk_ExistingEpisodeNotRearmed_DoesNotWriteOrPublish",
+        "RecordRisk_PendingWarningBecomesCritical_UpdatesSameWarning",
+        "RecordRisk_ProcessedEpisodeRearmed_CreatesFollowupWarning",
+        "RecordAsync_NewEpisode_PersistsImageAndClampedConfidence",
+        "RecordAsync_UntrustedImage_RejectsBeforeRepository",
+        "PrepareSnapshotAsync_InvalidAiSeverity_RejectsBeforeRead",
+        "PrepareSnapshotAsync_CurrentEpisode_ReturnsTargetWithoutMutation",
+        "HandleAsync_PendingAlert_UpdatesAuditAndCreatesOnlyApplicableIncident",
+        "HandleAsync_AlreadyHandled_RejectsWithoutMutationOrEvent",
+        "HandleAsync_AlertMissing_ThrowsKeyNotFoundWithoutEvent",
+        "HandleAsync_ExistingIncident_DoesNotCreateAnother",
+        "HandleAsync_AcknowledgementWithoutImage_RejectsBeforeMutation",
+        "HandleAsync_InvalidActionOrSeverity_RejectsBeforeRepository",
+        "HandleAsync_RepositoryCancelled_PropagatesTokenWithoutPublishing",
+        "RecordAsync_RepositoryFails_DoesNotReadOrPublish",
+        "RecordAsync_NotificationFails_ReturnsCommittedAlert",
+        "RecordAsync_DifferentIdentities_UsesSeparateEpisodePrefixes",
+        "PrepareSnapshotAsync_NewAlert_PreservesReservedIdUnlessAlreadyUsed",
+        "HandleAsync_UpdatePublicationFails_StillPublishesIncidentAndReturnsCommittedResult",
+        "CompleteSnapshotAsync_ExistingAlert_UpdatesPhotoAndLinkedIncident",
+        "CancelExpiredAsync_PendingAlert_CancelsWithoutAttributingUserOrCreatingIncident",
+        "CancelExpiredAsync_HandledOrEscalatedSinceSweep_PreservesCurrentDecision"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/CameraAndAiAuditTests.cs",
+      "sha256": "c304449f71d4eb653aa6cffd61bc9ea5c4e01d6cf615f20fee0e61deca7a1e3f",
+      "lines": 157,
+      "functions": [
+        "DecodeFrame_InvalidInput_ReturnsNullWithoutProcess",
+        "DecodeFrame_ValidInputWithoutFfmpeg_ReportsMissingConfiguration",
+        "GetReconnectDelay_ClampLimits_ReturnsBoundedDelay",
+        "ValidateAsync_UnsafeLiteralEvenWhenAllowlisted_RejectsWithoutDns",
+        "Select_ReconnectGraceBoundary_RetainsRunningCameraThroughInclusiveLimit",
+        "Detections_ProtocolResponse_ParsesOrReportsSchemaFailureWithoutWorker"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/MonitoringContractsAuditTests.cs",
+      "sha256": "7f6a6b15c2b904d6ea6025cd8a594ee12d7b129fa7fc82724d12c2901b4daefc",
+      "lines": 197,
+      "functions": [
+        "GetAlerts_ValidPagingAndStatus_DelegatesIdentityAndCancellation",
+        "GetAlerts_InvalidPagingOrStatus_RejectsBeforeService",
+        "Handle_MissingIdentity_ThrowsBeforeService",
+        "Handle_InvalidCommand_ThrowsBeforeService",
+        "Handle_ValidCommand_ForwardsSeverityIdentityAndCancellation",
+        "AcknowledgeOrCancel_MissingExpectedSeverity_ReturnsBadRequestWithoutSending",
+        "Get_KnownApplicationException_MapsHttpStatus"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/RiskBoundaryAuditTests.cs",
+      "sha256": "32ba8df7679e2533d2d5fabbe3728003a047826a83eac6bc152e5b7c357678f0",
+      "lines": 298,
+      "functions": [
+        "Observe_WarningRatioBoundary_RequiresInclusiveThreshold",
+        "Observe_CriticalRatioBoundary_RequiresInclusiveThresholdForEntireHold",
+        "Observe_ConfidenceBoundary_CountsOnlyAcceptedEvidence",
+        "Observe_NonFiniteTimestamp_ThrowsBeforeCreatingTracks",
+        "Observe_InvalidDetection_DoesNotAccumulateEvidence",
+        "Observe_CriticalHoldBoundary_EscalatesAtInclusiveLimit",
+        "Observe_TrackRetentionBoundary_RemovesOnlyAfterLimit",
+        "Observe_DuplicateTrack_UsesHighestConfidenceOncePerTimestamp",
+        "Observe_WindowBoundary_RetainsEvidenceAtInclusiveLimit",
+        "Observe_ObservationGapBoundary_ResetsWindowOnlyAfterLimit",
+        "Observe_RecoveryHoldBoundary_RequiresSustainedNormalEvidence",
+        "IsValid_ThresholdLimits_ReturnsSourceDefinedValidity"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/BroadcastRegressionTests.cs",
+      "sha256": "1213b99240ab90cfddaebdd77a5f1a34ef6fa27136ef8cc6a4cc450922f4444a",
+      "lines": 69,
+      "functions": [
+        "F05_HealthyCameraMetadata_ShouldNotWaitForSevenOtherSendTimeouts"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisBroadcastDiagnosticsTests.cs",
+      "sha256": "ff29b750aeface8db8fe88a71ee9192cca7338721ccb7994f0a48f772252ee89",
+      "lines": 127,
+      "functions": [
+        "WorkerRecordsBroadcastOutcomeWithPayloadIdentityAndTiming",
+        "BroadcastFailuresAreCountedPerCamera",
+        "ThreeCamerasStayBoundedAndIndependent_WithoutWorseningHealthyBroadcasts"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisBroadcastTests.cs",
+      "sha256": "6301cf1c90aaec89cc57e02484cdaf77d0e9193d6110fea71b33ed434fe07839",
+      "lines": 54,
+      "functions": [
+        "CoalescesMetadata_WithoutBlockingFramesOnSlowClients"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisHubTests.cs",
+      "sha256": "5330f1cb102a62841a5d558c8805c0d01fb06da0017438f2815ed2a3068d2d16",
+      "lines": 73,
+      "functions": [
+        "SubscribeCamera_WithoutRole_RejectsWithoutJoiningGroup",
+        "SubscribeCamera_SalesRole_RejectsWithoutJoiningGroup",
+        "SubscribeCamera_AllowedRole_JoinsRequestedGroup",
+        "SubscribeCamera_EmptyCameraId_RejectsWithoutJoiningGroup"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisStateTests.cs",
+      "sha256": "ae317bdfdf9c91649ae9d047f790ddeba9b4d623e0947b58da1a98b7010b18ae",
+      "lines": 42,
+      "functions": [
+        "FrameRead_AfterNextInference_StillReturnsTheRequestedPixels_AndExpiresOldFrames"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraDiagnosticsTests.cs",
+      "sha256": "14e16235a58f3cd12f8ba2ccbc484dd008790e515341aea7e4b73590e5353994",
+      "lines": 100,
+      "functions": [
+        "DiagnosticsDisabled_ByDefault_RecordsNothingAndDoesNotSample",
+        "DiagnosticsEnabled_RecordsOnlyWhileOn_AndBoundsThePerCameraQueue",
+        "FrameSamplingIsRateLimited",
+        "RestartEventsAreRecordedLikeAnyOtherDiagnosticEvent"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraJpegParserTests.cs",
+      "sha256": "2f9ec7a4eafaf54543b93506d30d336e1767468b924e67947530ccf1544288f6",
+      "lines": 55,
+      "functions": [
+        "MarkerBoundariesAndMultipleFrames_PreserveEveryJpegByte",
+        "OversizedJpeg_IsRejectedWithoutPublishingPartialPixels"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraSearchValidationTests.cs",
+      "sha256": "15462483c6e064fc9a06b201c273fcde40e926954614ab8e76332fac5dcdf880",
+      "lines": 102,
+      "functions": [
+        "ValidateCameraSearch_AllowedNameOrLocation_AcceptsInput",
+        "ValidateCameraSearch_ShortOrPunctuationInput_RejectsInput",
+        "NormalizeCameraSearch_EmbeddedWhitespace_RemovesWhitespace",
+        "ValidateCameraSearch_NormalizedLengthAtLimit_AcceptsSearch",
+        "ValidateCameraSearch_LengthAboveLimit_RejectsSearch",
+        "Search_OmittedOrBlankApiFilter_AllowsInitialListAndReset",
+        "Search_InvalidInput_DoesNotReadRepositoryOrCameraStatus"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/LiveRiskOverlayTests.cs",
+      "sha256": "3d1ff4e6ced7204ea24a907716da657919104251e775ae96f15a7286d8d4e7db",
+      "lines": 80,
+      "functions": [
+        "ConfidenceDip_KeepsPairedPixelsAndNewViewerMetadata_WithoutCreatingRiskEvidence",
+        "MissingPerson_DoesNotSeedNewViewersOrRenewHold_AndRecoveryRemovesColour",
+        "MissingDetection_AtFourHundredMilliseconds_KeepsLatchedRiskVisible",
+        "TrackingSessionReset_NeverTransfersOldRiskToReusedTrackId"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/OutboxRegressionTests.cs",
+      "sha256": "89ff8ac555dd3dd088e53d5179783bd27f0dce65c3581b9a0a9f725ca4b2cf8c",
+      "lines": 48,
+      "functions": [
+        "F02_CriticalAcceptedIntoRam_ShouldNotDisappearWhenDiskOutboxIsFull"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskDecisionEngineTests.cs",
+      "sha256": "d9567580f290f08a309a091a4b920362a10cf51bb638160599ff82158571c0df",
+      "lines": 180,
+      "functions": [
+        "ActiveTrackIds_KeepSkippedObservationsDistinctFromConfirmedRecovery",
+        "Observe_SingleDrowningFrame_DoesNotTrigger",
+        "Observe_SustainedLowConfidence_DoesNotTrigger",
+        "SustainedRisk_EscalatesWithinSameEpisode_AfterHold",
+        "Critical_RemainsLatchedInWarningBand_AndAfterShortObservationGap",
+        "ChangedTrack_StartsItsOwnWarning_WhileOriginalTrackKeepsCritical",
+        "MissingTracking_DoesNotCountAsNormal_OrSatisfyCriticalHold",
+        "RecoveryRequiresSustainedEvidence_ThenNewEpisodeAndCooldown",
+        "TracksAndVideoTimestamps_AreIndependentOfCpuTime"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskOptionsHotReloadTests.cs",
+      "sha256": "776f3d6ceac0207bb098e1af889164c3e127e5fbb787fa3d10059e400d18e721",
+      "lines": 47,
+      "functions": [
+        "ChangingOptionsMidStream_ChangesBehaviorWithoutResettingState",
+        "CopyFrom_ReplacesAllFields_AndIsValid"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyHardeningTests.cs",
+      "sha256": "fbf672a077bd35b66706be98141dc1211b39577f7910089eb7112ad939aaa7a6",
+      "lines": 194,
+      "functions": [
+        "SelectLiveCamera_ConnectedCandidate_TakesPriorityOverOfflineWorker",
+        "SelectLiveCamera_DisconnectedWithinGrace_RetainsWorker",
+        "SelectLiveCamera_DisconnectedBeyondGrace_ReleasesSlot",
+        "ConnectedWorkers_AreStableWhenOtherConnectedCamerasCompeteForCapacity",
+        "ThresholdSnapshots_NeverMixTwoConcurrentVersions",
+        "StageAcceptedWarning_DiskFullThenAvailable_PreservesUntilDurable",
+        "StageSnapshots_WarningRamFull_ReservesCriticalCapacity"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyIncidentFlowTests.cs",
+      "sha256": "e0c19ec0949a815dd6bfbc062b45fd00f5a290cd3fd2ec5cb9b89e3b9148694b",
+      "lines": 123,
+      "functions": [
+        "GetIncidentHistory_ValidatedQuery_DelegatesToReader",
+        "GetIncidentHistory_PageSizeAboveMaximum_RejectsBeforeReader",
+        "CameraWithoutSnapshot_StaysPendingAndKeepsLocation",
+        "ManualPhotoDoesNotBecomeCameraAi_AndLegacyStatusIsNormalized",
+        "Activation_PersistsPendingBeforeBroadcast_AndEchoesCorrelation",
+        "FailedSave_DoesNotReportSuccessfulActivationOrBroadcast"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyMonitoringServiceTests.cs",
+      "sha256": "e2165ab60c2f75c9d465e9e97f6bbfbd9097b12d90e523dc1951bf34f9680616",
+      "lines": 84,
+      "functions": [
+        "HandleCriticalAlert_FirstAcknowledgement_PublishesLinkedIncidentAfterCommit",
+        "HandleCriticalAlert_RepeatedAcknowledgement_RejectsWithoutDuplicateIncident",
+        "StaleSeverity_DoesNotMutateOrCommitOrNotify"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SnapshotDispatchTests.cs",
+      "sha256": "bcc573af5c3d15bc5d04812a5d54b27debc5b7650b7d1b43fcdd1c090240d47d",
+      "lines": 148,
+      "functions": [
+        "SlowWarnings_LeaveCapacityForEscalationOfTheSameEpisode",
+        "SlowEpisode_DoesNotBlockOtherCameras_AndDuplicateEpisodeIsNotUploadedConcurrently"
+      ],
+      "role": "Executable test"
+    },
+    {
+      "file": "backend/tests/run-safety-tests.ps1",
+      "sha256": "2157ca0403db76e082c253a8f0229538db8f4c0674407d07333f4ed6cbd6ae80",
+      "lines": 14,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/equipments/hooks/cameraPlayerLifecycle.test.mjs",
+      "sha256": "722d91a4c73976d1437651bdcbff6f81327608e11a02d3ab6f09223e8a65190b",
+      "lines": 110,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/components/AlertActionButtons.jsx",
+      "sha256": "1534f666d946ff6c108cbbf927df28dd78b2531f45ddc9551cd7534b1a46671c",
+      "lines": 29,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/components/AlertList.jsx",
+      "sha256": "0f17b48008f9753185d8c2f384654a19c78034a457ece14cb7156917992a0186",
+      "lines": 75,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/components/EnlargedCameraModal.jsx",
+      "sha256": "862d4e296c69da64fc93108359e449255f9daaf3ccbcca04258d6d43f4a3b847",
+      "lines": 15,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/components/GlobalAlertPopup.jsx",
+      "sha256": "4a343216568b22a56a14dbf3e053a36aff2cb833501f124b006d47004d39fd3b",
+      "lines": 47,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/components/GlobalSafetyAlertsHost.jsx",
+      "sha256": "7ea6e6d4629782f4735c832f14985f57dd441eb36329786bb61ec36d0787b11d",
+      "lines": 48,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/components/LiveAlertDetailsModal.jsx",
+      "sha256": "229a7482675d6a61d68eb157ec0766a860b27b47024f36485dfd73b8bb34c736",
+      "lines": 55,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/components/LiveAlertPanel.jsx",
+      "sha256": "1d2883efdaefe0ad9d6825e58cd642ea0850833d3d9be9802c76d9cc5ad0ec7c",
+      "lines": 12,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useAlarmSound.js",
+      "sha256": "291be0e9c10fba86d827de1ff3f3d360122925ff5d516032db1daa5d742658d0",
+      "lines": 210,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useAlertActionClock.js",
+      "sha256": "0cb07c450a609c1448b771861c75b98f4421422a7fc15aaf5beb4f7a208abfe0",
+      "lines": 13,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useCameraList.js",
+      "sha256": "fe1d0f111cb0644fbb485cd967ad3cc63c83efde07cf7ea1c0e89f0e454b737f",
+      "lines": 9,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useCameraRisks.js",
+      "sha256": "cf4cc9d307dc2decb570cbff1459ee6f700922200a4ba175ff1a92dbc27c93b2",
+      "lines": 91,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useCameraRisks.test.mjs",
+      "sha256": "c7fb5634ef82af5549f8e41f03b3c2cca4e7bf9babde4ad2da58def3f2602e5c",
+      "lines": 118,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useGlobalSafetyAlerts.js",
+      "sha256": "ebc59ecb3d753951e3244fa5c547dccfd17ee08e7393c97749b4b085ad7cc2f6",
+      "lines": 151,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useIncidentEvents.js",
+      "sha256": "90cd5a4d51f9ef7c375939ad1715d46076d280276d25c4d6cfd54d8c1c7b6439",
+      "lines": 24,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useLiveAlertActions.js",
+      "sha256": "679b31862378467f8fd36bf2e5e67d379b64101fae40f1156d72421594ea8d10",
+      "lines": 68,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useLiveAlertActions.test.mjs",
+      "sha256": "b1d11e6b213c91182c0e842ae93a9f40244d23b7ac612eedd96d10d4681811b9",
+      "lines": 72,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useMonitoringEvents.js",
+      "sha256": "d232111a544304f959af94181ff0719ff000fcc49b2f1f950103aaaa0bb9ab60",
+      "lines": 23,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useSafetyAlertSignalR.js",
+      "sha256": "a7d0dc9b4bb98a2d3fbfb59704386f6254fe31a8e5bf5e3ba11025aa0e029382",
+      "lines": 18,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useSafetyTts.js",
+      "sha256": "2e80c97a0d8a6e53fa0bc1506e126ca1139c1626f21797dae64c3df9a778d730",
+      "lines": 42,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/services/cameraAnalysisStream.js",
+      "sha256": "bce7a80aa17f36958713cce2d7159cfafa2316e63006925b2b07f7f69f3d971d",
+      "lines": 58,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/services/cameraAnalysisStream.test.mjs",
+      "sha256": "bb11280c4a5beb0fa4d2025cd571ffa35dbbf62832dc74fd5a9542acb5e427e5",
+      "lines": 151,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/services/monitoringService.js",
+      "sha256": "893ab30be99fb24bc02afd95841683d2b8313b4da0a49c1d9d954ce48ee7377f",
+      "lines": 25,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/services/safetyAlertService.js",
+      "sha256": "7c5a26e209805537113df662173a1c364d97492a80db7cdad59777177c6997a3",
+      "lines": 24,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/alertActionWindow.js",
+      "sha256": "2d29ec7f47106498ea96508b07f4c035b115c2723707231cc7393c9a833ab6a9",
+      "lines": 15,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/alertActionWindow.test.mjs",
+      "sha256": "326de99e886176a98bc35a60b9c3f145981f59a3e1eef099296489a0970438e3",
+      "lines": 28,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/alertState.js",
+      "sha256": "73e1b39582bd96cc31250482ae724ddbbbdde837570e378cdb2ec33742f0df61",
+      "lines": 56,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/alertState.test.mjs",
+      "sha256": "ea3b22784b4e4a4415b2a46dd0aa37bcac812897546781439dd41570f1b705b5",
+      "lines": 57,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/backendCameraDiagnostics.js",
+      "sha256": "dd37874bc7d6a5d648195783d9b7e7d6484e159a8b8b57cb82d85ad62b50e59a",
+      "lines": 45,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/backendCameraDiagnostics.test.mjs",
+      "sha256": "21eb0e51fd44fe60df1f431c34d7ee36ccf7ccd45231560cca0f3b02fb2a32f6",
+      "lines": 62,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraAnalysisState.js",
+      "sha256": "9b14fe328358508a7c6551e7296443551a1cbcda63ef33ae994c99ef9870ab2e",
+      "lines": 41,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraAnalysisState.test.mjs",
+      "sha256": "be50d93131beac34f9e500b465a1dca6c55d98e207a2f616cb422aea00d683b1",
+      "lines": 60,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraBoxInterpolation.js",
+      "sha256": "a22646e847ff12ef120f2177aba91af7cf76009c2b4cb772b78c41710d0d9f31",
+      "lines": 42,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraBoxInterpolation.test.mjs",
+      "sha256": "12a2bee5eb88a6574f92eb33b9278378ad9acfcf7dcee637a69b3e9ba690f4bf",
+      "lines": 47,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraCapturePlan.js",
+      "sha256": "33bdcce9c20ccd5a76ec855aad2360852272e55c2e226be3fdf42779c535c385",
+      "lines": 15,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraCapturePlan.test.mjs",
+      "sha256": "3c62ab2edc7b05c6188d987cab840b938dbfaafd138b92cbd261c0e9abe8e3a2",
+      "lines": 26,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraDiagnostics.js",
+      "sha256": "b0a91010ffb125cbc33805696719213172d3904d6cf04bb12b3892ace3935db9",
+      "lines": 68,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraDiagnostics.test.mjs",
+      "sha256": "64b60288aa1eb648b111385c6f425f6061c17e03235c25f6f1e701bda163c3ce",
+      "lines": 67,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraPlayoutBuffer.js",
+      "sha256": "08cde453f355aead4e403d42040ed2357d27412dd7cf8378c873d7eb7aace828",
+      "lines": 49,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraPlayoutBuffer.test.mjs",
+      "sha256": "c6b8e420a730ae9893796ad797e29044d1a65c0d5a355239761200dab684d779",
+      "lines": 111,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraRiskFrameBuffer.js",
+      "sha256": "cc4f56745109b9fd2ae51352b009096d88b8eed372478ed22e093f5e1e2a7414",
+      "lines": 153,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraRiskFrameBuffer.test.mjs",
+      "sha256": "78a3196759b02b898ddd50995f81d68fbb702259b00c0345f287ec46f0c5be9b",
+      "lines": 241,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraSearch.js",
+      "sha256": "2212ac570d2ac0d7e108397aa0c409e7d64be2cc5fafbec7f10df9979982ee7d",
+      "lines": 10,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraSearch.test.mjs",
+      "sha256": "2a1c6cbd587041988da042b931c391e348b4ed9598d4e5adaa300eaefbf53013",
+      "lines": 35,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/criticalAnnouncement.js",
+      "sha256": "b3572b224b8fbaa1848bc515c9c92179e024dbff12b1c2dff4df5e6e614200c7",
+      "lines": 5,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/criticalAnnouncement.test.js",
+      "sha256": "bbe20e645cdfa59d068a898f8b6fc664145a2d9f4a2306eed9bd78f585085cff",
+      "lines": 24,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/drawVideoRisks.js",
+      "sha256": "5d70a3ebc49e05f383f6ea020d7b96cd701b70f0519288a9c19000b034e76e63",
+      "lines": 45,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/drawVideoRisks.test.mjs",
+      "sha256": "dd97017997eeb09da85ef274c9e785de6b5b454a770b3e825f5b610ab2de9fc8",
+      "lines": 35,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/liveAlertActions.js",
+      "sha256": "fd10d9c11639cd07507b386df9385f54acbfb83ac4bca6eb65cbe47e966b9ae0",
+      "lines": 62,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/liveAlertActions.test.mjs",
+      "sha256": "5ca868db31ca80e6fa553a8c46c6c0218486362414ca9f69ee6c94694bed7fc3",
+      "lines": 84,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/localAlertEcho.js",
+      "sha256": "225ea5a425fe455358bb748666fea2efa344167bbe80b8cdccc4577349e20d76",
+      "lines": 25,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/localAlertEcho.test.mjs",
+      "sha256": "ef2d1293a4263086c1b933bfae17b07c39bc8cf108deaa04f0d5cdc88ad968c7",
+      "lines": 24,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/popupLifetime.js",
+      "sha256": "f1f348bbf4287a0d74a9ae2f10eccb38a6cb030407b12e5b13fe3fe9cfd89504",
+      "lines": 1,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/safetyAudit.test.mjs",
+      "sha256": "0483244dccc91f09fcc35f73a8291bef7ecaae5fbc8a49348f08e937b3bb8d23",
+      "lines": 293,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/pages/admin/safety/ActivateAlertPage.jsx",
+      "sha256": "b5c70fd03c690d97b3cf68a1a29893558703637a07dc2757188b4a9d4493a388",
+      "lines": 315,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/pages/admin/safety/CameraListPage.jsx",
+      "sha256": "b1997c0150562c0c29c3ba4ad01b95b8d9beb5cd7377fd73d7d4e4e47b37591e",
+      "lines": 109,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/pages/admin/safety/CameraListPage.test.mjs",
+      "sha256": "6d50f62e504618d0f535550089d301637906a823462986df0fedbf855f59d5b9",
+      "lines": 159,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/pages/admin/safety/IncidentHistoryPage.jsx",
+      "sha256": "8d8106e887b6deeb339fde089081ace38affd7af66e20e89cbf76423d0ff2315",
+      "lines": 404,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/pages/admin/safety/MonitoringAlertsPage.jsx",
+      "sha256": "3fcce1aa4586f46fa761e27e8464b97df68d9b25125da917b1a237f54bfe2dd6",
+      "lines": 5,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/pages/admin/safety/ThresholdsPage.jsx",
+      "sha256": "66ea217759b67b0c3238d47465a97c30de01fb4db9fd844787f24ec7ddc34bc2",
+      "lines": 151,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/services/signalrClient.test.mjs",
+      "sha256": "8ba2fa5bf500a32b2fd84076d7102d4f68f63c415f3ca713f0b5be05bd61f69e",
+      "lines": 90,
+      "functions": [],
+      "role": "Executable test"
+    },
+    {
+      "file": "frontend/thanh-minh-smart-pool/src/testing/safetyCase.mjs",
+      "sha256": "d36fe317e226018fe93f472c6af7d1ad6c43ff4921775a8c8a730b5d319b8d40",
+      "lines": 17,
+      "functions": [],
+      "role": "Production dependency, fixture, runner or audit tooling"
+    }
+  ],
+  "limitation": "External legacy harness and official SRS are unavailable; no content review is claimed for either."
+}

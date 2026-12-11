@@ -9,6 +9,7 @@ public sealed class CameraAccessUnitTests
     [InlineData("CAM-UT-001-01", "H264", 7, 8, 5)]
     [InlineData("CAM-UT-001-02", "H265", 32, 33, 19)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void ParameterOnlyPackets_DoNotBecomeVideoFrames_ButRemainAvailableForNextKeyframe(string testCaseId, string codec, int first, int second, int picture)
     {

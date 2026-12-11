@@ -9,6 +9,7 @@ public sealed class RiskDecisionEngineTests
 
     [Fact(DisplayName = "RISK-UT-010-01 | ActiveTrackIds_KeepSkippedObservationsDistinctFromConfirmedRecovery")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RISK-UT-010-01")]
     public void ActiveTrackIds_KeepSkippedObservationsDistinctFromConfirmedRecovery()
@@ -30,6 +31,7 @@ public sealed class RiskDecisionEngineTests
 
     [Fact(DisplayName = "RISK-UT-011-01 | Observe_SingleDrowningFrame_DoesNotTrigger")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RISK-UT-011-01")]
     public void Observe_SingleDrowningFrame_DoesNotTrigger()
@@ -40,6 +42,7 @@ public sealed class RiskDecisionEngineTests
 
     [Fact(DisplayName = "RISK-UT-012-01 | Observe_SustainedLowConfidence_DoesNotTrigger")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RISK-UT-012-01")]
     public void Observe_SustainedLowConfidence_DoesNotTrigger()
@@ -52,6 +55,7 @@ public sealed class RiskDecisionEngineTests
 
     [Fact(DisplayName = "RISK-UT-013-01 | SustainedRisk_EscalatesWithinSameEpisode_AfterHold")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RISK-UT-013-01")]
     public void SustainedRisk_EscalatesWithinSameEpisode_AfterHold()
@@ -71,6 +75,7 @@ public sealed class RiskDecisionEngineTests
 
     [Fact(DisplayName = "RISK-UT-014-01 | Critical_RemainsLatchedInWarningBand_AndAfterShortObservationGap")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RISK-UT-014-01")]
     public void Critical_RemainsLatchedInWarningBand_AndAfterShortObservationGap()
@@ -97,6 +102,7 @@ public sealed class RiskDecisionEngineTests
 
     [Fact(DisplayName = "RISK-UT-015-01 | ChangedTrack_StartsItsOwnWarning_WhileOriginalTrackKeepsCritical")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RISK-UT-015-01")]
     public void ChangedTrack_StartsItsOwnWarning_WhileOriginalTrackKeepsCritical()
@@ -116,6 +122,7 @@ public sealed class RiskDecisionEngineTests
 
     [Fact(DisplayName = "RISK-UT-016-01 | MissingTracking_DoesNotCountAsNormal_OrSatisfyCriticalHold")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RISK-UT-016-01")]
     public void MissingTracking_DoesNotCountAsNormal_OrSatisfyCriticalHold()
@@ -132,6 +139,7 @@ public sealed class RiskDecisionEngineTests
 
     [Fact(DisplayName = "RISK-UT-017-01 | RecoveryRequiresSustainedEvidence_ThenNewEpisodeAndCooldown")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RISK-UT-017-01")]
     public void RecoveryRequiresSustainedEvidence_ThenNewEpisodeAndCooldown()
@@ -152,6 +160,7 @@ public sealed class RiskDecisionEngineTests
 
     [Fact(DisplayName = "RISK-UT-018-01 | TracksAndVideoTimestamps_AreIndependentOfCpuTime")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RISK-UT-018-01")]
     public void TracksAndVideoTimestamps_AreIndependentOfCpuTime()

@@ -10,6 +10,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "MSA-HI-IT-005-01 | SearchIncidents_FirstPage_ReturnsSummaryBeforePagination")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-005-01")]
     public async Task SearchIncidents_FirstPage_ReturnsSummaryBeforePagination()
@@ -31,6 +32,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-HI-IT-006-01 | SearchIncidents_ManualResolvedProfile_ReturnsNormalizedProjection")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-006-01")]
     public async Task SearchIncidents_ManualResolvedProfile_ReturnsNormalizedProjection()
@@ -48,6 +50,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-HI-IT-007-01 | SearchIncidents_IncidentCode_ReturnsMatchingIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-007-01")]
     public async Task SearchIncidents_IncidentCode_ReturnsMatchingIncident()
@@ -62,6 +65,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CAM-IT-005-01 | SearchIncidents_CameraSeverityAndTimeRange_ReturnsMatchingIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-IT-005-01")]
     public async Task SearchIncidents_CameraSeverityAndTimeRange_ReturnsMatchingIncident()
@@ -77,6 +81,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-HI-IT-008-01 | SearchIncidents_SecondPage_ReturnsNextIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-008-01")]
     public async Task SearchIncidents_SecondPage_ReturnsNextIncident()
@@ -90,6 +95,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-HI-IT-009-01 | SearchIncidents_UnmatchedSearch_ReturnsEmptyPage")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-009-01")]
     public async Task SearchIncidents_UnmatchedSearch_ReturnsEmptyPage()
