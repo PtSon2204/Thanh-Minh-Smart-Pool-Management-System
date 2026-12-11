@@ -6,14 +6,14 @@ import { refreshSession } from '../services/apiClient'
 import { getSessionRoles } from '../features/auth/utils/sessionRoles'
 import { useTodayWaterQualityGate } from '../features/waterQuality/hooks/useTodayWaterQualityGate'
 
-export default function ProtectedRoute({ allowedRoles, redirectTo, children }) {
+export default function ProtectedRoute({ allowedRoles, redirectTo, forbiddenRedirectTo, children }) {
   const session = useAuthStore((state) => state.session)
   const [refreshFailed, setRefreshFailed] = useState(false)
   const location = useLocation()
   const waterGate = useTodayWaterQualityGate()
   const isWaterQualityRoute = location.pathname === '/admin/water-quality'
   const unauthenticatedRedirectTo = redirectTo ?? '/dang-nhap'
-  const forbiddenRedirectTo = redirectTo ?? '/401'
+  const forbiddenDestination = forbiddenRedirectTo ?? redirectTo ?? '/401'
 
   const hasToken = hasValidAccessToken(session) || hasValidRefreshToken(session)
 
@@ -66,7 +66,7 @@ export default function ProtectedRoute({ allowedRoles, redirectTo, children }) {
     if (!normalizedAllowedRoles.some((role) => userRoles.includes(role))) {
       return (
         <Navigate
-          to={forbiddenRedirectTo}
+          to={forbiddenDestination}
           replace
           state={{
             from: location,
