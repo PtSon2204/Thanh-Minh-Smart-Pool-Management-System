@@ -7,7 +7,10 @@ namespace SmartPool.IntegrationTests.SafetyMonitoring;
 
 public sealed partial class SafetyMonitoringTests
 {
-    [Fact, Trait("PlanId", "LEG-02")]
+    [Fact(DisplayName = "MSA-HI-IT-004-01 | RemoveVideoAnalysisMigration_DeletesUploadRows_PreservesLiveAndIncident_AndDropsLegacySchema"), Trait("PlanId", "LEG-02")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    [Trait("TestCaseId", "MSA-HI-IT-004-01")]
     public async Task RemoveVideoAnalysisMigration_DeletesUploadRows_PreservesLiveAndIncident_AndDropsLegacySchema()
     {
         await using var db = new SmartPoolDbContext(options);
@@ -29,7 +32,8 @@ public sealed partial class SafetyMonitoringTests
         await using var verify = new SmartPoolDbContext(options);
         Assert.False(await verify.Warnings.AnyAsync(x => x.Id == upload));
         var warning = await verify.Warnings.AsNoTracking().SingleAsync(x => x.Id == live);
-        Assert.Equal("ACKNOWLEDGED", warning.Status); Assert.Equal(incident, warning.IncidentId);
+        Assert.Equal("ACKNOWLEDGED", warning.Status);
+        Assert.Equal(incident, warning.IncidentId);
         Assert.Equal(live, (await verify.Incidents.AsNoTracking().SingleAsync()).WarningId);
         var obsolete = await verify.Database.SqlQueryRaw<int>("""
             SELECT count(*)::int AS "Value" FROM information_schema.columns

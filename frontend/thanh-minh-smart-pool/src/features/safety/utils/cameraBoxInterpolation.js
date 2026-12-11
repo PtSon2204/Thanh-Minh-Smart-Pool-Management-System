@@ -20,16 +20,16 @@ export function interpolateCameraBox(before, after, progress, previous, followin
   const hasPrevious = previousGap > 0 && previousGap <= 90000
   const hasFollowing = followingGap > 0 && followingGap <= 90000
   if (duration <= 0 || !hasPrevious && !hasFollowing)
-    return before.box.map((value, index) => value + (after.box[index] - value) * t)
+    return before.box.map((value, index) => value + (after.box[index] - value) * t)// nội suy tuyến tính nếu không có dữ liệu trước hoặc sau
   const start = geometry(before.box), end = geometry(after.box)
   const earlier = hasPrevious ? geometry(previous.box) : null
   const later = hasFollowing ? geometry(following.box) : null
   const values = start.map((value, index) => {
     const slope = (end[index] - value) / duration
     if (slope === 0) return value
-    let first = earlier ? tangent((value - earlier[index]) / previousGap, slope, previousGap, duration) : slope
-    let last = later ? tangent(slope, (later[index] - end[index]) / followingGap, duration, followingGap) : slope
-    const magnitude = Math.hypot(first / slope, last / slope)
+    let first = earlier ? tangent((value - earlier[index]) / previousGap, slope, previousGap, duration) : slope//độ dốc của đoạn trước
+    let last = later ? tangent(slope, (later[index] - end[index]) / followingGap, duration, followingGap) : slope//độ dốc của đoạn sau
+    const magnitude = Math.hypot(first / slope, last / slope)//giới hạn độ dốc để tránh quá dốc, vượt ngoài biên độ
     if (magnitude > 3) { first *= 3 / magnitude; last *= 3 / magnitude }
     const t2 = t * t, t3 = t2 * t
     const result = (2 * t3 - 3 * t2 + 1) * value + (t3 - 2 * t2 + t) * duration * first
@@ -37,6 +37,6 @@ export function interpolateCameraBox(before, after, progress, previous, followin
     return clamp(result, Math.min(value, end[index]), Math.max(value, end[index]))
   })
   const width = clamp(values[2], .000001, 1), height = clamp(values[3], .000001, 1)
-  const x = clamp(values[0], width / 2, 1 - width / 2), y = clamp(values[1], height / 2, 1 - height / 2)
-  return [x - width / 2, y - height / 2, x + width / 2, y + height / 2]
+  const x = clamp(values[0], width / 2, 1 - width / 2), y = clamp(values[1], height / 2, 1 - height / 2)//tránh vượt ra ngoài khung hình
+  return [x - width / 2, y - height / 2, x + width / 2, y + height / 2]//chuyển đổi từ tâm và kích thước sang tọa độ hộp
 }

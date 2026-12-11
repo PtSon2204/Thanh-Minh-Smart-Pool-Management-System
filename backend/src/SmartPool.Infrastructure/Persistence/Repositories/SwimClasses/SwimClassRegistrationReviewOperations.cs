@@ -38,15 +38,15 @@ public sealed partial class SwimClassOperations
             await EnsureNoConfirmedClassConflictForStudentAsync(
                 request.ClassId, registration.CustomerUserId, cancellationToken);
 
-            var hasFutureSession = await context.ClassSessions.AsNoTracking()
-                .AnyAsync(item => item.ClassId == request.ClassId &&
-                    item.Status == "Scheduled" && item.StartsAt > now,
-                    cancellationToken);
+            var firstSessionStartsAt = await context.ClassSessions.AsNoTracking()
+                .Where(item => item.ClassId == request.ClassId && item.Status != "Cancelled")
+                .MinAsync(item => (DateTime?)item.StartsAt, cancellationToken);
             var confirmedCount = await context.ClassRegistrations.AsNoTracking()
                 .CountAsync(item => item.ClassId == request.ClassId &&
                     item.Status == "Confirmed", cancellationToken);
+            now = timeProvider.GetUtcNow().UtcDateTime;
             ClassRegistrationReviewPolicy.EnsureCanAccept(swimClass.Status,
-                hasFutureSession, confirmedCount, swimClass.Capacity);
+                firstSessionStartsAt, now, confirmedCount, swimClass.Capacity);
         }
 
         var note = string.IsNullOrWhiteSpace(request.ReviewNote)

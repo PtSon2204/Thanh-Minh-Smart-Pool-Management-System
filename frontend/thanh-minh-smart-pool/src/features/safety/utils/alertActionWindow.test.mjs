@@ -1,4 +1,5 @@
-import test from 'node:test'
+import { safetyTest } from '../../../testing/safetyCase.mjs'
+const test = safetyTest(import.meta.url)
 import assert from 'node:assert/strict'
 import { canHandleAlert } from './alertActionWindow.js'
 import { ALERT_POPUP_LIFETIME_MS } from './popupLifetime.js'
@@ -25,4 +26,3 @@ test('handled, invalid and future timestamps cannot offer acknowledgement or can
   assert.equal(canHandleAlert(alert(0, { observedAt: 'invalid' }), now), false)
   assert.equal(canHandleAlert(alert(-1000), now), false)
 })
-

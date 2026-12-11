@@ -2,7 +2,8 @@
 // lẫn thất bại) và tự đăng ký lại nhóm camera sau reconnect. Kết quả được ghi
 // qua cameraDiagnostics (ring buffer bounded, tắt mặc định); fixture dùng object
 // giả trong bộ nhớ để kiểm tra nội dung ghi nhận không phụ thuộc flag build.
-import test from 'node:test'
+import { safetyTest } from '../../../testing/safetyCase.mjs'
+const test = safetyTest(import.meta.url)
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
@@ -122,4 +123,29 @@ test('unsubscribing the last viewer leaves the camera group', async () => {
   leave()
   await f.flush()
   assert.deepEqual(f.invokes.at(-1), { name: 'UnsubscribeCameraAnalysis', args: ['cam-1'] })
+})
+
+test('card and modal share one subscription and closing either keeps the other receiving frames', async () => {
+  const f = fixture()
+  const card = [], modal = []
+  const closeCard = f.context.subscribeCameraAnalysis('CAM-1', value => card.push(value))
+  const closeModal = f.context.subscribeCameraAnalysis('cam-1', value => modal.push(value))
+  await f.flush()
+  assert.equal(f.invokes.filter(value => value.name === 'SubscribeCameraAnalysis').length, 1)
+  const first = { cameraId: 'CAM-1', frameId: 'shared' }
+  f.push(first)
+  assert.deepEqual(card, [first])
+  assert.deepEqual(modal, [first])
+  closeCard()
+  await f.flush()
+  assert.equal(f.invokes.filter(value => value.name === 'UnsubscribeCameraAnalysis').length, 0)
+  const second = { cameraId: 'cam-1', frameId: 'modal-only' }
+  f.push(second)
+  assert.deepEqual(card, [first])
+  assert.deepEqual(modal, [first, second])
+  closeModal()
+  await f.flush()
+  assert.equal(f.invokes.filter(value => value.name === 'UnsubscribeCameraAnalysis').length, 1)
+  f.push({ cameraId: 'cam-1', frameId: 'after-unmount' })
+  assert.deepEqual(modal, [first, second])
 })

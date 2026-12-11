@@ -1,4 +1,5 @@
-import test from 'node:test'
+import { safetyTest } from '../testing/safetyCase.mjs'
+const test = safetyTest(import.meta.url)
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'

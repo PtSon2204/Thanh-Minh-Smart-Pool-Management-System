@@ -124,7 +124,7 @@ coverage*.info
 BenchmarkDotNet.Artifacts/
 publish/
 *.[Pp]ublish.xml
-*.azurePubpubxml
+*.azurePubxml
 *.publishproj
 PublishScripts/
 *.mdf

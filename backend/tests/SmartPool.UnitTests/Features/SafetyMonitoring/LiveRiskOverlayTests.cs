@@ -7,14 +7,20 @@ public sealed class LiveRiskOverlayTests
 {
     private static TrackedDetection Detection(double confidence = .9, double left = .1) => new("person", "drowning", confidence, [left, .1, left + .2, .5]);
 
-    [Fact]
+    [Fact(DisplayName = "MSA-AL-UT-019-01 | ConfidenceDip_KeepsPairedPixelsAndNewViewerMetadata_WithoutCreatingRiskEvidence")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "MSA-AL-UT-019-01")]
     public void ConfidenceDip_KeepsPairedPixelsAndNewViewerMetadata_WithoutCreatingRiskEvidence()
     {
-        var engine = new RiskDecisionEngine(new()); var overlay = new LiveRiskOverlay();
-        for (var second = 0; second <= 5; second++) {
+        var engine = new RiskDecisionEngine(new());
+        var overlay = new LiveRiskOverlay();
+        for (var second = 0; second <= 5; second++)
+        {
             TrackedDetection[] detections = [Detection()];
             overlay.Update(second, detections, engine.Observe(second, detections), engine.ActiveTrackIds());
         }
+
         TrackedDetection[] faint = [Detection(.4, .3)];
         var decisions = engine.Observe(5.1, faint);
         var display = overlay.Update(5.1, faint, decisions, engine.ActiveTrackIds());
@@ -26,7 +32,10 @@ public sealed class LiveRiskOverlayTests
         Assert.Equal(current, Assert.Single(display.Rendered));
     }
 
-    [Fact]
+    [Fact(DisplayName = "MSA-AL-UT-020-01 | MissingPerson_DoesNotSeedNewViewersOrRenewHold_AndRecoveryRemovesColour")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "MSA-AL-UT-020-01")]
     public void MissingPerson_DoesNotSeedNewViewersOrRenewHold_AndRecoveryRemovesColour()
     {
         var overlay = new LiveRiskOverlay();
@@ -39,20 +48,24 @@ public sealed class LiveRiskOverlayTests
         Assert.Empty(overlay.Update(.4, [Detection(.4)], [], []).Rendered);
     }
 
-    [Fact]
+    [Fact(DisplayName = "MSA-AL-UT-021-01 | MissingDetection_AtFourHundredMilliseconds_KeepsLatchedRiskVisible")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "MSA-AL-UT-021-01")]
     public void MissingDetection_AtFourHundredMilliseconds_KeepsLatchedRiskVisible()
     {
         var overlay = new LiveRiskOverlay();
         RiskDecision[] risk = [new("person", "episode", "CRITICAL", .9, 0, [.1, .1, .3, .5])];
         overlay.Update(0, [Detection()], risk, ["person"]);
-
         var missing = overlay.Update(.4, [], [], ["person"]);
-
         Assert.Equal("CRITICAL", Assert.Single(missing.Rendered).Severity);
         Assert.Empty(missing.Current);
     }
 
-    [Fact]
+    [Fact(DisplayName = "MSA-AL-UT-022-01 | TrackingSessionReset_NeverTransfersOldRiskToReusedTrackId")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Unit")]
+    [Trait("TestCaseId", "MSA-AL-UT-022-01")]
     public void TrackingSessionReset_NeverTransfersOldRiskToReusedTrackId()
     {
         var overlay = new LiveRiskOverlay();

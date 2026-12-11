@@ -18,17 +18,88 @@ namespace SmartPool.IntegrationTests.SafetyMonitoring;
 
 public sealed partial class SafetyMonitoringTests
 {
-    [SafetyReportBrowserFact]
-    public async Task RealBrowser_EdgeCases_UseHttpHubDatabaseAndLiveWebRtc_ForTimersRacesRolesAndCleanup()
-        => await RunBrowserEdgeScenarioAsync(false);
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-01 | LiveRisk_OperatorAndNonOperatorSessions_ReceiveOnlyAuthorizedPopups")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-001-01-01")]
+    [Trait("PlanId", "UI-01")]
+    public async Task LiveRisk_OperatorAndNonOperatorSessions_ReceiveOnlyAuthorizedPopups() => await RunBrowserEdgeScenarioAsync(false, scenario: "roles");
 
-    [SafetyReportBrowserFact]
-    public async Task RealBrowser_OverlayMetadata_UsesDecodedRtpAndRejectsStaleSessionGeometry()
-        => await RunBrowserEdgeScenarioAsync(true);
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-02 | LiveRisk_DelayedWarningResponse_PreservesCriticalEscalation")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-001-01-02")]
+    [Trait("PlanId", "UI-01")]
+    public async Task LiveRisk_DelayedWarningResponse_PreservesCriticalEscalation() => await RunBrowserEdgeScenarioAsync(false, scenario: "stale-http");
 
-    [SafetyReportBrowserFact]
-    public async Task RealBrowser_AlertList_ActionsFollowOwnLiveEpisode_AfterPopupDismissal()
-        => await RunBrowserEdgeScenarioAsync(false, listActionsOnly: true);
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-03 | LiveRisk_RefreshedThenSilent_UsesTenSecondFallbackExpiry")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-001-01-03")]
+    [Trait("PlanId", "UI-02")]
+    public async Task LiveRisk_RefreshedThenSilent_UsesTenSecondFallbackExpiry() => await RunBrowserEdgeScenarioAsync(false, scenario: "expiry");
+
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-04 | LiveRisk_AnotherOperatorViewsCamera_PreservesSharedAlertAndLivePixels")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-001-01-04")]
+    [Trait("PlanId", "UI-03")]
+    [Trait("PlanId", "UI-04")]
+    public async Task LiveRisk_AnotherOperatorViewsCamera_PreservesSharedAlertAndLivePixels() => await RunBrowserEdgeScenarioAsync(false, scenario: "co-view");
+
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-05 | AcknowledgedIncident_RebroadcastAfterRemount_DoesNotRepeatSpeech")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-001-01-05")]
+    [Trait("PlanId", "UI-06")]
+    public async Task AcknowledgedIncident_RebroadcastAfterRemount_DoesNotRepeatSpeech() => await RunBrowserEdgeScenarioAsync(false, scenario: "speech");
+
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-06 | AcknowledgeIncident_WithoutSpeechApi_StillCommits")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-001-01-06")]
+    [Trait("PlanId", "UI-06")]
+    public async Task AcknowledgeIncident_WithoutSpeechApi_StillCommits() => await RunBrowserEdgeScenarioAsync(false, scenario: "no-speech");
+
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-07 | LiveRisk_HubUnavailable_RecoversByPollingAndRequiresSeverityReview")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-001-01-07")]
+    [Trait("PlanId", "RT-02")]
+    public async Task LiveRisk_HubUnavailable_RecoversByPollingAndRequiresSeverityReview() => await RunBrowserEdgeScenarioAsync(false, scenario: "reconnect");
+
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-08 | CameraView_LogoutThenLogin_ReleasesViewAndResubscribes")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-001-01-08")]
+    [Trait("PlanId", "UI-05")]
+    public async Task CameraView_LogoutThenLogin_ReleasesViewAndResubscribes() => await RunBrowserEdgeScenarioAsync(false, scenario: "logout");
+
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-09 | ManualRescue_HttpAndHubEcho_StartsOneAlarmAndTimesOut")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-001-01-09")]
+    [Trait("PlanId", "MAN-04")]
+    public async Task ManualRescue_HttpAndHubEcho_StartsOneAlarmAndTimesOut() => await RunBrowserEdgeScenarioAsync(false, scenario: "manual-timeout");
+
+    [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-10 | ManualRescue_NetworkUnavailable_ShowsUnsavedAlarmAndAllowsStop")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "RT-AT-001-01-10")]
+    [Trait("PlanId", "MAN-04")]
+    public async Task ManualRescue_NetworkUnavailable_ShowsUnsavedAlarmAndAllowsStop() => await RunBrowserEdgeScenarioAsync(false, scenario: "manual-network");
+
+    [SafetyReportBrowserFact(DisplayName = "CAM-AT-001-01 | RealBrowser_OverlayMetadata_UsesDecodedRtpAndRejectsStaleSessionGeometry")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "CAM-AT-001-01")]
+    public async Task RealBrowser_OverlayMetadata_UsesDecodedRtpAndRejectsStaleSessionGeometry() => await RunBrowserEdgeScenarioAsync(true);
+
+    [SafetyReportBrowserFact(DisplayName = "MSA-AL-AT-002-01 | RealBrowser_AlertList_ActionsFollowOwnLiveEpisode_AfterPopupDismissal")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Acceptance")]
+    [Trait("TestCaseId", "MSA-AL-AT-002-01")]
+    public async Task RealBrowser_AlertList_ActionsFollowOwnLiveEpisode_AfterPopupDismissal() => await RunBrowserEdgeScenarioAsync(false, listActionsOnly: true);
 
     private sealed class BrowserEpisodeAnalysisReader(Func<CameraAnalysisDto?> current) : ICameraAnalysisReader
     {
@@ -38,7 +109,7 @@ public sealed partial class SafetyMonitoringTests
         public byte[]? Frame(Guid id, string frameId) => null;
     }
 
-    private async Task RunBrowserEdgeScenarioAsync(bool overlayOnly, bool listActionsOnly = false)
+    private async Task RunBrowserEdgeScenarioAsync(bool overlayOnly, bool listActionsOnly = false, string? scenario = null)
     {
         await using var source = await LocalRtspCamera.StartAsync(CameraTestEnvironment.GetRequiredFfmpeg());
         source.UseRealtimeClock = true;
@@ -101,12 +172,12 @@ public sealed partial class SafetyMonitoringTests
             var created = await http.PostAsJsonAsync("/api/equipments", new { name = "Browser edge camera", category = "Camera", location = "Browser Edge Pool", cameraConnection = new { protocol = "RTSP", streamUrl = source.Url } });
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
             using var camera = JsonDocument.Parse(await created.Content.ReadAsStringAsync()); liveId = camera.RootElement.GetProperty("id").GetGuid();
-            var output = Path.Combine(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS")!, listActionsOnly ? "list-browser" : overlayOnly ? "overlay-browser" : "edge-browser"); Directory.CreateDirectory(output);
+            var output = Path.Combine(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS")!, listActionsOnly ? "list-browser" : overlayOnly ? "overlay-browser" : scenario ?? "edge-browser"); Directory.CreateDirectory(output);
             var start = new ProcessStartInfo("node") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
-            start.ArgumentList.Add(Path.Combine(RepositoryRoot(), "tools/testing/safety-browser-edges.mjs"));
+            start.ArgumentList.Add(Path.Combine(RepositoryRoot(), "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/Browser/safety-browser-edges.mjs"));
             using var child = Process.Start(start)!;
             var stdout = child.StandardOutput.ReadToEndAsync(); var stderr = child.StandardError.ReadToEndAsync();
-            await child.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), identities, root = RepositoryRoot(), output, cameraId = liveId, overlayOnly, listActionsOnly })); child.StandardInput.Close();
+            await child.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), identities, root = RepositoryRoot(), output, cameraId = liveId, overlayOnly, listActionsOnly, scenario })); child.StandardInput.Close();
             try { await child.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(7)); }
             catch { try { if (!child.HasExited) child.Kill(true); } catch (InvalidOperationException) { } throw; }
             var log = Regex.Replace(await stdout + await stderr, @"eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}", "[REDACTED_TEST_JWT]");
@@ -120,8 +191,8 @@ public sealed partial class SafetyMonitoringTests
             }
             foreach (var id in result.RootElement.GetProperty("ackIds").EnumerateArray())
                 Assert.Equal(1, await verify.Incidents.CountAsync(x => x.WarningId == id.GetGuid()));
-            Assert.Equal(result.RootElement.GetProperty("ackIds").GetArrayLength() + (overlayOnly || listActionsOnly ? 0 : 1), await verify.Incidents.CountAsync());
-            if (!overlayOnly && !listActionsOnly) Assert.Equal("Pending", (await verify.Incidents.AsNoTracking().SingleAsync(x => x.WarningId == null)).Status);
+            Assert.Equal(result.RootElement.GetProperty("ackIds").GetArrayLength() + (scenario == "manual-timeout" ? 1 : 0), await verify.Incidents.CountAsync());
+            if (scenario == "manual-timeout") Assert.Equal("Pending", (await verify.Incidents.AsNoTracking().SingleAsync(x => x.WarningId == null)).Status);
         } finally { await app.StopAsync(); }
     }
 }

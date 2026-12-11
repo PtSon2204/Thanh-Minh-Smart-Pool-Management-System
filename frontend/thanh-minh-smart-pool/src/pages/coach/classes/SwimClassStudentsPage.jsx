@@ -29,7 +29,8 @@ export default function SwimClassStudentsPage() {
             <div><small>QUẢN LÝ LỚP DẠY BƠI</small><h1>Học viên đăng ký · {detail.data.name}</h1></div>
           </div>
         </header>
-        <SwimClassStudents classId={classId} readOnly={detail.data.status !== 'Active'} />
+        <SwimClassStudents classId={classId} sessions={detail.data.sessions}
+          readOnly={!['Registering', 'Active'].includes(detail.data.status)} />
       </>}
     </main>
   </ConfigProvider>

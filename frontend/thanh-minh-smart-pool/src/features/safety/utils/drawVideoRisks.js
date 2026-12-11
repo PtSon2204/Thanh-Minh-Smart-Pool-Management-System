@@ -17,7 +17,7 @@ export function drawVideoRisks(canvas, video, risks, frame) {
   const scale = Math.min(width / sourceWidth, height / sourceHeight)
   const imageWidth = sourceWidth * scale
   const imageHeight = sourceHeight * scale
-  const left = (width - imageWidth) / 2
+  const left = (width - imageWidth) / 2//tính toán vị trí để căn giữa hình ảnh trong canvas
   const top = (height - imageHeight) / 2
   if (frame) {
     ctx.fillStyle = '#000'

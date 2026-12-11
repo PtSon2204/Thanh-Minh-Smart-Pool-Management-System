@@ -1,0 +1,404 @@
+[
+  {
+    "original_method": "SafetyOperatorCanViewAlertDetailsAndUnknownAlertReturnsNotFound",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+    "new_methods": [
+      "GetAlertDetails_ExistingAlert_ReturnsOk",
+      "GetAlertDetails_UnknownAlert_ReturnsNotFound",
+      "GetAlertDetails_WithoutAuthentication_ReturnsUnauthorized"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "SafetyOperatorCanReadIncidentDetailsByIdAndUnknownIncidentReturnsNotFound",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+    "new_methods": [
+      "GetIncidentDetails_ExistingIncident_ReturnsOk",
+      "GetIncidentDetails_UnknownIncident_ReturnsNotFound",
+      "GetIncidentDetails_SalesRole_ReturnsForbidden"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "SafetyOperatorCanViewFilteredIncidentHistory",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+    "new_methods": [
+      "GetIncidentHistory_AllowedRole_ReturnsFilteredPage",
+      "GetIncidentHistory_SalesRole_ReturnsForbidden"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "LifeguardCanActivateRescueAlertAndInvalidOrUnauthorizedRequestsAreRejected",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+    "new_methods": [
+      "ActivateRescue_LifeguardRequest_PersistsPendingIncident",
+      "ActivateRescue_WithoutAuthentication_ReturnsUnauthorized",
+      "ActivateRescue_SalesRole_ReturnsForbidden",
+      "ActivateRescue_BlankZone_ReturnsBadRequest"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "CancelFromStaleWarningPopup_RequiresReviewOfEscalatedCritical",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+    "new_methods": [
+      "CancelAlert_MissingSeverity_ReturnsBadRequest",
+      "CancelAlert_StaleWarningSeverity_ReturnsConflict",
+      "CancelAlert_ReviewedCriticalSeverity_ReturnsOK"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "WarningPopupEscalatedBeforeClick_RequiresReviewInsteadOfCreatingAnIncident",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+    "new_methods": [
+      "AcknowledgeAlert_MissingSeverity_ReturnsBadRequest",
+      "AcknowledgeAlert_StaleWarningSeverity_ReturnsConflict",
+      "AcknowledgeAlert_ReviewedCriticalSeverity_ReturnsOK"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "AcknowledgeCriticalLive_PersistsInIncidentHistory_AndCannotCreateDuplicate",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ManageSafetyAlertsApiTests.cs",
+    "new_methods": [
+      "AcknowledgeCritical_AllowedRole_PersistsLinkedIncidentHistory",
+      "AcknowledgeCritical_AlreadyAcknowledged_ReturnsConflictWithoutDuplicate"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "InvalidFilterBounds_RejectBeforeReadingAlerts",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertFilterValidationTests.cs",
+    "new_methods": [
+      "GetAlerts_InvalidFilter_RejectsBeforeReadingAlerts"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "SingleFrameAndLowConfidence_DoNotTrigger",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/RiskDecisionEngineTests.cs",
+    "new_methods": [
+      "Observe_SingleDrowningFrame_DoesNotTrigger",
+      "Observe_SustainedLowConfidence_DoesNotTrigger"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "HttpEndpoints_EnforceRoles_JwtAndQueryValidation",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringApiTests.cs",
+    "new_methods": [
+      "GetSafetyResource_Anonymous_ReturnsUnauthorized",
+      "GetSafetyResource_SalesRole_ReturnsForbidden",
+      "GetSafetyResource_AllowedRole_ReturnsOk",
+      "GetSafetyResource_InvalidQuery_ReturnsBadRequest",
+      "SafetyBrowser_ConfiguredLegacyHarness_EnforcesOperatorAccess"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "ThresholdsEndpoint_ReadsForOperators_WritesForAdmins_AndHotReloads",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringApiTests.cs",
+    "new_methods": [
+      "SaveSafetyThresholds_AdminRequest_CommitsVersionAndHotReloads",
+      "GetSafetyThresholds_Anonymous_ReturnsUnauthorized",
+      "GetSafetyThresholds_SalesRole_ReturnsForbidden",
+      "GetSafetyThresholds_Lifeguard_ReturnsOK",
+      "SaveSafetyThresholds_Lifeguard_ReturnsForbidden",
+      "SaveSafetyThresholds_ConfidenceAboveOne_ReturnsBadRequest"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "RejectedAlertAction_DoesNotChangePendingWarning_AndMissingAlertReturns404",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringContractsTests.cs",
+    "new_methods": [
+      "HandleAlert_InvalidExpectedSeverity_ReturnsBadRequestWithoutMutation",
+      "HandleAlert_UnknownAlert_ReturnsNotFoundWithoutMutation"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "LegacyImagelessAlert_RejectsAcknowledgement_ButAllowsCancellationWithoutIncident",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringRecoveryTests.cs",
+    "new_methods": [
+      "AcknowledgeAlert_LegacyMissingImage_ReturnsConflictWithoutMutation",
+      "CancelAlert_LegacyMissingImage_CancelsWithoutIncident"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "History_DelegatesValidatedFiltersAndPagingToTheDatabaseReader",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyIncidentFlowTests.cs",
+    "new_methods": [
+      "GetIncidentHistory_ValidatedQuery_DelegatesToReader",
+      "GetIncidentHistory_PageSizeAboveMaximum_RejectsBeforeReader"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "SimulatorRetry_IsFast_AndPhysicalCameraKeepsConfiguredDelay",
+    "source": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+    "new_methods": [
+      "GetReconnectDelay_Simulator_ClampsConfiguredDelay",
+      "GetReconnectDelay_PhysicalCamera_UsesConfiguredSeconds",
+      "GetReconnectDelay_SimulatorDefaults_Uses250Milliseconds"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "Validator_RequiresCameraConfigurationAndRejectsConfigurationOnOtherGroups",
+    "source": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+    "new_methods": [
+      "ValidateCamera_MissingCameraConfiguration_RejectsRequest",
+      "ValidateCamera_CameraConfigurationOnPump_RejectsRequest",
+      "ValidateCamera_LowercaseCameraCategory_AcceptsRequest",
+      "ValidateCamera_CredentialsInStreamUrl_RejectsRequest"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "AddressPolicy_DefaultDeniesAndDoesNotTrustUnpinnedHostnames",
+    "source": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+    "new_methods": [
+      "ValidateAddress_NoAllowlist_RejectsLoopback",
+      "ValidateAddress_UnpinnedHostname_RejectsHostname"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "IncidentReader_ExecutesLegacyProjectionFiltersCountsAndPaginationInPostgres",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyIncidentReaderTests.cs",
+    "new_methods": [
+      "SearchIncidents_FirstPage_ReturnsSummaryBeforePagination",
+      "SearchIncidents_ManualResolvedProfile_ReturnsNormalizedProjection",
+      "SearchIncidents_IncidentCode_ReturnsMatchingIncident",
+      "SearchIncidents_CameraSeverityAndTimeRange_ReturnsMatchingIncident",
+      "SearchIncidents_SecondPage_ReturnsNextIncident",
+      "SearchIncidents_UnmatchedSearch_ReturnsEmptyPage"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "CameraSearch_MatchesOnlyNameOrLocationIgnoringCaseAndWhitespace",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+    "new_methods": [
+      "SearchCameras_NameOrLocationQuery_ReturnsMatchingRows"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "AlertDetails_ShowHandlerProfileNameWithUsernameFallback",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+    "new_methods": [
+      "GetAlert_UnhandledWarning_HasNoHandlerName",
+      "GetAlert_HandledWarning_UsesProfileName",
+      "GetAlert_HandlerProfileRemoved_FallsBackToUsername"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "OutboxIsBoundedAndInvalidJpegIsNotAccepted",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertSnapshotQueueTests.cs",
+    "new_methods": [
+      "StageSnapshot_InvalidSourceJpeg_RejectsWithoutStaging",
+      "StageSnapshot_FullOutbox_RejectsSeventeenthJob"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "LiveStaging_ReusesRenderedPixels_AndRecoveryPrioritisesLiveCritical",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/AlertSnapshotQueueTests.cs",
+    "new_methods": [
+      "RecoverSnapshots_StagedFrames_PrioritizesCriticalAndPreservesPixels",
+      "StageSnapshot_InvalidRenderedJpeg_RejectsWithoutStaging"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "Search_NormalizesWhitespaceAndChecksNormalizedLength",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraSearchValidationTests.cs",
+    "new_methods": [
+      "NormalizeCameraSearch_EmbeddedWhitespace_RemovesWhitespace",
+      "ValidateCameraSearch_NormalizedLengthAtLimit_AcceptsSearch",
+      "ValidateCameraSearch_LengthAboveLimit_RejectsSearch"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "SafetyEndpoints_ApplyTheSameCaseInsensitiveOperatorBoundary",
+    "source": "backend/tests/SmartPool.UnitTests/Authorization/SafetyAlertsAuthorizationTests.cs",
+    "new_methods": [
+      "AuthorizeSafetyEndpoint_RoleAndAction_EnforcesOperatorBoundary"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "Subscribe_AllowedRolesJoinOnlyRequestedCameraGroup",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisHubTests.cs",
+    "new_methods": [
+      "SubscribeCamera_AllowedRole_JoinsRequestedGroup",
+      "SubscribeCamera_EmptyCameraId_RejectsWithoutJoiningGroup"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "Subscribe_RejectsRolesWithoutCameraPermission",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraAnalysisHubTests.cs",
+    "new_methods": [
+      "SubscribeCamera_WithoutRole_RejectsWithoutJoiningGroup",
+      "SubscribeCamera_SalesRole_RejectsWithoutJoiningGroup"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "ConnectedCamera_TakesPriorityOverOfflineWorkers_AndExpiredDisconnectsReleaseSlots",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyHardeningTests.cs",
+    "new_methods": [
+      "SelectLiveCamera_ConnectedCandidate_TakesPriorityOverOfflineWorker",
+      "SelectLiveCamera_DisconnectedWithinGrace_RetainsWorker",
+      "SelectLiveCamera_DisconnectedBeyondGrace_ReleasesSlot"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "CriticalLiveAcknowledgement_CreatesOneIncident_AndPublishesOnlyAfterCommit",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyMonitoringServiceTests.cs",
+    "new_methods": [
+      "HandleCriticalAlert_FirstAcknowledgement_PublishesLinkedIncidentAfterCommit",
+      "HandleCriticalAlert_RepeatedAcknowledgement_RejectsWithoutDuplicateIncident"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "UTC_IN03_Filters_CriticalUrgentAndInProgress_FilterRecentListProperly",
+    "source": "backend/tests/SmartPool.UnitTests/Features/ManageReports/GetIncidentStatisticsHandlerTests.cs",
+    "new_methods": [
+      "GetIncidentStatistics_CriticalUrgentFilter_ReturnsOnlyCriticalIncident",
+      "GetIncidentStatistics_InProgressFilter_ReturnsOnlyInProgressIncident"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "AlertFilters_ApiReturnsDatabaseOptionsAndHandlerName",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+    "new_methods": [
+      "GetAlertFilterOptions_HandledWarning_ReturnsStoredOptions",
+      "ListAlerts_HandledWarning_ReturnsHandlerProfile"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "AlertFilters_UseDatabaseOptionsAndCombineBeforePagination",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/MonitoringAlertFiltersTests.cs",
+    "new_methods": [
+      "GetAlertFilterOptions_MultipleCameras_ReturnsStoredValuesAndVietnamDate",
+      "ListAlerts_CombinedFilters_AppliesBeforePagination",
+      "ListAlerts_MismatchedArea_ReturnsEmptyPage",
+      "ListAlerts_FromTimeAfterObservation_ExcludesOlderAlert"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "RealRtsp_BadCredentialsAndInvalidVideoDoNotProduceSuccessfulRegistration",
+    "source": "backend/tests/SmartPool.IntegrationTests/ManageEquipments/CameraEquipmentTests.cs",
+    "new_methods": [
+      "PrepareRtsp_WrongCredentials_ReturnsAuthenticationFailure",
+      "PrepareRtsp_InvalidVideo_DoesNotRegisterSource"
+    ],
+    "reason": "Separate independently arranged business/validation/authentication/authorization scenarios; dependent assertions retained."
+  },
+  {
+    "original_method": "RealBrowser_UsesRealHttpHubAndDatabase_ForPopupLifecycleAcknowledgementAndManualRescue",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBrowserTests.cs",
+    "new_methods": [
+      "SafetyOperator_ReviewsEscalatedLiveAlert_CreatesOneIncidentAndAnnouncement",
+      "Lifeguard_CancelsManualRescueConfirmation_SendsNoActivation",
+      "Lifeguard_ConfirmsAndStopsManualRescue_KeepsIncidentPending",
+      "SafetyOperator_SwitchesToCustomer_CannotReceiveOrReadAiAlerts"
+    ],
+    "reason": "Independent acceptance journeys; dependent steps within each browser journey remain together."
+  },
+  {
+    "original_method": "RealBrowser_EdgeCases_UseHttpHubDatabaseAndLiveWebRtc_ForTimersRacesRolesAndCleanup",
+    "source": "backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/SafetyMonitoringBrowserEdgeTests.cs",
+    "new_methods": [
+      "LiveRisk_OperatorAndNonOperatorSessions_ReceiveOnlyAuthorizedPopups",
+      "LiveRisk_DelayedWarningResponse_PreservesCriticalEscalation",
+      "LiveRisk_RefreshedThenSilent_UsesTenSecondFallbackExpiry",
+      "LiveRisk_AnotherOperatorViewsCamera_PreservesSharedAlertAndLivePixels",
+      "AcknowledgedIncident_RebroadcastAfterRemount_DoesNotRepeatSpeech",
+      "AcknowledgeIncident_WithoutSpeechApi_StillCommits",
+      "LiveRisk_HubUnavailable_RecoversByPollingAndRequiresSeverityReview",
+      "CameraView_LogoutThenLogin_ReleasesViewAndResubscribes",
+      "ManualRescue_HttpAndHubEcho_StartsOneAlarmAndTimesOut",
+      "ManualRescue_NetworkUnavailable_ShowsUnsavedAlarmAndAllowsStop"
+    ],
+    "reason": "Independent acceptance journeys; dependent steps within each browser journey remain together."
+  },
+  {
+    "original_method": "Handle_FilterLimits_ValidatesBeforeDelegatingIdentityAndToken",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/MonitoringContractsAuditTests.cs",
+    "new_methods": [
+      "GetAlerts_ValidPagingAndStatus_DelegatesIdentityAndCancellation",
+      "GetAlerts_InvalidPagingOrStatus_RejectsBeforeService"
+    ],
+    "reason": "Different success/validation/configuration/authorization purposes use distinct methods; each existing data row ID retained."
+  },
+  {
+    "original_method": "DecodeAsync_GuardBoundary_RejectsOrRequiresConfigurationWithoutProcess",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/CameraAndAiAuditTests.cs",
+    "new_methods": [
+      "DecodeFrame_InvalidInput_ReturnsNullWithoutProcess",
+      "DecodeFrame_ValidInputWithoutFfmpeg_ReportsMissingConfiguration"
+    ],
+    "reason": "Different success/validation/configuration/authorization purposes use distinct methods; each existing data row ID retained."
+  },
+  {
+    "original_method": "AuthorizeSafetyEndpoint_RoleAndAction_EnforcesOperatorBoundary",
+    "source": "backend/tests/SmartPool.UnitTests/Authorization/SafetyAlertsAuthorizationTests.cs",
+    "new_methods": [
+      "AuthorizeSafetyEndpoint_OperatorRole_AllowsAction",
+      "AuthorizeSafetyEndpoint_NonOperatorRole_DeniesAction"
+    ],
+    "reason": "Different success/validation/configuration/authorization purposes use distinct methods; each existing data row ID retained."
+  },
+  {
+    "original_method": "Search_RequiresTwoLettersOrDigitsIgnoringWhitespace",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/CameraSearchValidationTests.cs",
+    "new_methods": [
+      "ValidateCameraSearch_AllowedNameOrLocation_AcceptsInput",
+      "ValidateCameraSearch_ShortOrPunctuationInput_RejectsInput"
+    ],
+    "reason": "Different success/validation/configuration/authorization purposes use distinct methods; each existing data row ID retained."
+  },
+  {
+    "original_method": "RecordAsync_ExistingEpisode_AppliesLifecycleMatrix",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/Audit/AlertLifecycleAuditTests.cs",
+    "new_methods": [
+      "RecordRisk_ExistingEpisodeNotRearmed_DoesNotWriteOrPublish",
+      "RecordRisk_PendingWarningBecomesCritical_UpdatesSameWarning",
+      "RecordRisk_ProcessedEpisodeRearmed_CreatesFollowupWarning"
+    ],
+    "reason": "Different success/validation/configuration/authorization purposes use distinct methods; each existing data row ID retained."
+  },
+  {
+    "original_method": "CameraCreate_PublishesOnlyAfterStorageAndDisposesUncommittedRegistration",
+    "source": "backend/tests/SmartPool.UnitTests/Features/ManageEquipments/CameraEquipmentTests.cs",
+    "new_methods": [
+      "CreateCamera_PersistedRegistration_ConfirmsAndPublishes",
+      "CreateCamera_StorageFailure_DisposesWithoutPublishing"
+    ],
+    "reason": "Persistence success and transaction failure are independent scenarios; the real callback/Confirm/Publish/Dispose assertions are preserved."
+  },
+  {
+    "original_method": "FullDiskOutbox_RetainsAcceptedWarningUntilCapacityReturns_AndReservesCriticalRam",
+    "source": "backend/tests/SmartPool.UnitTests/Features/SafetyMonitoring/SafetyHardeningTests.cs",
+    "new_methods": [
+      "StageAcceptedWarning_DiskFullThenAvailable_PreservesUntilDurable",
+      "StageSnapshots_WarningRamFull_ReservesCriticalCapacity"
+    ],
+    "reason": "Durable retry after disk pressure is separate from the critical RAM reserve. A logged capacity barrier replaces an arbitrary 250ms sleep."
+  }
+]

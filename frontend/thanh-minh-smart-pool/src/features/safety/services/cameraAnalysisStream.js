@@ -13,8 +13,10 @@ async function join(cameraId) {
       await getSignalRConnection().invoke('SubscribeCameraAnalysis', cameraId)
       cameraDiagnostics.record(cameraId, { source: 'signalr-subscribe', at, ok: true })
     } catch (error) {
-      cameraDiagnostics.record(cameraId, { source: 'signalr-subscribe', at, ok: false,
-        error: error?.message || error?.name || 'unknown-error' })
+      cameraDiagnostics.record(cameraId, {
+        source: 'signalr-subscribe', at, ok: false,
+        error: error?.message || error?.name || 'unknown-error'
+      })
       /* HTTP fallback stays active. */
     }
   }
@@ -27,9 +29,11 @@ export function subscribeCameraAnalysis(cameraId, listener) {
     getSignalRConnection().on('camera_analysis', payload => {
       const cameraId = payload?.cameraId?.toLowerCase()
       const listeners = subscribers.get(cameraId)
-      cameraDiagnostics.record(cameraId, { source: 'signalr-event', at: Date.now(),
+      cameraDiagnostics.record(cameraId, {
+        source: 'signalr-event', at: Date.now(),
         frameId: payload?.frameId ?? null, rtpTimestamp: payload?.rtpTimestamp ?? null,
-        trackingSession: payload?.trackingSession ?? null, accepted: Boolean(listeners?.size) })
+        trackingSession: payload?.trackingSession ?? null, accepted: Boolean(listeners?.size)
+      })
       listeners?.forEach(callback => callback(payload))
     })
     onSignalRStateChange(state => {
@@ -47,7 +51,7 @@ export function subscribeCameraAnalysis(cameraId, listener) {
     if (listeners.size === 0 && subscribers.get(id) === listeners) {
       subscribers.delete(id)
       if (getSignalRConnection().state === 'Connected') {
-        void getSignalRConnection().invoke('UnsubscribeCameraAnalysis', id).catch(() => {})
+        void getSignalRConnection().invoke('UnsubscribeCameraAnalysis', id).catch(() => { })
       }
     }
   }

@@ -16,7 +16,10 @@ namespace SmartPool.IntegrationTests.SafetyMonitoring;
 
 public sealed partial class SafetyMonitoringTests
 {
-    [LiveBrowserPlaybackFact]
+    [LiveBrowserPlaybackFact(DisplayName = "CAM-ST-017-01 | SimulatorBrowserPlayback_ThreeRealCameras_ReportsFrameCadenceAndHandlesShortStalls")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "System")]
+    [Trait("TestCaseId", "CAM-ST-017-01")]
     public async Task SimulatorBrowserPlayback_ThreeRealCameras_ReportsFrameCadenceAndHandlesShortStalls()
     {
         var script = Environment.GetEnvironmentVariable("SMARTPOOL_LIVE_BROWSER_SCRIPT");
@@ -31,18 +34,21 @@ public sealed partial class SafetyMonitoringTests
         {
             await using (var db = new SmartPoolDbContext(options))
                 await db.Equipments.Where(x => x.Id == cameraId).ExecuteUpdateAsync(set => set.SetProperty(x => x.IsDeleted, true));
-            using var client = new HttpClient { BaseAddress = new(app.Urls.Single()) };
+            using var client = new HttpClient
+            {
+                BaseAddress = new(app.Urls.Single())
+            };
             var token = await TokenAsync(app, "ADMIN");
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             var ids = new List<Guid>();
-            foreach (var (url, index) in urls.Select((url, index) => (url, index)))
+            foreach (var(url, index)in urls.Select((url, index) => (url, index)))
             {
-                var response = await client.PostAsJsonAsync("/api/equipments", new { name = $"Performance Camera {index + 1}",
-                    category = "Camera", location = "Isolated performance test", cameraConnection = new { protocol = "RTSP", streamUrl = url } });
+                var response = await client.PostAsJsonAsync("/api/equipments", new { name = $"Performance Camera {index + 1}", category = "Camera", location = "Isolated performance test", cameraConnection = new { protocol = "RTSP", streamUrl = url } });
                 Assert.Equal(HttpStatusCode.Created, response.StatusCode);
                 using var created = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
                 ids.Add(created.RootElement.GetProperty("id").GetGuid());
             }
+
             var monitoring = app.Services.GetRequiredService<IOptions<MonitoringOptions>>().Value;
             Assert.True(monitoring.Configured, "Native monitoring options must be configured.");
             var state = app.Services.GetRequiredService<CameraAnalysisState>();
@@ -52,25 +58,52 @@ public sealed partial class SafetyMonitoringTests
             var observed = new HashSet<Guid>();
             while (DateTime.UtcNow < deadline && observed.Count < ids.Count)
             {
-                foreach (var id in ids.Where(id => state.Get(id).State == "Connected")) observed.Add(id);
+                foreach (var id in ids.Where(id => state.Get(id).State == "Connected"))
+                    observed.Add(id);
                 await Task.Delay(250);
             }
-            var diagnostics = ids.Select(id => new { id, stream = cameras.GetStatus(id).State, captured = frames.Capture(id) != null,
-                analysis = state.Get(id).State, monitoring.MaxLiveCameras, worker = app.Services.GetServices<IHostedService>().OfType<LiveMonitoringWorker>().Single().ExecuteTask?.Status.ToString() }).ToArray();
+
+            var diagnostics = ids.Select(id => new { id, stream = cameras.GetStatus(id).State, captured = frames.Capture(id) != null, analysis = state.Get(id).State, monitoring.MaxLiveCameras, worker = app.Services.GetServices<IHostedService>().OfType<LiveMonitoringWorker>().Single().ExecuteTask?.Status.ToString() }).ToArray();
             await File.WriteAllTextAsync(Path.Combine(RepositoryRoot(), "backend/.test-runtime/fluid-server-diagnostics.json"), JsonSerializer.Serialize(diagnostics));
             Assert.Equal(ids.Count, observed.Count);
-            var start = new ProcessStartInfo("node") { UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            var start = new ProcessStartInfo("node")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
             start.ArgumentList.Add(script!);
             using var process = Process.Start(start)!;
-            var output = process.StandardOutput.ReadToEndAsync(); var error = process.StandardError.ReadToEndAsync();
+            var output = process.StandardOutput.ReadToEndAsync();
+            var error = process.StandardError.ReadToEndAsync();
             await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), token, userId = apiUserIds["ADMIN"], root = RepositoryRoot() }));
             process.StandardInput.Close();
-            try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(3)); }
-            catch { try { if (!process.HasExited) process.Kill(true); } catch { } throw; }
+            try
+            {
+                await process.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(3));
+            }
+            catch
+            {
+                try
+                {
+                    if (!process.HasExited)
+                        process.Kill(true);
+                }
+                catch
+                {
+                }
+
+                throw;
+            }
+
             Assert.True(process.ExitCode == 0, await output + await error);
         }
-        finally { await app.StopAsync(); }
+        finally
+        {
+            await app.StopAsync();
+        }
     }
 }
 

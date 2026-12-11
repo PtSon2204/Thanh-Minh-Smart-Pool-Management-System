@@ -6,12 +6,22 @@ namespace SmartPool.IntegrationTests.SafetyMonitoring;
 public sealed partial class SafetyMonitoringTests
 {
     [Theory]
-    [InlineData(.02)]
-    [InlineData(.25)]
-    public async Task NearbySwimmers_EachGetTheirOwnImageBackedAlert(double offset)
+    [InlineData("MSA-AL-IT-033-01", .02)]
+    [InlineData("MSA-AL-IT-033-02", .25)]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    public async Task NearbySwimmers_EachGetTheirOwnImageBackedAlert(string testCaseId, double offset)
     {
+        _ = testCaseId;
         var first = Event();
-        var second = first with { Decision = first.Decision with { TrackId = "2", Box = [.1 + offset, .1, .3 + offset, .5] } };
+        var second = first with
+        {
+            Decision = first.Decision with
+            {
+                TrackId = "2",
+                Box = [.1 + offset, .1, .3 + offset, .5]
+            }
+        };
         await using var db = new SmartPoolDbContext(options);
         var one = await Repo(db).RecordAsync(first, default);
         var two = await Repo(db).RecordAsync(second, default);
@@ -21,14 +31,24 @@ public sealed partial class SafetyMonitoringTests
         Assert.Equal(2, events.Names.Count(name => name == "alert_created"));
     }
 
-    [Fact]
+    [Fact(DisplayName = "MSA-AL-IT-034-01 | MovingPerson_PreservesPendingAlertBeyondCooldown_AndEscalatesSameRow")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    [Trait("TestCaseId", "MSA-AL-IT-034-01")]
     public async Task MovingPerson_PreservesPendingAlertBeyondCooldown_AndEscalatesSameRow()
     {
         var command = Event();
         Guid id;
-        await using (var db = new SmartPoolDbContext(options)) id = (await Repo(db).RecordAsync(command, default)).Alert.Id;
-        var later = command with { ObservedAt = command.ObservedAt.AddSeconds(30),
-            Decision = command.Decision with { Box = [.7, .6, .9, .9] } };
+        await using (var db = new SmartPoolDbContext(options))
+            id = (await Repo(db).RecordAsync(command, default)).Alert.Id;
+        var later = command with
+        {
+            ObservedAt = command.ObservedAt.AddSeconds(30),
+            Decision = command.Decision with
+            {
+                Box = [.7, .6, .9, .9]
+            }
+        };
         await using (var db = new SmartPoolDbContext(options))
             Assert.Equal(id, (await Repo(db).RecordAsync(later, default)).Alert.Id);
         await using (var db = new SmartPoolDbContext(options))
@@ -40,7 +60,10 @@ public sealed partial class SafetyMonitoringTests
         }
     }
 
-    [Fact]
+    [Fact(DisplayName = "MSA-AL-IT-035-01 | MovingAcknowledgedPerson_DoesNotReopenSameSeverityAlert")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "Integration")]
+    [Trait("TestCaseId", "MSA-AL-IT-035-01")]
     public async Task MovingAcknowledgedPerson_DoesNotReopenSameSeverityAlert()
     {
         var command = Event("CRITICAL");
@@ -50,9 +73,16 @@ public sealed partial class SafetyMonitoringTests
             id = (await Repo(db).RecordAsync(command, default)).Alert.Id;
             await Repo(db).HandleAsync(id, "ACKNOWLEDGED", userId, true, default);
         }
+
         await using var verify = new SmartPoolDbContext(options);
-        var later = command with { ObservedAt = command.ObservedAt.AddSeconds(30),
-            Decision = command.Decision with { Box = [.7, .6, .9, .9] } };
+        var later = command with
+        {
+            ObservedAt = command.ObservedAt.AddSeconds(30),
+            Decision = command.Decision with
+            {
+                Box = [.7, .6, .9, .9]
+            }
+        };
         var result = await Repo(verify).RecordAsync(later, default);
         Assert.Equal(id, result.Alert.Id);
         Assert.Equal("ACKNOWLEDGED", result.Alert.Status);

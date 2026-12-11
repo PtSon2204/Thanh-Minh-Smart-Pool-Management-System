@@ -11,19 +11,24 @@ namespace SmartPool.IntegrationTests.ManageEquipments;
 public sealed class CameraPixelAlignmentTests
 {
     [CameraTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task DecodedPixelIdentity_MatchesRtp_EvenAfterCorruptedPicture(bool corrupt)
+    [InlineData("CAM-ST-012-01", false)]
+    [InlineData("CAM-ST-012-02", true)]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "System")]
+    public async Task DecodedPixelIdentity_MatchesRtp_EvenAfterCorruptedPicture(string testCaseId, bool corrupt)
     {
+        _ = testCaseId;
         var ffmpeg = CameraTestEnvironment.GetRequiredFfmpeg();
         await using var rtsp = await LocalRtspCamera.StartNumberedAsync(ffmpeg);
-        var options = Options.Create(new CameraOptions { FfmpegPath = ffmpeg,
-            AllowedEndpoints = [new() { Host = "127.0.0.1", Port = rtsp.Port }] });
-        await using var cameras = new CameraService(new CameraAddressPolicy(options), new CameraFrameDecoder(options),
-            new EphemeralDataProtectionProvider(), options, TimeProvider.System, NullLogger<CameraService>.Instance);
+        var options = Options.Create(new CameraOptions { FfmpegPath = ffmpeg, AllowedEndpoints = [new() { Host = "127.0.0.1", Port = rtsp.Port }] });
+        await using var cameras = new CameraService(new CameraAddressPolicy(options), new CameraFrameDecoder(options), new EphemeralDataProtectionProvider(), options, TimeProvider.System, NullLogger<CameraService>.Instance);
         var id = Guid.NewGuid();
         await using (var registration = await cameras.PrepareAsync(new() { StreamUrl = rtsp.Url }, default))
-        { registration.Publish(id); registration.Confirm(); }
+        {
+            registration.Publish(id);
+            registration.Confirm();
+        }
+
         await using var source = new CameraFrameSource(cameras, options);
         rtsp.CorruptNumberedFrames = corrupt;
         var samples = new List<CameraCapturedFrame>();
@@ -32,9 +37,11 @@ public sealed class CameraPixelAlignmentTests
         while (DateTimeOffset.UtcNow < deadline)
         {
             var sample = source.Capture(id);
-            if (sample != null && seen.Add(sample.FrameId)) samples.Add(sample);
+            if (sample != null && seen.Add(sample.FrameId))
+                samples.Add(sample);
             await Task.Delay(20);
         }
+
         Assert.True(samples.Count >= 10, $"Only {samples.Count} numbered images decoded.");
         foreach (var sample in samples.Where((_, index) => index % 3 == 0))
         {

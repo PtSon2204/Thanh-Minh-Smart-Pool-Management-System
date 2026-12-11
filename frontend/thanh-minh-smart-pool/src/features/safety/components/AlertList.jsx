@@ -54,7 +54,7 @@ export default function AlertList({ onDetail }) {
         { title: 'Mức độ', render: (_, row) => <Tag color={['CRITICAL', 'EMERGENCY'].includes(row.severity) ? '#EF4444' : '#F97316'}>{['CRITICAL', 'EMERGENCY'].includes(row.severity) ? 'Khẩn cấp' : row.severity === 'WARNING' ? 'Chú ý' : row.severity}</Tag> },
         { title: 'Camera', render: (_, row) => row.cameraName || 'Camera' },
         { title: 'Thời gian', render: (_, row) => new Date(row.observedAt || row.createdAt).toLocaleString('vi-VN') },
-        { title: 'Trạng thái', dataIndex: 'status' },
+        { title: 'Trạng thái', dataIndex: 'status', render: status => labels[status] || status },
         { title: 'Thao tác', render: (_, row) => <Space wrap>
           <Button onClick={() => { setDetailId(row.id); setSelectedId(row.id); onDetail?.(row) }}>Xem chi tiết</Button>
           <AlertActionButtons alert={row} enabled={!!activeActions[row.id]} onHandled={() => setDetailId(null)} />
@@ -66,8 +66,8 @@ export default function AlertList({ onDetail }) {
       {detail && <Space orientation="vertical" style={{ width: '100%' }}>
         {detail.imageUrl ? <Image src={detail.imageUrl} alt="Ảnh camera tại thời điểm phát hiện cảnh báo" width="100%" /> : <Alert type="warning" title="Cảnh báo cũ chưa có ảnh chụp." />}
         <span>{detail.cameraName || 'Camera'} · {detail.location} · Track {detail.trackId}</span>
-        <span>{detail.severity} · {detail.status}</span>
-        <span>Người xử lý: {detail.handledByName || (detail.handledBy ? 'Không có thông tin người xử lý' : 'Chưa xử lý')}</span>
+        <span>{labels[detail.severity] || detail.severity} · {labels[detail.status] || detail.status}</span>
+        <span>Người xử lý: {detail.handledByName || (detail.handledBy ? 'Không có thông tin người xử lý' : detail.status === 'CANCELLED' ? 'Hệ thống tự hủy' : 'Chưa xử lý')}</span>
         {detail.handledAt && <span>{new Date(detail.handledAt).toLocaleString('vi-VN')}</span>}
       </Space>}
     </Modal>

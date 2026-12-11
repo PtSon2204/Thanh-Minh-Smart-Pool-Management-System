@@ -14,21 +14,31 @@ namespace SmartPool.IntegrationTests.ManageEquipments;
 
 public sealed partial class CameraStreamEquipmentTests
 {
-    [CameraFact]
+    [CameraFact(DisplayName = "CAM-ST-013-01 | WebRtc_UsesCorrectCameraSharesSourceEnforcesOwnershipAndReleasesOnlyViewer")]
+    [Trait("SafetyScope", "true")]
+    [Trait("TestLevel", "System")]
+    [Trait("TestCaseId", "CAM-ST-013-01")]
     public async Task WebRtc_UsesCorrectCameraSharesSourceEnforcesOwnershipAndReleasesOnlyViewer()
     {
         var ffmpeg = CameraTestEnvironment.GetRequiredFfmpeg();
         await using var blue = await LocalRtspCamera.StartAsync(ffmpeg, hevc: true);
         await using var red = await LocalRtspCamera.StartAsync(ffmpeg, color: "red");
-        var options = Options.Create(new CameraOptions
-        {
-            AllowedEndpoints = [new() { Host = "127.0.0.1", Port = blue.Port }, new() { Host = "127.0.0.1", Port = red.Port }],
-            FfmpegPath = ffmpeg, FrameStaleSeconds = 3, WebRtc = new() { BindAddress = "127.0.0.1" }
-        });
+        var options = Options.Create(new CameraOptions { AllowedEndpoints = [new() { Host = "127.0.0.1", Port = blue.Port }, new() { Host = "127.0.0.1", Port = red.Port }], FfmpegPath = ffmpeg, FrameStaleSeconds = 3, WebRtc = new() { BindAddress = "127.0.0.1" } });
         await using var cameras = new CameraService(new CameraAddressPolicy(options), new CameraFrameDecoder(options), new EphemeralDataProtectionProvider(), options, TimeProvider.System, NullLogger<CameraService>.Instance);
-        var blueId = Guid.NewGuid(); var redId = Guid.NewGuid();
-        await using (var registration = await cameras.PrepareAsync(new() { StreamUrl = blue.Url }, CancellationToken.None)) { registration.Publish(blueId); registration.Confirm(); }
-        await using (var registration = await cameras.PrepareAsync(new() { StreamUrl = red.Url }, CancellationToken.None)) { registration.Publish(redId); registration.Confirm(); }
+        var blueId = Guid.NewGuid();
+        var redId = Guid.NewGuid();
+        await using (var registration = await cameras.PrepareAsync(new() { StreamUrl = blue.Url }, CancellationToken.None))
+        {
+            registration.Publish(blueId);
+            registration.Confirm();
+        }
+
+        await using (var registration = await cameras.PrepareAsync(new() { StreamUrl = red.Url }, CancellationToken.None))
+        {
+            registration.Publish(redId);
+            registration.Confirm();
+        }
+
         CameraTestEnvironment.ConfigureWebRtcPorts(options.Value);
         using var streams = new CameraStreamService(cameras, options);
         await streams.StartAsync(CancellationToken.None);
@@ -39,23 +49,20 @@ public sealed partial class CameraStreamEquipmentTests
             {
                 // No X_BindAddress: let SIPSorcery pick the right interface on Linux CI.
                 // X_ICEIncludeAllInterfaceAddresses + X_GatherTimeoutMs ensures loopback candidates are gathered.
-                var peer = new RTCPeerConnection(new RTCConfiguration
-                {
-                    X_ICEIncludeAllInterfaceAddresses = true,
-                    X_GatherTimeoutMs = 10000
-                });
+                var peer = new RTCPeerConnection(new RTCConfiguration { X_ICEIncludeAllInterfaceAddresses = true, X_GatherTimeoutMs = 10000 });
                 clients.Add(peer);
-                peer.addTrack(new MediaStreamTrack(new VideoFormat(VideoCodecsEnum.H264, 96, 90000,
-                    "packetization-mode=1;profile-level-id=42e01f;level-asymmetry-allowed=1"), MediaStreamStatusEnum.RecvOnly));
+                peer.addTrack(new MediaStreamTrack(new VideoFormat(VideoCodecsEnum.H264, 96, 90000, "packetization-mode=1;profile-level-id=42e01f;level-asymmetry-allowed=1"), MediaStreamStatusEnum.RecvOnly));
                 var frame = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
                 peer.OnVideoFrameReceived += (_, _, data, _) =>
                 {
-                    if (H264Packetiser.ParseNals(data).Any(n => (n.NAL[0] & 31) == 5)) frame.TrySetResult(data);
+                    if (H264Packetiser.ParseNals(data).Any(n => (n.NAL[0] & 31) == 5))
+                        frame.TrySetResult(data);
                 };
                 var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 peer.onconnectionstatechange += state =>
                 {
-                    if (state == RTCPeerConnectionState.connected) connected.TrySetResult();
+                    if (state == RTCPeerConnectionState.connected)
+                        connected.TrySetResult();
                     else if (state is RTCPeerConnectionState.failed or RTCPeerConnectionState.closed)
                         connected.TrySetException(new Exception($"ICE failed: {state}"));
                 };
@@ -69,6 +76,7 @@ public sealed partial class CameraStreamEquipmentTests
                 await connected.Task.WaitAsync(TimeSpan.FromSeconds(20));
                 return (view, peer, frame.Task);
             }
+
             var firstBlue = await Open(blueId, "admin-1");
             var secondBlue = await Open(blueId, "admin-2");
             var firstRed = await Open(redId, "admin-1");
@@ -94,12 +102,18 @@ public sealed partial class CameraStreamEquipmentTests
             var invalid = await Assert.ThrowsAsync<CameraConnectionException>(() => streams.OpenAsync(blueId, "admin-1", new("offer", "invalid SDP"), CancellationToken.None));
             Assert.Equal("InvalidOffer", invalid.Code);
             red.DisconnectClients();
-            for (var i = 0; i < 40 && cameras.GetStatus(redId).State == "Connected"; i++) await Task.Delay(100);
+            for (var i = 0; i < 40 && cameras.GetStatus(redId).State == "Connected"; i++)
+                await Task.Delay(100);
             await Assert.ThrowsAsync<CameraConnectionException>(() => streams.GetStatusAsync(redId, firstRed.View.ViewId, "admin-1", CancellationToken.None));
         }
         finally
         {
-            foreach (var peer in clients) { peer.Close("Test finished"); peer.Dispose(); }
+            foreach (var peer in clients)
+            {
+                peer.Close("Test finished");
+                peer.Dispose();
+            }
+
             await streams.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
         }
     }
