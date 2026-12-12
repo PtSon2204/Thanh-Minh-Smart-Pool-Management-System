@@ -269,15 +269,10 @@ export default function WaterQualityPage() {
               </Tag>
             );
           case 'Warning':
-            return (
-              <Tag color="warning" icon={<WarningOutlined />}>
-                Cảnh báo
-              </Tag>
-            );
           case 'Danger':
             return (
               <Tag color="error" icon={<CloseCircleOutlined />}>
-                Nguy hiểm
+                Vượt ngưỡng
               </Tag>
             );
           default:
@@ -425,8 +420,7 @@ export default function WaterQualityPage() {
                       }}
                       options={[
                         { value: 'WithinLimits', label: 'Đạt chuẩn' },
-                        { value: 'Warning', label: 'Cảnh báo' },
-                        { value: 'Danger', label: 'Nguy hiểm' },
+                        { value: 'Danger', label: 'Vượt ngưỡng an toàn' },
                       ]}
                     />
                   </Space>

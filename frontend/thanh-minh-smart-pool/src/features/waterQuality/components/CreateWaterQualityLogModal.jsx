@@ -85,13 +85,9 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
       const res = await waterQualityService.createLog(payload);
       message.success('Đã ghi nhận phiếu đo chất lượng nước thành công!');
 
-      if (res.status === 'Danger') {
+      if (res.status === 'Danger' || res.status === 'Warning') {
         message.error(
-          'CHÚ Ý: Chỉ số đo ở mức NGUY HIỂM! Hệ thống đã gửi cảnh báo tới Ban quản trị và kích hoạt xử lý chất lượng nước ngay trong ngày hôm nay.',
-        );
-      } else if (res.status === 'Warning') {
-        message.warning(
-          'Chỉ số đo ở mức CẢNH BÁO! Hệ thống đã kích hoạt công việc Xử lý chất lượng nước ngay trong ngày hôm nay.',
+          'CHÚ Ý: Chỉ số đo vượt ngưỡng an toàn! Hệ thống đã gửi cảnh báo tới Ban quản trị và kích hoạt xử lý chất lượng nước ngay trong ngày hôm nay.',
         );
       } else if (res.threeDayTrendDetected && res.generatedNextDayDutyId) {
         const nextDateText = res.generatedNextDayDutyDate
@@ -147,15 +143,10 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
           </Tag>
         );
       case 'Warning':
-        return (
-          <Tag color="warning" icon={<WarningOutlined />}>
-            CẢNH BÁO LỆCH CHUẨN
-          </Tag>
-        );
       case 'Danger':
         return (
           <Tag color="error" icon={<CloseCircleOutlined />}>
-            NGUY HIỂM — CẦN XỬ LÝ GẤP
+            VƯỢT NGƯỠNG AN TOÀN — CẦN XỬ LÝ
           </Tag>
         );
       default:
