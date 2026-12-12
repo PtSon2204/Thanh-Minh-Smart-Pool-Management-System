@@ -138,8 +138,10 @@ public sealed class CreateWaterQualityLogHandlerTests
             It.IsAny<OperationalTaskExecutionAuthorization?>()), Times.Never);
     }
 
-    [Fact(DisplayName = "UTC_CQ02 (N) - Chỉ số nguy hiểm (Danger) -> Phát cảnh báo thông báo và SignalR")]
-    public async Task UTC_CQ02_DangerInput_TriggersDangerAlert()
+    [Theory(DisplayName = "UTC_CQ02 (N) - Bất kỳ chỉ số nào vượt ngưỡng an toàn -> Status Danger, phát cảnh báo Admin và SignalR")]
+    [InlineData(7.00, 2.00, true)]  // Từng là mức lệch nhẹ -> tự động báo thẳng Admin
+    [InlineData(6.20, 0.20, false)] // Lệch sâu + nước đục -> tự động báo thẳng Admin
+    public async Task UTC_CQ02_OutOfLimitsInput_TriggersAdminAlert(decimal phValue, decimal freeChlorineMgL, bool isWaterClear)
     {
         var inspectorId = Guid.NewGuid();
         _currentUserMock.Setup(u => u.UserId).Returns(inspectorId);
@@ -165,10 +167,10 @@ public sealed class CreateWaterQualityLogHandlerTests
         var command = new CreateWaterQualityLogCommand
         {
             InspectionTime = DateTime.UtcNow,
-            PhValue = 6.2m, // Danger: pH < 6.8
-            FreeChlorineMgL = 0.2m, // Danger: Clo < 0.5
-            IsWaterClear = false,
-            Notes = "Nước hồ đổi màu"
+            PhValue = phValue,
+            FreeChlorineMgL = freeChlorineMgL,
+            IsWaterClear = isWaterClear,
+            Notes = "Ngoài khoảng an toàn"
         };
 
         var result = await handler.Handle(command, CancellationToken.None);
@@ -178,7 +180,7 @@ public sealed class CreateWaterQualityLogHandlerTests
             It.Is<IEnumerable<Notification>>(notifs => notifs.Any(item =>
                 item.UserId == adminUser.Id
                 && item.Type == "WATER_QUALITY_ALERT"
-                && item.Title.Contains("ĐÓNG CỬA", StringComparison.OrdinalIgnoreCase)
+                && item.Title.Contains("VƯỢT NGƯỠNG", StringComparison.OrdinalIgnoreCase)
                 && item.Content.Contains("xem xét tạm đóng cửa", StringComparison.OrdinalIgnoreCase))),
             It.IsAny<CancellationToken>()), Times.Once);
         _notificationServiceMock.Verify(s => s.SendToAllAsync(
@@ -274,7 +276,7 @@ public sealed class CreateWaterQualityLogHandlerTests
                 FreeChlorineMgL = log.FreeChlorineMgL,
                 ThreeDayTrendDetected = true,
                 ThreeDayTrendSummary = "Xu hướng 3 ngày (20/11–22/11): pH giảm liên tục 3 ngày.",
-                TrendSuggestedChemicals = ["Soda Ash (Na2CO3)", "Trợ lắng PAC / Phèn nhôm"],
+                TrendSuggestedChemicals = [],
                 GeneratedNextDayDutyId = nextDayDutyId,
                 GeneratedNextDayDutyDate = nextDayDate
             });
@@ -283,7 +285,7 @@ public sealed class CreateWaterQualityLogHandlerTests
         {
             PhValue = 7.4m,
             FreeChlorineMgL = 2.0m,
-            IsWaterClear = false
+            IsWaterClear = true
         }, CancellationToken.None);
 
         Assert.True(result.ThreeDayTrendDetected);
@@ -340,8 +342,8 @@ public sealed class CreateWaterQualityLogHandlerTests
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact(DisplayName = "UTC_WQ_TREND08 (N) - Xu hướng 3 ngày đi xuống kèm mức Warning -> Không gửi thông báo Lịch trực ngày mai")]
-    public async Task CreateLog_WhenThreeDayTrendAndWarning_DoesNotSendNextDayTrendDutyNotice()
+    [Fact(DisplayName = "UTC_WQ_TREND08 (N) - Xu hướng 3 ngày đi xuống kèm chỉ số vượt ngưỡng (pH 7.00) -> Báo Admin vượt ngưỡng, không gửi Lịch trực ngày mai")]
+    public async Task CreateLog_WhenThreeDayTrendAndMildOutOfLimits_AlertsAdminWithoutNextDayDuty()
     {
         var inspectorId = Guid.NewGuid();
         var adminUser = new User { Id = Guid.NewGuid(), Username = "admin", Role = new Role { Name = "ADMIN" }, IsDeleted = false };
@@ -375,10 +377,18 @@ public sealed class CreateWaterQualityLogHandlerTests
             IsWaterClear = true
         }, CancellationToken.None);
 
+        Assert.Equal(WaterQualityConstants.StatusDanger, result.Status);
         Assert.True(result.ThreeDayTrendDetected);
         Assert.Null(result.GeneratedNextDayDutyId);
         _notificationOperationsMock.Verify(r => r.AddRangeAsync(
+            It.Is<IEnumerable<Notification>>(n => n.Any(item => item.UserId == adminUser.Id && item.Type == "WATER_QUALITY_ALERT")),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _notificationOperationsMock.Verify(r => r.AddRangeAsync(
             It.Is<IEnumerable<Notification>>(n => n.Any(item => item.Type == "WATER_QUALITY_TREND_DUTY")),
             It.IsAny<CancellationToken>()), Times.Never);
+        _notificationServiceMock.Verify(s => s.SendToAllAsync(
+            "water_quality_danger",
+            It.IsAny<object>(),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 }

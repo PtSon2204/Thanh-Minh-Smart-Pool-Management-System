@@ -259,7 +259,7 @@ export default function AdminLayout() {
       const summary = payload?.message || payload?.Message || payload?.recommendation || payload?.Recommendation;
       notifApi.error({
         key: notifKey,
-        message: payload?.title || payload?.Title || "CẢNH BÁO NƯỚC BỂ NGUY HIỂM",
+        message: payload?.title || payload?.Title || "CẢNH BÁO NƯỚC VƯỢT NGƯỠNG AN TOÀN",
         description: (
           <div>
             <div>

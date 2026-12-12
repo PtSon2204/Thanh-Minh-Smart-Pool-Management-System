@@ -22,7 +22,7 @@ public sealed class WaterQualityQueryHandlersTests
         {
             PageIndex = 1,
             PageSize = 10,
-            Status = WaterQualityConstants.StatusWarning
+            Status = WaterQualityConstants.StatusDanger
         };
 
         var expected = new PagedResponse<WaterQualityLogDto>
@@ -37,7 +37,7 @@ public sealed class WaterQualityQueryHandlersTests
                     Id = Guid.NewGuid(),
                     PhValue = 7.0m,
                     FreeChlorineMgL = 1.5m,
-                    Status = WaterQualityConstants.StatusWarning
+                    Status = WaterQualityConstants.StatusDanger
                 }
             ]
         };
@@ -51,7 +51,7 @@ public sealed class WaterQualityQueryHandlersTests
 
         Assert.Equal(1, result.TotalCount);
         Assert.Single(result.Items);
-        Assert.Equal(WaterQualityConstants.StatusWarning, result.Items[0].Status);
+        Assert.Equal(WaterQualityConstants.StatusDanger, result.Items[0].Status);
     }
 
     [Fact(DisplayName = "UTC_WQQ02 (N/A) - GetWaterQualityLogByIdHandler -> Trả về chi tiết phiếu khi tồn tại và null khi không tìm thấy")]
