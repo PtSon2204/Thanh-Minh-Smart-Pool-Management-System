@@ -15,7 +15,6 @@ import {
 import {
   ExperimentOutlined,
   CheckCircleOutlined,
-  WarningOutlined,
   CloseCircleOutlined,
   MedicineBoxOutlined,
   ClockCircleOutlined,

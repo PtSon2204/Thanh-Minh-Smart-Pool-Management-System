@@ -21,7 +21,6 @@ import {
   LineChartOutlined,
   ScheduleOutlined,
   CheckCircleOutlined,
-  WarningOutlined,
   CloseCircleOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';

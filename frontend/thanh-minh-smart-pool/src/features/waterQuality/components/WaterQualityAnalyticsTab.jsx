@@ -16,7 +16,6 @@ import {
 } from 'antd';
 import {
   CheckCircleOutlined,
-  WarningOutlined,
   CloseCircleOutlined,
   ExperimentOutlined,
   DashboardOutlined,
