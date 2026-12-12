@@ -493,8 +493,8 @@ export default function OperationalTasksPage() {
       Resolved: "Đã xử lý",
       InResolution: "Đang xử lý",
       WithinLimits: "Đạt chuẩn",
-      Warning: "Cảnh báo",
-      Danger: "Nguy hiểm",
+      Warning: "Vượt ngưỡng",
+      Danger: "Vượt ngưỡng",
     }[resultStatus];
     const assigneeLabel = task.assignedEmployeeId
       ? task.assignedEmployeeName || "Nhân viên"
@@ -610,8 +610,8 @@ export default function OperationalTasksPage() {
       Resolved: "Đã khắc phục",
       InResolution: "Đang khắc phục",
       WithinLimits: "Đạt chuẩn",
-      Warning: "Cảnh báo",
-      Danger: "Nguy hiểm",
+      Warning: "Vượt ngưỡng",
+      Danger: "Vượt ngưỡng",
     }[resultStatus];
     const assigneeLabel = task.assignedEmployeeId
       ? task.assignedEmployeeName || "Nhân viên"

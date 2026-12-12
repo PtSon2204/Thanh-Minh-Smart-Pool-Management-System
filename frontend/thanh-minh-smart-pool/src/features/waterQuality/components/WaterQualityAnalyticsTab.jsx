@@ -16,7 +16,6 @@ import {
 } from 'antd';
 import {
   CheckCircleOutlined,
-  WarningOutlined,
   CloseCircleOutlined,
   ExperimentOutlined,
   DashboardOutlined,
@@ -110,9 +109,9 @@ export default function WaterQualityAnalyticsTab({ onViewDetail, reloadKey: exte
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      render: (s) => (
-        <Tag color={s === 'Danger' ? 'error' : 'warning'}>
-          {s === 'Danger' ? 'Nguy hiểm' : 'Cảnh báo'}
+      render: () => (
+        <Tag color="error">
+          Vượt ngưỡng
         </Tag>
       ),
     },
@@ -194,7 +193,7 @@ export default function WaterQualityAnalyticsTab({ onViewDetail, reloadKey: exte
                   )}
                   {data.threeDayTrend.requiresImmediateHandling ? (
                     <Text type="danger" style={{ fontSize: 12, fontWeight: 600 }}>
-                      Chỉ số đo mới nhất đã ở mức Cảnh báo/Nguy hiểm — hệ thống kích hoạt xử lý ngay trong ngày (không đẩy sang lịch trực ngày mai).
+                      Chỉ số đo mới nhất đã vượt ngưỡng an toàn — hệ thống gửi cảnh báo Admin và kích hoạt xử lý ngay trong ngày (không đẩy sang lịch trực ngày mai).
                     </Text>
                   ) : data.threeDayTrend.nextDayDutyDate ? (
                     <Text type="secondary" style={{ fontSize: 12 }}>
@@ -215,7 +214,7 @@ export default function WaterQualityAnalyticsTab({ onViewDetail, reloadKey: exte
 
           {/* KPI Statistics cards */}
           <Row gutter={[16, 16]}>
-            <Col xs={24} sm={12} md={6}>
+            <Col xs={24} sm={12} md={8}>
               <Card>
                 <Statistic
                   title="Tổng số lượt kiểm tra"
@@ -225,7 +224,7 @@ export default function WaterQualityAnalyticsTab({ onViewDetail, reloadKey: exte
                 />
               </Card>
             </Col>
-            <Col xs={24} sm={12} md={6}>
+            <Col xs={24} sm={12} md={8}>
               <Card>
                 <Statistic
                   title="Tỷ lệ đạt chuẩn lý tưởng"
@@ -237,22 +236,11 @@ export default function WaterQualityAnalyticsTab({ onViewDetail, reloadKey: exte
                 />
               </Card>
             </Col>
-            <Col xs={24} sm={12} md={6}>
+            <Col xs={24} sm={24} md={8}>
               <Card>
                 <Statistic
-                  title="Số lần cảnh báo lệch ngưỡng"
-                  value={data.warningCount}
-                  prefix={<WarningOutlined style={{ color: '#faad14' }} />}
-                  suffix="lần"
-                  valueStyle={{ color: '#d46b08' }}
-                />
-              </Card>
-            </Col>
-            <Col xs={24} sm={12} md={6}>
-              <Card>
-                <Statistic
-                  title="Số lần nguy hiểm khẩn cấp"
-                  value={data.dangerCount}
+                  title="Số lần vượt ngưỡng an toàn"
+                  value={(data.dangerCount || 0) + (data.warningCount || 0)}
                   prefix={<CloseCircleOutlined style={{ color: '#ff4d4f' }} />}
                   suffix="lần"
                   valueStyle={{ color: '#cf1322' }}
@@ -287,7 +275,7 @@ export default function WaterQualityAnalyticsTab({ onViewDetail, reloadKey: exte
                 </div>
                 <Alert
                   type="info"
-                  message="Ngưỡng lý tưởng của pH bể bơi là 7.20 – 7.80. Dưới 6.80 hoặc trên 8.20 là mức Nguy hiểm."
+                  message="Khoảng an toàn của pH bể bơi là 7.20 – 7.80. Ngoài khoảng này hệ thống cảnh báo Admin và kích hoạt xử lý trong ngày."
                   showIcon
                   style={{ fontSize: 12, marginTop: 8 }}
                 />
@@ -318,7 +306,7 @@ export default function WaterQualityAnalyticsTab({ onViewDetail, reloadKey: exte
                 </div>
                 <Alert
                   type="info"
-                  message="Ngưỡng lý tưởng của Clo tự do là 1.00 – 3.00 mg/L. Dưới 0.50 hoặc trên 5.00 mg/L là mức Nguy hiểm."
+                  message="Khoảng an toàn của Clo tự do là 1.00 – 3.00 mg/L. Ngoài khoảng này hệ thống cảnh báo Admin và kích hoạt xử lý trong ngày."
                   showIcon
                   style={{ fontSize: 12, marginTop: 8 }}
                 />
@@ -391,8 +379,8 @@ export default function WaterQualityAnalyticsTab({ onViewDetail, reloadKey: exte
           <Card
             title={
               <Space>
-                <WarningOutlined style={{ color: '#faad14' }} />
-                <span>Danh sách các lần đo lệch chuẩn / nguy hiểm gần đây</span>
+                <CloseCircleOutlined style={{ color: '#ff4d4f' }} />
+                <span>Danh sách các lần đo vượt ngưỡng an toàn gần đây</span>
               </Space>
             }
           >

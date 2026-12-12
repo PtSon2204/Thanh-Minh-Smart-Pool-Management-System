@@ -57,7 +57,8 @@ public sealed partial class WaterQualityOperations
                 throw new InvalidOperationException("Công việc đã thay đổi hoặc Admin chưa xác nhận. Hãy làm mới và xác nhận lại.");
         }
         else if (!authorization.IsLifeguard || !task.AssignedEmployeeId.HasValue ||
-                  task.AssignedEmployeeId != log.InspectedBy || !task.EmployeeShiftId.HasValue)
+                  task.AssignedEmployeeId != log.InspectedBy ||
+                  (task.TaskType != PoolDutyTaskTypes.Cleaning && !task.EmployeeShiftId.HasValue))
         {
             throw new UnauthorizedAccessException("Chỉ nhân viên được phân công mới có thể nộp kết quả công việc.");
         }
@@ -73,7 +74,7 @@ public sealed partial class WaterQualityOperations
             throw new ValidationException("Công việc đo nước của ngày trước đó đã qua ngày và được bỏ qua.");
         if (task.TaskType == PoolDutyTaskTypes.Measurement && task.ScheduledAtUtc.HasValue && now < task.ScheduledAtUtc.Value)
             throw new ValidationException("Chưa đến giờ thực hiện công việc đo.");
-        if (!authorization.IsAdmin)
+        if (!authorization.IsAdmin && task.TaskType != PoolDutyTaskTypes.Cleaning)
         {
             var assignmentTime = task.TaskType == PoolDutyTaskTypes.Measurement &&
                 task.ScheduledAtUtc.HasValue && now >= task.ScheduledAtUtc.Value && now < TaskPerformanceTime(task, now)
@@ -119,8 +120,8 @@ public sealed partial class WaterQualityOperations
         else if (task.TaskType == PoolDutyTaskTypes.Cleaning
                  && (log.Status is WaterQualityConstants.StatusWarning or WaterQualityConstants.StatusDanger))
         {
-            var content = $"Kết quả đo lại ngày {task.DutyDate:dd/MM/yyyy} là {log.Status}. Công việc xử lý nước vẫn đang mở; cần tiếp tục xử lý và đo lại.";
-            await QueueAdminTaskNoticeAsync(task, task.Id, content, cancellationToken);
+            var content = $"Kết quả đo lại ngày {task.DutyDate:dd/MM/yyyy} vượt ngưỡng an toàn ({log.Status}). Công việc xử lý nước vẫn đang mở; cần tiếp tục xử lý và đo lại.";
+            await QueueAdminTaskNoticeAsync(task, log.Id, content, cancellationToken, "Cảnh báo kết quả đo lại nước");
         }
 
         var createdTrendDuty = await ApplyThreeDayTrendDutyIfNeededAsync(log, now, cancellationToken);
@@ -697,19 +698,26 @@ public sealed partial class WaterQualityOperations
         var eligibleEmployeeId = preferredEmployeeId.HasValue && preferredEmployeeId.Value != Guid.Empty
             ? preferredEmployeeId.Value
             : (Guid?)null;
-        var currentShift = eligibleEmployeeId.HasValue
-            ? await FindEligibleShiftAsync(eligibleEmployeeId.Value, today, nowUtc, null, cancellationToken)
+        var isEligibleLifeguard = eligibleEmployeeId.HasValue && await _context.Employees.AsNoTracking()
+            .AnyAsync(item => item.UserId == eligibleEmployeeId.Value
+                && item.Status == "Working"
+                && item.User.IsDeleted != true
+                && item.User.Status != null
+                && item.User.Status.ToUpper() == "ACTIVE"
+                && item.User.Role != null
+                && item.User.Role.Name.ToUpper() == "LIFEGUARD", cancellationToken);
+        var currentShift = isEligibleLifeguard
+            ? await FindEligibleShiftAsync(eligibleEmployeeId!.Value, today, nowUtc, null, cancellationToken)
             : null;
-        var dueAt = currentShift is null
+        var assignedEmployeeId = isEligibleLifeguard ? eligibleEmployeeId : null;
+        var afternoonEndUtc = LocalToUtc(today, FixedShifts.Afternoon.EndTime);
+        var dueAt = !isEligibleLifeguard
             ? (DateTime?)null
-            : StaffAttendanceTiming.Interval(currentShift.WorkDate, currentShift.Shift).End;
-
-        var validPreferredEmployeeId = currentShift is not null
-            ? eligibleEmployeeId
-            : (eligibleEmployeeId.HasValue && await _context.Employees.AsNoTracking()
-                .AnyAsync(item => item.UserId == eligibleEmployeeId.Value, cancellationToken)
-                ? eligibleEmployeeId
-                : null);
+            : currentShift is not null
+                ? StaffAttendanceTiming.Interval(currentShift.WorkDate, currentShift.Shift).End
+                : nowUtc < afternoonEndUtc
+                    ? afternoonEndUtc
+                    : LocalToUtc(today, new TimeOnly(23, 59, 59));
 
         var followUp = new PoolDutySchedule
         {
@@ -718,13 +726,13 @@ public sealed partial class WaterQualityOperations
             DutyDate = today,
             ShiftId = currentShift?.ShiftId,
             EmployeeShiftId = currentShift?.Id,
-            AssignedEmployeeId = currentShift is null ? null : eligibleEmployeeId,
-            PreferredEmployeeId = validPreferredEmployeeId,
+            AssignedEmployeeId = assignedEmployeeId,
+            PreferredEmployeeId = assignedEmployeeId,
             TriggerWaterQualityLogId = log.Id,
             ScheduledAtUtc = nowUtc,
             DueAtUtc = dueAt,
-            Status = currentShift is null ? "Unassigned" : "InProgress",
-            UnassignedReason = currentShift is null ? "NO_ELIGIBLE_CURRENT_SHIFT" : null,
+            Status = isEligibleLifeguard ? "InProgress" : "Unassigned",
+            UnassignedReason = null,
             AssignmentType = "Auto",
             Revision = 1,
             CreatedBy = log.InspectedBy,
@@ -733,12 +741,9 @@ public sealed partial class WaterQualityOperations
         };
         _context.PoolDutySchedules.Add(followUp);
 
-        var content = currentShift is null
-            ? $"Kết quả đo ngày {today:dd/MM/yyyy} là {log.Status}. Cần phân công công việc xử lý nước; nhân viên đo hiện không ở trong ca phù hợp."
-            : $"Kết quả đo ngày {today:dd/MM/yyyy} là {log.Status}. Hãy đo lại trước khi kết thúc ca để xác nhận nước đã đạt chuẩn.";
-
-        if (currentShift is null)
+        if (!isEligibleLifeguard)
         {
+            var content = $"Kết quả đo ngày {today:dd/MM/yyyy} là {log.Status}. Cần phân công công việc xử lý nước.";
             await QueueAdminTaskNoticeAsync(followUp, followUp.Id, content, cancellationToken);
         }
         else
@@ -805,7 +810,7 @@ public sealed partial class WaterQualityOperations
     }
 
     private async Task QueueAdminTaskNoticeAsync(PoolDutySchedule task, Guid operationId, string content,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string title = "Cần phân công công việc")
     {
         var admins = await _context.Users.AsNoTracking().Where(item => item.IsDeleted != true && item.Status != null &&
             item.Status.ToUpper() == "ACTIVE" && item.Role != null && item.Role.Name.ToUpper() == "ADMIN")
@@ -815,7 +820,7 @@ public sealed partial class WaterQualityOperations
             .Select(item => item.RecipientId).ToListAsync(cancellationToken);
         foreach (var admin in admins)
             if (!existingDeliveries.Contains(admin.Id))
-                AddTaskNotice(task, operationId, null, admin.Id, admin.Email, "Cần phân công công việc", content);
+                AddTaskNotice(task, operationId, null, admin.Id, admin.Email, title, content);
     }
 
     private Task QueueTaskNoticeAsync(PoolDutySchedule task, Guid operationId, Guid? employeeId,

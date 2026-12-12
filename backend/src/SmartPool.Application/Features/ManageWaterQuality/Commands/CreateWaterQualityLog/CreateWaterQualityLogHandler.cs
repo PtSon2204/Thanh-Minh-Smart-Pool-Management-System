@@ -89,8 +89,8 @@ public sealed class CreateWaterQualityLogHandler : IRequestHandler<CreateWaterQu
 
         await BroadcastWaterQualityUpdatedAsync(createdDto, cancellationToken);
 
-        // Nếu trạng thái là Danger, phát cảnh báo khẩn cấp tới Admin
-        if (evaluation.Status == WaterQualityConstants.StatusDanger)
+        // Mọi chỉ số ngoài khoảng an toàn đều gửi cảnh báo ngay tới Admin
+        if (evaluation.Status != WaterQualityConstants.StatusWithinLimits)
         {
             await TriggerDangerAlertAsync(createdDto, cancellationToken);
         }
@@ -191,8 +191,8 @@ public sealed class CreateWaterQualityLogHandler : IRequestHandler<CreateWaterQu
         {
             var vnTime = TimeZoneInfo.ConvertTimeFromUtc(
                 DateTime.SpecifyKind(dto.InspectionTime, DateTimeKind.Utc), VietnamTimeZone);
-            var title = "CẢNH BÁO NƯỚC BỂ NGUY HIỂM — CẦN XEM XÉT ĐÓNG CỬA BỂ";
-            var content = $"Phiếu đo lúc {vnTime:dd/MM/yyyy HH:mm} vượt ngưỡng an toàn nghiêm trọng (pH: {dto.PhValue:F2}, Clo: {dto.FreeChlorineMgL:F2} mg/L). {dto.Recommendation} Đề xuất Admin kiểm tra ngay và xem xét tạm đóng cửa bể bơi để xử lý.";
+            var title = "CẢNH BÁO NƯỚC VƯỢT NGƯỠNG — CẦN XEM XÉT ĐÓNG CỬA BỂ";
+            var content = $"Phiếu đo lúc {vnTime:dd/MM/yyyy HH:mm} ngoài khoảng an toàn (pH: {dto.PhValue:F2}, Clo: {dto.FreeChlorineMgL:F2} mg/L). {dto.Recommendation} Đề xuất Admin kiểm tra ngay và xem xét tạm đóng cửa bể bơi để xử lý.";
 
             var admins = await _userOperations.GetUsersByRoleAsync("ADMIN", cancellationToken);
             var notifs = admins.Select(admin => new Notification

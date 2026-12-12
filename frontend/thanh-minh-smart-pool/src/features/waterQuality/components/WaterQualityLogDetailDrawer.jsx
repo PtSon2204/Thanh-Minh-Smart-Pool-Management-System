@@ -9,7 +9,6 @@ import {
 } from 'antd';
 import {
   CheckCircleOutlined,
-  WarningOutlined,
   CloseCircleOutlined,
   ExperimentOutlined,
   CalendarOutlined,
@@ -31,15 +30,10 @@ export default function WaterQualityLogDetailDrawer({ visible, log, onClose }) {
           </Tag>
         );
       case 'Warning':
-        return (
-          <Tag color="warning" icon={<WarningOutlined />}>
-            CẢNH BÁO
-          </Tag>
-        );
       case 'Danger':
         return (
           <Tag color="error" icon={<CloseCircleOutlined />}>
-            NGUY HIỂM
+            VƯỢT NGƯỠNG AN TOÀN
           </Tag>
         );
       default:
@@ -60,21 +54,11 @@ export default function WaterQualityLogDetailDrawer({ visible, log, onClose }) {
       onClose={onClose}
       open={visible}
     >
-      {log.status === 'Danger' && (
+      {(log.status === 'Danger' || log.status === 'Warning') && (
         <Alert
-          title="CẢNH BÁO NGUY HIỂM"
-          description="Chỉ số nước vượt ngưỡng an toàn nghiêm trọng. Cần can thiệp hóa chất khẩn cấp trong ngày hoặc xử lý tại Quản lý vận hành nếu cần ngưng đón khách."
+          title="VƯỢT NGƯỠNG AN TOÀN"
+          description="Chỉ số nước nằm ngoài khoảng an toàn. Hệ thống đã gửi cảnh báo tới Ban quản trị và kích hoạt xử lý trong ngày (có thể tạm dừng bể tại Quản lý vận hành nếu cần)."
           type="error"
-          showIcon
-          style={{ marginBottom: 16 }}
-        />
-      )}
-
-      {log.status === 'Warning' && (
-        <Alert
-          title="LƯU Ý CẢNH BÁO"
-          description="Chỉ số nước nằm ở vùng cảnh báo. Cần xử lý châm hóa chất trong ngày để đưa về tiêu chuẩn tối ưu."
-          type="warning"
           showIcon
           style={{ marginBottom: 16 }}
         />

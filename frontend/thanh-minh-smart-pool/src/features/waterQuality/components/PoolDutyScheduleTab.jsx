@@ -47,8 +47,8 @@ const WEEKDAY_LABELS = [
 
 const MEASUREMENT_STATUS_META = {
   WithinLimits: { color: 'green', label: 'Đạt chuẩn' },
-  Warning: { color: 'orange', label: 'Cảnh báo' },
-  Danger: { color: 'red', label: 'Nguy hiểm' },
+  Warning: { color: 'red', label: 'Vượt ngưỡng' },
+  Danger: { color: 'red', label: 'Vượt ngưỡng' },
 };
 
 function getMonday(d) {

@@ -24,9 +24,9 @@ public sealed class PoolDutyScheduleConfiguration : IEntityTypeConfiguration<Poo
                 "(task_type = 'EquipmentChecklist' AND inspection_window IS NOT NULL AND measurement_recurrence_id IS NULL AND trigger_water_quality_log_id IS NULL) OR " +
                 "(task_type = 'Cleaning' AND trigger_water_quality_log_id IS NOT NULL AND measurement_recurrence_id IS NULL AND inspection_window IS NULL)");
             table.HasCheckConstraint("ck_pool_duty_schedules_assigned_shift",
-                "task_type IS NULL OR assigned_employee_id IS NULL OR employee_shift_id IS NOT NULL");
+                "task_type IS NULL OR task_type = 'Cleaning' OR assigned_employee_id IS NULL OR employee_shift_id IS NOT NULL");
             table.HasCheckConstraint("ck_pool_duty_schedules_unassigned_cleaning",
-                "task_type <> 'Cleaning' OR assigned_employee_id IS NULL OR (employee_shift_id IS NOT NULL AND due_at_utc IS NOT NULL)");
+                "task_type <> 'Cleaning' OR assigned_employee_id IS NULL OR due_at_utc IS NOT NULL");
         });
 
         entity.HasKey(e => e.Id).HasName("pool_duty_schedules_pkey");
