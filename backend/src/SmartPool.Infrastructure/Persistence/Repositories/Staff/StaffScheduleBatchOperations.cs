@@ -39,6 +39,7 @@ public sealed partial class StaffOperations
         var employees = await EligibleEmployees().AsNoTracking()
             .Where(item => employeeIds.Contains(item.UserId))
             .ToDictionaryAsync(item => item.UserId, cancellationToken);
+        var patterns = await AppliedPatterns.AsNoTracking().Where(item => employeeIds.Contains(item.EmployeeId)).ToListAsync(cancellationToken);
         var shifts = await context.Shifts.AsNoTracking()
             .Where(item => shiftIds.Contains(item.Id) && item.IsActive == true)
             .ToDictionaryAsync(item => item.Id, cancellationToken);
@@ -49,7 +50,7 @@ public sealed partial class StaffOperations
             .ToListAsync(cancellationToken);
 
         var earliestWorkDate = VietnamTimeBoundary.GetDate(timeProvider).AddDays(1);
-        var conflicts = FindBatchConflicts(request.Assignments, employees, shifts, storedAssignments, earliestWorkDate);
+        var conflicts = FindBatchConflicts(request.Assignments, employees, shifts, storedAssignments, patterns, earliestWorkDate);
         if (conflicts.Count != 0) throw new AssignShiftBatchConflictException(conflicts);
 
         var now = DateTime.UtcNow;
@@ -93,6 +94,7 @@ public sealed partial class StaffOperations
         IReadOnlyDictionary<Guid, Employee> employees,
         IReadOnlyDictionary<Guid, Shift> shifts,
         IReadOnlyCollection<EmployeeShift> storedAssignments,
+        IReadOnlyCollection<StaffScheduleChange> patterns,
         DateOnly earliestWorkDate)
     {
         var conflicts = new List<AssignShiftConflict>();
@@ -104,6 +106,8 @@ public sealed partial class StaffOperations
                 conflict = Conflict(request, "work_date_too_soon", "Chỉ có thể phân công ca từ ngày mai trở đi.");
             else if (!employees.ContainsKey(request.EmployeeId))
                 conflict = Conflict(request, "employee_ineligible", "Không tìm thấy nhân viên đang làm việc.");
+            else if (!ContractCoversAssignment(patterns.Where(x => x.EmployeeId == request.EmployeeId).ToArray(), request.WorkDate))
+                conflict = Conflict(request, "contract_date_ineligible", "Ngày phân công không thuộc thời hạn hợp đồng có hiệu lực.");
             else if (!shifts.TryGetValue(request.ShiftId, out var shift))
                 conflict = Conflict(request, "shift_unavailable", "Không tìm thấy ca làm việc đang hoạt động.");
             else if (storedAssignments.Any(item => item.EmployeeId == request.EmployeeId && item.ShiftId == request.ShiftId && item.WorkDate == request.WorkDate) ||

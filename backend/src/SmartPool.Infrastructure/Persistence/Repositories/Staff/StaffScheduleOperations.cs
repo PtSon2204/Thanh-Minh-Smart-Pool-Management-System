@@ -7,6 +7,8 @@ using SmartPool.Application.Features.ManageStaffs.Commands.AssignShift;
 using SmartPool.Application.Features.ManageStaffs.Commands.CancelShiftAssignment;
 using SmartPool.Application.Features.ManageStaffs.Commands.RecordAttendance;
 using SmartPool.Application.Features.ManageStaffs.Queries.GetSchedule;
+using SmartPool.Application.Features.ManageStaffs.WorkPatterns;
+using System.Text.Json;
 using SmartPool.Domain.Entities;
 using SmartPool.Infrastructure.Persistence.Repositories.WaterQuality;
 
@@ -67,6 +69,9 @@ public sealed partial class StaffOperations
         var employee = await EligibleEmployees().AsNoTracking()
             .FirstOrDefaultAsync(item => item.UserId == request.EmployeeId, cancellationToken);
         if (employee is null) throw new KeyNotFoundException("Không tìm thấy nhân viên đang làm việc.");
+        var patterns = await AppliedPatterns.AsNoTracking().Where(x => x.EmployeeId == request.EmployeeId).ToListAsync(cancellationToken);
+        if (!ContractCoversAssignment(patterns, request.WorkDate))
+            throw new StaffConflictException("Ngày phân công không thuộc thời hạn hợp đồng có hiệu lực.");
         var shift = await context.Shifts.FirstOrDefaultAsync(item => item.Id == request.ShiftId && item.IsActive == true, cancellationToken);
         if (shift is null) throw new KeyNotFoundException("Không tìm thấy ca làm việc đang hoạt động.");
         var assignments = await context.EmployeeShifts.Include(item => item.Shift).Where(item => item.EmployeeId == request.EmployeeId && item.WorkDate >= request.WorkDate.AddDays(-1) && item.WorkDate <= request.WorkDate.AddDays(1) && item.Status != "Cancelled").ToListAsync(cancellationToken);
@@ -170,6 +175,21 @@ public sealed partial class StaffOperations
         (EF.Functions.ILike(item.User.Role.Name, "SALES") ||
          EF.Functions.ILike(item.User.Role.Name, "LIFEGUARD") ||
          EF.Functions.ILike(item.User.Role.Name, "ADMIN")));
+    private static bool ContractCoversAssignment(IReadOnlyCollection<StaffScheduleChange> patterns, DateOnly date)
+    {
+        // Legacy employees without contract revisions retain their existing scheduling behavior.
+        if (patterns.Count == 0) return true;
+        var revision = patterns.Where(x => x.EffectiveFrom <= date)
+            .OrderByDescending(x => x.EffectiveFrom).ThenByDescending(x => x.AppliedVersion).FirstOrDefault();
+        if (revision?.ContractJson is null) return false;
+        try
+        {
+            var contract = ScheduleDeserialize<ContractTerms>(revision.ContractJson);
+            return contract is not null && contract.StartDate != default && contract.EndDate >= contract.StartDate &&
+                date >= contract.StartDate && date <= contract.EndDate;
+        }
+        catch (JsonException) { return false; }
+    }
     private async Task LockEmployeesAsync(IEnumerable<Guid> employeeIds, CancellationToken cancellationToken)
     {
         foreach (var employeeId in employeeIds.Distinct().Order())

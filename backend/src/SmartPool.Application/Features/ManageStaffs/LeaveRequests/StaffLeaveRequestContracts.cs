@@ -108,11 +108,14 @@ public sealed class ListStaffLeaveRequestsHandler(IStaffOperations operations)
         operations.ListStaffLeaveRequestsAsync(request, cancellationToken);
 }
 
-public sealed class DecideStaffLeaveRequestHandler(IStaffOperations operations, INotificationService? notificationService = null)
+public sealed class DecideStaffLeaveRequestHandler(IStaffOperations operations,
+    IValidator<DecideStaffLeaveRequestCommand> validator,
+    INotificationService? notificationService = null)
     : IRequestHandler<DecideStaffLeaveRequestCommand, StaffLeaveRequestResponse>
 {
     public async Task<StaffLeaveRequestResponse> Handle(DecideStaffLeaveRequestCommand request, CancellationToken cancellationToken)
     {
+        await validator.ValidateAndThrowAsync(request, cancellationToken);
         var result = await operations.DecideStaffLeaveRequestAsync(request, cancellationToken);
         if (result.Status == "Approved" && result.TaskChanges is not null)
             await StaffScheduleBroadcast.NotifyWaterQualityDutyChangedAsync(notificationService, "LEAVE_APPROVED", cancellationToken);
