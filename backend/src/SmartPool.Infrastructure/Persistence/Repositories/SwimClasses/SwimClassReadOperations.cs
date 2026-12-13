@@ -316,6 +316,8 @@ public sealed partial class SwimClassOperations
         var query = context.SwimClasses.AsNoTracking();
         return role switch
         {
+            "PUBLIC" => query.Where(swimClass =>
+                swimClass.Status == "Registering" || swimClass.Status == "Active"),
             "CUSTOMER" => query.Where(swimClass =>
                 swimClass.Status == "Registering" || swimClass.Status == "Active" ||
                 (includeRegisteredInactive && (swimClass.Status == "Inactive" || swimClass.Status == "Completed") &&
