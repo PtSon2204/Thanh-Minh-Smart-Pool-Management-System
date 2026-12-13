@@ -71,7 +71,7 @@ export default function Navbar() {
   })
   const visibleNavItems = isCustomer
     ? [...navItems, { label: 'Đơn hàng', to: '/don-hang', badgeCount: orderSummary?.unpaidCount ?? 0 }, { label: 'Lớp học bơi', to: '/lop-hoc' }]
-    : navItems
+    : !session ? [...navItems, { label: 'Lớp học bơi', to: '/lop-hoc' }] : navItems
 
   async function handleLogout() {
     try {

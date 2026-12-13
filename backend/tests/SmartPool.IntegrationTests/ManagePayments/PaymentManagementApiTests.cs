@@ -19,18 +19,191 @@ namespace SmartPool.IntegrationTests.ManagePayments;
 
 public sealed class PaymentManagementApiTests
 {
+    #region Counter Payment List & Detail (PM-LS-01 .. PM-LS-02)
+
+    [Fact]
+    [Trait("TestCaseId", "PM-LS-01")]
+    public async Task AdminCanFilterCompletedCounterPaymentsByMethodAndCustomerName()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var (orderId, customerName) = await fixture.SellOfflineCounterTicketsAsync();
+        var paymentId = await fixture.PaymentIdForOrderAsync(orderId);
+
+        fixture.Use("ADMIN");
+        var list = await fixture.Client.GetAsync(
+            $"/api/payments?status=COMPLETED&paymentMethod=cash&search={Uri.EscapeDataString(customerName)}&pageIndex=1&pageSize=5");
+
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        using var listBody = System.Text.Json.JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        var root = listBody.RootElement;
+        Assert.Equal(1, root.GetProperty("totalCount").GetInt32());
+        Assert.Equal(1, root.GetProperty("pageIndex").GetInt32());
+        Assert.Equal(5, root.GetProperty("pageSize").GetInt32());
+        var summary = Assert.Single(root.GetProperty("items").EnumerateArray());
+        Assert.Equal(paymentId, summary.GetProperty("paymentId").GetGuid());
+        Assert.Equal(customerName, summary.GetProperty("customerName").GetString());
+        Assert.Equal(60000m, summary.GetProperty("amount").GetDecimal());
+        Assert.Equal("CASH", summary.GetProperty("paymentMethod").GetString());
+        Assert.Equal("COMPLETED", summary.GetProperty("status").GetString());
+        Assert.Contains("QA Payment Ticket", summary.GetProperty("itemsSummary").GetString());
+    }
+
+    [Fact]
+    [Trait("TestCaseId", "PM-LS-02")]
+    public async Task AdminCanReadCompletedCounterPaymentDetailWithOrderAndTicketLine()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var (orderId, customerName) = await fixture.SellOfflineCounterTicketsAsync();
+        var paymentId = await fixture.PaymentIdForOrderAsync(orderId);
+
+        fixture.Use("ADMIN");
+        var detail = await fixture.Client.GetAsync($"/api/payments/{paymentId}");
+
+        Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
+        using var detailBody = System.Text.Json.JsonDocument.Parse(await detail.Content.ReadAsStringAsync());
+        var payment = detailBody.RootElement;
+        Assert.Equal(orderId, payment.GetProperty("orderId").GetGuid());
+        Assert.Equal(customerName, payment.GetProperty("customerName").GetString());
+        Assert.Equal("COMPLETED", payment.GetProperty("orderStatus").GetString());
+        var item = Assert.Single(payment.GetProperty("items").EnumerateArray());
+        Assert.Equal("QA Payment Ticket", item.GetProperty("itemName").GetString());
+        Assert.Equal("VE_LUOT", item.GetProperty("ticketCategory").GetString());
+        Assert.Equal(2, item.GetProperty("quantity").GetInt32());
+        Assert.Equal(30000m, item.GetProperty("unitPrice").GetDecimal());
+    }
+
+    #endregion
+
+    #region Online Payment Pending & Completed (PM-ON-01 .. PM-ON-02)
+
+    [Fact]
+    [Trait("TestCaseId", "PM-ON-01")]
+    public async Task AdminCanSeePendingOnlinePaymentBeforeWebhook()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var (orderId, _) = await fixture.CheckoutOnlineTicketAsync();
+        var paymentId = await fixture.PaymentIdForOrderAsync(orderId);
+
+        fixture.Use("ADMIN");
+        var pending = await fixture.Client.GetAsync(
+            $"/api/payments?status=PENDING&search={Uri.EscapeDataString("QA Online Customer")}");
+
+        Assert.Equal(HttpStatusCode.OK, pending.StatusCode);
+        using var pendingBody = System.Text.Json.JsonDocument.Parse(await pending.Content.ReadAsStringAsync());
+        Assert.Contains(pendingBody.RootElement.GetProperty("items").EnumerateArray(), item =>
+            item.GetProperty("paymentId").GetGuid() == paymentId
+            && item.GetProperty("status").GetString() == "PENDING");
+    }
+
+    [Fact]
+    [Trait("TestCaseId", "PM-ON-02")]
+    public async Task AdminCanReadCompletedOnlinePaymentDetailWithIssuedTicketAfterWebhook()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var (orderId, transactionRef) = await fixture.CheckoutOnlineTicketAsync();
+        var paymentId = await fixture.PaymentIdForOrderAsync(orderId);
+
+        fixture.Client.DefaultRequestHeaders.Authorization = null;
+        var webhook = await fixture.Client.PostAsJsonAsync("/api/sepay/webhook", new
+        {
+            content = $"Payment {transactionRef}",
+            transferAmount = 25000,
+            referenceCode = fixture.Name("QA_BANK")
+        });
+        Assert.Equal(HttpStatusCode.OK, webhook.StatusCode);
+
+        fixture.Use("ADMIN");
+        var detail = await fixture.Client.GetAsync($"/api/payments/{paymentId}");
+
+        Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
+        using var detailBody = System.Text.Json.JsonDocument.Parse(await detail.Content.ReadAsStringAsync());
+        var payment = detailBody.RootElement;
+        Assert.Equal("COMPLETED", payment.GetProperty("status").GetString());
+        Assert.Equal("COMPLETED", payment.GetProperty("orderStatus").GetString());
+        Assert.Equal("QA Online Customer", payment.GetProperty("customerName").GetString());
+        Assert.Equal(25000m, payment.GetProperty("amount").GetDecimal());
+        var ticket = Assert.Single(payment.GetProperty("tickets").EnumerateArray());
+        Assert.Equal("QA Payment Ticket", ticket.GetProperty("ticketName").GetString());
+        Assert.Equal(2, ticket.GetProperty("remainingEntries").GetInt32());
+    }
+
+    #endregion
+
+    #region Authorization & Not Found (PM-AU-01 .. PM-AU-04, PM-NF-01)
+
+    [Fact]
+    [Trait("TestCaseId", "PM-AU-01")]
+    public async Task AnonymousRequestsToPaymentListReturnUnauthorized()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+
+        var response = await fixture.Client.GetAsync("/api/payments");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    [Trait("TestCaseId", "PM-AU-02")]
+    public async Task AnonymousRequestsToPaymentDetailReturnUnauthorized()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+
+        var response = await fixture.Client.GetAsync($"/api/payments/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    [Trait("TestCaseId", "PM-AU-03")]
+    public async Task SalesWithoutPermissionCannotReadPaymentList()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        fixture.Use("SALES");
+
+        var response = await fixture.Client.GetAsync("/api/payments");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    [Trait("TestCaseId", "PM-AU-04")]
+    public async Task SalesWithoutPermissionCannotReadPaymentDetail()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        fixture.Use("SALES");
+
+        var response = await fixture.Client.GetAsync($"/api/payments/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    [Trait("TestCaseId", "PM-NF-01")]
+    public async Task AdminGetsNotFoundForMissingPayment()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        fixture.Use("ADMIN");
+
+        var response = await fixture.Client.GetAsync($"/api/payments/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    #endregion
+
+    #region Rental QR Payment & Webhook Routing (PM-RN-01 .. PM-RN-02)
+
     [Fact]
     [Trait("TestCaseId", "PM-RN-01")]
     public async Task AdminCanReadIssuedRentalPaymentInPaymentManagement()
     {
         await using var fixture = await Fixture.CreateAsync();
         var productId = await fixture.AddProductAsync();
-        var requestId = Guid.NewGuid();
         fixture.Use("ADMIN");
 
         var qr = await fixture.Client.PostAsJsonAsync("/api/rentals/payments/qr", new
         {
-            requestId,
+            requestId = Guid.NewGuid(),
             customerName = "QA Rental Customer",
             customerPhone = "0900000002",
             items = new[] { new { productId, quantity = 1, expectedUnitPrice = 10000 } }
@@ -40,20 +213,21 @@ public sealed class PaymentManagementApiTests
         var intentId = qrBody.RootElement.GetProperty("id").GetGuid();
         var orderId = qrBody.RootElement.GetProperty("orderId").GetGuid();
         var transactionRef = qrBody.RootElement.GetProperty("transactionRef").GetString()!;
+        var totalToCollect = qrBody.RootElement.GetProperty("totalToCollect").GetDecimal();
         fixture.TrackRentalIntent(intentId);
         fixture.TrackOrder(orderId);
 
-        using var webhookRequest = new HttpRequestMessage(HttpMethod.Post, "/api/sepay/rental/webhook")
-        {
-            Content = JsonContent.Create(new
-            {
-                id = fixture.NextBankEventId(), transferType = "in", accountNumber = "test-account",
-                transferAmount = qrBody.RootElement.GetProperty("totalToCollect").GetDecimal(),
-                content = transactionRef, referenceCode = fixture.Name("QA_RENTAL_BANK")
-            })
-        };
         fixture.Client.DefaultRequestHeaders.Authorization = null;
-        Assert.Equal(HttpStatusCode.OK, (await fixture.Client.SendAsync(webhookRequest)).StatusCode);
+        var webhook = await fixture.Client.PostAsJsonAsync("/api/sepay/rental/webhook", new
+        {
+            id = fixture.NextBankEventId(),
+            transferType = "in",
+            accountNumber = "test-account",
+            transferAmount = totalToCollect,
+            content = transactionRef,
+            referenceCode = fixture.Name("QA_RENTAL_BANK")
+        });
+        Assert.Equal(HttpStatusCode.OK, webhook.StatusCode);
 
         fixture.Use("ADMIN");
         var status = await fixture.Client.GetAsync($"/api/rentals/payments/{intentId}");
@@ -61,24 +235,6 @@ public sealed class PaymentManagementApiTests
         using var statusBody = System.Text.Json.JsonDocument.Parse(await status.Content.ReadAsStringAsync());
         Assert.Equal("ISSUED", statusBody.RootElement.GetProperty("status").GetString());
         Assert.Single(statusBody.RootElement.GetProperty("issuedResult").GetProperty("rentals").EnumerateArray());
-
-        var ignored = await fixture.Client.PostAsJsonAsync("/api/sepay/rental/webhook", new
-        {
-            id = fixture.NextBankEventId(), content = "rn12345", transferAmount = 30000
-        });
-        Assert.Equal(HttpStatusCode.OK, ignored.StatusCode);
-        using var ignoredBody = System.Text.Json.JsonDocument.Parse(await ignored.Content.ReadAsStringAsync());
-        Assert.True(ignoredBody.RootElement.GetProperty("success").GetBoolean());
-        Assert.Equal("No valid rental TransactionRef found. Ignored.", ignoredBody.RootElement.GetProperty("message").GetString());
-
-        var wrongRoute = await fixture.Client.PostAsJsonAsync("/api/sepay/webhook", new
-        {
-            id = fixture.NextBankEventId(), content = transactionRef, transferAmount = 30000
-        });
-        Assert.Equal(HttpStatusCode.OK, wrongRoute.StatusCode);
-        using var wrongRouteBody = System.Text.Json.JsonDocument.Parse(await wrongRoute.Content.ReadAsStringAsync());
-        Assert.True(wrongRouteBody.RootElement.GetProperty("success").GetBoolean());
-        Assert.Equal("No valid TransactionRef found. Ignored.", wrongRouteBody.RootElement.GetProperty("message").GetString());
 
         var paymentId = await fixture.PaymentIdForOrderAsync(orderId);
         var detail = await fixture.Client.GetAsync($"/api/payments/{paymentId}");
@@ -96,137 +252,35 @@ public sealed class PaymentManagementApiTests
     }
 
     [Fact]
-    [Trait("TestCaseId", "PM-LS-01")]
-    public async Task AdminCanFindAndReadCompletedCounterPayment()
+    [Trait("TestCaseId", "PM-RN-02")]
+    public async Task WebhookRoutesIgnoreInvalidOrMismatchedRentalReferences()
     {
         await using var fixture = await Fixture.CreateAsync();
-        var ticketTypeId = await fixture.AddTicketTypeAsync();
-        fixture.Use("SALES");
-        var customerName = fixture.Name("QA Counter");
 
-        var sale = await fixture.Client.PostAsJsonAsync("/api/tickets/sell-offline", new
+        var ignored = await fixture.Client.PostAsJsonAsync("/api/sepay/rental/webhook", new
         {
-            items = new[] { new { ticketTypeId, quantity = 2, requestedEntries = 3 } },
-            customerName, customerPhone = "0900000000"
+            id = fixture.NextBankEventId(),
+            content = "rn12345",
+            transferAmount = 30000
         });
-        Assert.Equal(HttpStatusCode.OK, sale.StatusCode);
-        using var saleBody = System.Text.Json.JsonDocument.Parse(await sale.Content.ReadAsStringAsync());
-        var orderId = saleBody.RootElement.GetProperty("orderId").GetGuid();
-        fixture.TrackOrder(orderId);
-        foreach (var ticket in saleBody.RootElement.GetProperty("tickets").EnumerateArray())
-            fixture.TrackTicket(ticket.GetProperty("id").GetGuid());
+        Assert.Equal(HttpStatusCode.OK, ignored.StatusCode);
+        using var ignoredBody = System.Text.Json.JsonDocument.Parse(await ignored.Content.ReadAsStringAsync());
+        Assert.True(ignoredBody.RootElement.GetProperty("success").GetBoolean());
+        Assert.Equal("No valid rental TransactionRef found. Ignored.", ignoredBody.RootElement.GetProperty("message").GetString());
 
-        var paymentId = await fixture.PaymentIdForOrderAsync(orderId);
-        fixture.Use("ADMIN");
-        var list = await fixture.Client.GetAsync($"/api/payments?status=COMPLETED&paymentMethod=cash&search={Uri.EscapeDataString(customerName)}&pageIndex=1&pageSize=5");
-        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
-        using (var listBody = System.Text.Json.JsonDocument.Parse(await list.Content.ReadAsStringAsync()))
+        var wrongRoute = await fixture.Client.PostAsJsonAsync("/api/sepay/webhook", new
         {
-            var root = listBody.RootElement;
-            Assert.Equal(1, root.GetProperty("totalCount").GetInt32());
-            Assert.Equal(1, root.GetProperty("pageIndex").GetInt32());
-            Assert.Equal(5, root.GetProperty("pageSize").GetInt32());
-            var summary = Assert.Single(root.GetProperty("items").EnumerateArray());
-            Assert.Equal(paymentId, summary.GetProperty("paymentId").GetGuid());
-            Assert.Equal(customerName, summary.GetProperty("customerName").GetString());
-            Assert.Equal(60000m, summary.GetProperty("amount").GetDecimal());
-            Assert.Equal("CASH", summary.GetProperty("paymentMethod").GetString());
-            Assert.Equal("COMPLETED", summary.GetProperty("status").GetString());
-            Assert.Contains("QA Payment Ticket", summary.GetProperty("itemsSummary").GetString());
-        }
-
-        var detail = await fixture.Client.GetAsync($"/api/payments/{paymentId}");
-        Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
-        using var detailBody = System.Text.Json.JsonDocument.Parse(await detail.Content.ReadAsStringAsync());
-        var payment = detailBody.RootElement;
-        Assert.Equal(orderId, payment.GetProperty("orderId").GetGuid());
-        Assert.Equal(customerName, payment.GetProperty("customerName").GetString());
-        Assert.Equal("COMPLETED", payment.GetProperty("orderStatus").GetString());
-        var item = Assert.Single(payment.GetProperty("items").EnumerateArray());
-        Assert.Equal("QA Payment Ticket", item.GetProperty("itemName").GetString());
-        Assert.Equal("VE_LUOT", item.GetProperty("ticketCategory").GetString());
-        Assert.Equal(2, item.GetProperty("quantity").GetInt32());
-        Assert.Equal(30000m, item.GetProperty("unitPrice").GetDecimal());
-    }
-
-    [Fact]
-    [Trait("TestCaseId", "PM-ON-01")]
-    public async Task AdminCanSeeOnlinePaymentPendingThenCompletedAfterWebhook()
-    {
-        await using var fixture = await Fixture.CreateAsync();
-        var ticketTypeId = await fixture.AddTicketTypeAsync(price: 12500);
-        fixture.Use("CUSTOMER");
-
-        var checkout = await fixture.Client.PostAsJsonAsync("/api/tickets/checkout", new
-        {
-            items = new[] { new { ticketTypeId, quantity = 1, requestedEntries = 2 } }
+            id = fixture.NextBankEventId(),
+            content = "RN999999",
+            transferAmount = 30000
         });
-        Assert.Equal(HttpStatusCode.OK, checkout.StatusCode);
-        using var checkoutBody = System.Text.Json.JsonDocument.Parse(await checkout.Content.ReadAsStringAsync());
-        var orderId = checkoutBody.RootElement.GetProperty("orderId").GetGuid();
-        fixture.TrackOrder(orderId);
-        var transactionRef = checkoutBody.RootElement.GetProperty("transactionRef").GetString()!;
-        Assert.Equal("PENDING", checkoutBody.RootElement.GetProperty("status").GetString());
-        var paymentId = await fixture.PaymentIdForOrderAsync(orderId);
-
-        fixture.Use("ADMIN");
-        var pending = await fixture.Client.GetAsync($"/api/payments?status=PENDING&search={Uri.EscapeDataString("QA Online Customer")}");
-        Assert.Equal(HttpStatusCode.OK, pending.StatusCode);
-        using (var pendingBody = System.Text.Json.JsonDocument.Parse(await pending.Content.ReadAsStringAsync()))
-            Assert.Contains(pendingBody.RootElement.GetProperty("items").EnumerateArray(), item =>
-                item.GetProperty("paymentId").GetGuid() == paymentId
-                && item.GetProperty("status").GetString() == "PENDING");
-
-        var webhook = await fixture.Client.PostAsJsonAsync("/api/sepay/webhook", new
-        {
-            content = $"Payment {transactionRef}", transferAmount = 25000,
-            referenceCode = fixture.Name("QA_BANK")
-        });
-        Assert.Equal(HttpStatusCode.OK, webhook.StatusCode);
-
-        var detail = await fixture.Client.GetAsync($"/api/payments/{paymentId}");
-        Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
-        using var detailBody = System.Text.Json.JsonDocument.Parse(await detail.Content.ReadAsStringAsync());
-        var payment = detailBody.RootElement;
-        Assert.Equal("COMPLETED", payment.GetProperty("status").GetString());
-        Assert.Equal("COMPLETED", payment.GetProperty("orderStatus").GetString());
-        Assert.Equal("QA Online Customer", payment.GetProperty("customerName").GetString());
-        Assert.Equal(25000m, payment.GetProperty("amount").GetDecimal());
-        var ticket = Assert.Single(payment.GetProperty("tickets").EnumerateArray());
-        Assert.Equal("QA Payment Ticket", ticket.GetProperty("ticketName").GetString());
-        Assert.Equal(2, ticket.GetProperty("remainingEntries").GetInt32());
+        Assert.Equal(HttpStatusCode.OK, wrongRoute.StatusCode);
+        using var wrongRouteBody = System.Text.Json.JsonDocument.Parse(await wrongRoute.Content.ReadAsStringAsync());
+        Assert.True(wrongRouteBody.RootElement.GetProperty("success").GetBoolean());
+        Assert.Equal("No valid TransactionRef found. Ignored.", wrongRouteBody.RootElement.GetProperty("message").GetString());
     }
 
-    [Fact]
-    [Trait("TestCaseId", "PM-AU-01")]
-    public async Task PaymentReadEndpointsRequirePaymentsReadPermission()
-    {
-        await using var fixture = await Fixture.CreateAsync();
-        var missingId = Guid.NewGuid();
-
-        Assert.Equal(HttpStatusCode.Unauthorized,
-            (await fixture.Client.GetAsync("/api/payments")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized,
-            (await fixture.Client.GetAsync($"/api/payments/{missingId}")).StatusCode);
-
-        fixture.Use("SALES");
-        Assert.Equal(HttpStatusCode.Forbidden,
-            (await fixture.Client.GetAsync("/api/payments")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,
-            (await fixture.Client.GetAsync($"/api/payments/{missingId}")).StatusCode);
-    }
-
-    [Fact]
-    [Trait("TestCaseId", "PM-NF-01")]
-    public async Task AdminGetsNotFoundForMissingPayment()
-    {
-        await using var fixture = await Fixture.CreateAsync();
-        fixture.Use("ADMIN");
-
-        var response = await fixture.Client.GetAsync($"/api/payments/{Guid.NewGuid()}");
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
+    #endregion
 
     private sealed class Fixture : IAsyncDisposable
     {
@@ -273,21 +327,29 @@ public sealed class PaymentManagementApiTests
             };
             var roles = permissions.ToDictionary(item => item.Key, item => new Role
             {
-                Id = Guid.NewGuid(), Name = $"QA_PAYMENT_{item.Key}_{suffix}",
-                Permissions = item.Value, IsDeleted = false
+                Id = Guid.NewGuid(),
+                Name = $"QA_PAYMENT_{item.Key}_{suffix}",
+                Permissions = item.Value,
+                IsDeleted = false
             });
             db.Roles.AddRange(roles.Values);
             var users = roles.ToDictionary(item => item.Key, item => new User
             {
-                Id = Guid.NewGuid(), Role = item.Value, Username = $"qa_payment_{item.Key}_{suffix}",
-                Email = $"{item.Key.ToLowerInvariant()}_{suffix}@example.test", PasswordHash = "test-only",
+                Id = Guid.NewGuid(),
+                Role = item.Value,
+                Username = $"qa_payment_{item.Key}_{suffix}",
+                Email = $"{item.Key.ToLowerInvariant()}_{suffix}@example.test",
+                PasswordHash = "test-only",
                 Phone = item.Key == "CUSTOMER" ? "0900000001" : null,
-                Status = "ACTIVE", IsDeleted = false
+                Status = "ACTIVE",
+                IsDeleted = false
             });
             db.Users.AddRange(users.Values);
             db.UserProfiles.Add(new UserProfile
             {
-                UserId = users["CUSTOMER"].Id, FullName = "QA Online Customer", Address = "Test address"
+                UserId = users["CUSTOMER"].Id,
+                FullName = "QA Online Customer",
+                Address = "Test address"
             });
             await db.SaveChangesAsync();
 
@@ -302,9 +364,12 @@ public sealed class PaymentManagementApiTests
                 ["JwtSettings:Issuer"] = "payment-management-tests",
                 ["JwtSettings:Audience"] = "payment-management-tests",
                 ["JwtSettings:AccessTokenExpirationMinutes"] = "5",
-                ["SePay:ApiKey"] = "test-only", ["SePay:AccountNumber"] = "test-account",
-                ["SePay:BankId"] = "test-bank", ["SePay:AccountName"] = "Test",
-                ["CloudinarySettings:ApiKey"] = "test", ["CloudinarySettings:ApiSecret"] = "test",
+                ["SePay:ApiKey"] = "test-only",
+                ["SePay:AccountNumber"] = "test-account",
+                ["SePay:BankId"] = "test-bank",
+                ["SePay:AccountName"] = "Test",
+                ["CloudinarySettings:ApiKey"] = "test",
+                ["CloudinarySettings:ApiSecret"] = "test",
                 ["CloudinarySettings:CloudName"] = "test"
             });
             builder.Services.AddApplicationServices(builder.Configuration);
@@ -345,6 +410,45 @@ public sealed class PaymentManagementApiTests
         public void TrackRentalIntent(Guid id) => rentalIntentIds.Add(id);
         public long NextBankEventId() => Interlocked.Increment(ref nextBankEventId);
 
+        public async Task<(Guid OrderId, string CustomerName)> SellOfflineCounterTicketsAsync()
+        {
+            var ticketTypeId = await AddTicketTypeAsync();
+            Use("SALES");
+            var customerName = Name("QA Counter");
+
+            var sale = await Client.PostAsJsonAsync("/api/tickets/sell-offline", new
+            {
+                items = new[] { new { ticketTypeId, quantity = 2, requestedEntries = 3 } },
+                customerName,
+                customerPhone = "0900000000"
+            });
+            Assert.Equal(HttpStatusCode.OK, sale.StatusCode);
+            using var saleBody = System.Text.Json.JsonDocument.Parse(await sale.Content.ReadAsStringAsync());
+            var orderId = saleBody.RootElement.GetProperty("orderId").GetGuid();
+            TrackOrder(orderId);
+            foreach (var ticket in saleBody.RootElement.GetProperty("tickets").EnumerateArray())
+                TrackTicket(ticket.GetProperty("id").GetGuid());
+            return (orderId, customerName);
+        }
+
+        public async Task<(Guid OrderId, string TransactionRef)> CheckoutOnlineTicketAsync()
+        {
+            var ticketTypeId = await AddTicketTypeAsync(price: 12500);
+            Use("CUSTOMER");
+
+            var checkout = await Client.PostAsJsonAsync("/api/tickets/checkout", new
+            {
+                items = new[] { new { ticketTypeId, quantity = 1, requestedEntries = 2 } }
+            });
+            Assert.Equal(HttpStatusCode.OK, checkout.StatusCode);
+            using var checkoutBody = System.Text.Json.JsonDocument.Parse(await checkout.Content.ReadAsStringAsync());
+            var orderId = checkoutBody.RootElement.GetProperty("orderId").GetGuid();
+            TrackOrder(orderId);
+            var transactionRef = checkoutBody.RootElement.GetProperty("transactionRef").GetString()!;
+            Assert.Equal("PENDING", checkoutBody.RootElement.GetProperty("status").GetString());
+            return (orderId, transactionRef);
+        }
+
         public async Task<Guid> AddProductAsync()
         {
             var id = Guid.NewGuid();
@@ -352,8 +456,12 @@ public sealed class PaymentManagementApiTests
             await using var db = new SmartPoolDbContext(options);
             db.Products.Add(new Product
             {
-                Id = id, Name = "QA Rental Product", Price = 10000, StockQuantity = 5,
-                IsActive = true, IsDeleted = false
+                Id = id,
+                Name = "QA Rental Product",
+                Price = 10000,
+                StockQuantity = 5,
+                IsActive = true,
+                IsDeleted = false
             });
             await db.SaveChangesAsync();
             return id;
@@ -366,8 +474,13 @@ public sealed class PaymentManagementApiTests
             await using var db = new SmartPoolDbContext(options);
             db.TicketTypes.Add(new TicketType
             {
-                Id = id, Name = "QA Payment Ticket", TicketCategory = "VE_LUOT", Price = price,
-                TotalEntries = 1, IsActive = true, IsDeleted = false
+                Id = id,
+                Name = "QA Payment Ticket",
+                TicketCategory = "VE_LUOT",
+                Price = price,
+                TotalEntries = 1,
+                IsActive = true,
+                IsDeleted = false
             });
             await db.SaveChangesAsync();
             return id;

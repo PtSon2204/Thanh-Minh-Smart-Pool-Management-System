@@ -22,6 +22,7 @@ using SmartPool.Application.Features.ManageSwimClasses.Queries.GetSwimClassById;
 using SmartPool.Application.Features.ManageSwimClasses.Queries.GetMyClassRegistration;
 using SmartPool.Application.Features.ManageSwimClasses.Queries.GetMySwimClasses;
 using SmartPool.Application.Features.ManageSwimClasses.Queries.GetClassRegistrations;
+using SmartPool.Application.Features.ManageSwimClasses.Queries.PublicCatalog;
 using SmartPool.Application.Common.Models;
 
 namespace SmartPool.API.Controllers;
@@ -30,6 +31,22 @@ namespace SmartPool.API.Controllers;
 [Route("api/swim-classes")]
 public sealed class SwimClassesController(ISender sender) : ControllerBase
 {
+    [HttpGet("public")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(PagedResponse<SwimClassListItem>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> GetPublicList(
+        [FromQuery] GetPublicSwimClassesQuery query, CancellationToken cancellationToken) =>
+        ExecuteAsync(async () => Ok(await sender.Send(query, cancellationToken)));
+
+    [HttpGet("public/{classId:guid}")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(PublicSwimClassDetailResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetPublicById(Guid classId, CancellationToken cancellationToken) =>
+        ExecuteAsync(async () => Ok(await sender.Send(
+            new GetPublicSwimClassByIdQuery(classId), cancellationToken)));
+
     [HttpGet]
     [Authorize]
     [RequirePermission("swim_classes", "read")]
