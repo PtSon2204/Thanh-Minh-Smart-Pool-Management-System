@@ -7,7 +7,7 @@ export function useSwimClasses(params, userId) {
     ...classLiveQueryOptions,
     queryKey: ['swim-classes', userId, params],
     queryFn: ({ signal }) => swimClassService.getClasses(params, signal),
-    enabled: Boolean(userId),
+    enabled: params.scope === 'public' || Boolean(userId),
   })
 }
 
@@ -16,7 +16,7 @@ export function useSwimClassDetail(classId, userId, scope, refetchInterval) {
     ...classLiveQueryOptions,
     queryKey: ['swim-class-detail', userId, classId, scope],
     queryFn: ({ signal }) => swimClassService.getClassById(classId, scope, signal),
-    enabled: Boolean(classId && userId),
+    enabled: Boolean(classId && (scope === 'public' || userId)),
     refetchInterval: refetchInterval ?? classLiveQueryOptions.refetchInterval,
     retry: (failureCount, error) => ![401, 403, 404].includes(error?.response?.status) && failureCount < 2,
   })
