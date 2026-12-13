@@ -87,6 +87,8 @@ const router = createBrowserRouter([{ element: <SessionBoundary />, children: [
       { path: "/gioi-thieu", element: <AboutPage /> },
       { path: "/bang-gia", element: <PricingPage /> },
       { path: "/lien-he", element: <ContactPage /> },
+      { path: "/lop-hoc", element: <SwimClassCatalogPage /> },
+      { path: "/lop-hoc/:classId", element: <SwimClassCatalogDetailPage /> },
       {
         element: (
           <ProtectedRoute
@@ -107,14 +109,9 @@ const router = createBrowserRouter([{ element: <SessionBoundary />, children: [
         ),
         children: [
           { path: "/don-hang", element: <MyOrdersPage /> },
-          { path: "/lop-hoc", element: <SwimClassCatalogPage /> },
           { path: "/lop-hoc-cua-toi", element: <MySwimClassesPage /> },
           { path: "/lop-hoc-cua-toi/:classId/diem-danh", element: <MyClassAttendancesPage /> },
           { path: "/tro-thanh-coach", element: <CoachApplicationPage /> },
-          {
-            path: "/lop-hoc/:classId",
-            element: <SwimClassCatalogDetailPage />,
-          },
         ],
       },
       {

@@ -28,11 +28,13 @@ export default function SwimClassDetailView() {
   const queryClient = useQueryClient()
   const session = useAuthStore(state => state.session)
   const role = location.pathname.startsWith('/coach/classes') ? 'COACH' : 'CUSTOMER'
+  const isCustomer = Boolean(session?.id && hasSessionRole(session, 'CUSTOMER'))
+  const scope = role === 'COACH' ? 'coach' : isCustomer ? 'customer' : 'public'
   const fromMyClasses = role === 'CUSTOMER' && location.state?.fromMyClasses === true
   const backPath = role === 'COACH' ? '/coach/classes'
     : (fromMyClasses ? '/lop-hoc-cua-toi' : '/lop-hoc')
-  const detail = useSwimClassDetail(classId, session?.id, role.toLowerCase())
-  const registrationQuery = useMyClassRegistration(classId, role === 'CUSTOMER' ? session?.id : undefined)
+  const detail = useSwimClassDetail(classId, session?.id, scope)
+  const registrationQuery = useMyClassRegistration(classId, role === 'CUSTOMER' && isCustomer ? session.id : undefined)
   const [now, setNow] = useState(() => Date.now())
   const [editingClass, setEditingClass] = useState(false)
   const [editingSession, setEditingSession] = useState(null)
@@ -47,7 +49,7 @@ export default function SwimClassDetailView() {
   const swimClass = detail.data
   const hasRemainingSession = (swimClass?.sessions || []).some(item =>
     item.status === 'Scheduled' && Date.parse(item.endsAt) > now)
-  const showRegistrationInfo = role !== 'CUSTOMER' || (registrationQuery.isSuccess && registrationQuery.data?.registrationStatus !== 'Confirmed')
+  const showRegistrationInfo = scope === 'public' || role !== 'CUSTOMER' || (registrationQuery.isSuccess && registrationQuery.data?.registrationStatus !== 'Confirmed')
   const isOwner = role === 'COACH' && swimClass?.createdByUserId === session?.id
   const canOpenCoachView = role === 'CUSTOMER' && hasSessionRole(session, 'COACH') && swimClass?.createdByUserId === session?.id
   const notFound = detail.error?.response?.status === 404
@@ -92,7 +94,9 @@ export default function SwimClassDetailView() {
             </>}
           </div>
         </header>
-        {role === 'CUSTOMER' && !canOpenCoachView && <SwimClassRegistrationActions key={swimClass.id} swimClass={swimClass}
+        {role === 'CUSTOMER' && !session && <Alert type="info" showIcon title="Đăng nhập để đăng ký lớp học bơi"
+          action={<Button type="primary" onClick={() => navigate('/dang-nhap', { state: { returnTo: `/lop-hoc/${classId}` } })}>Đăng nhập để đăng ký</Button>} />}
+        {role === 'CUSTOMER' && isCustomer && !canOpenCoachView && <SwimClassRegistrationActions key={swimClass.id} swimClass={swimClass}
           userId={session.id} now={now} registrationQuery={registrationQuery} onRefresh={() => detail.refetch()} />}
         <SwimClassDetailSummary swimClass={swimClass} now={now} showRegistrationInfo={showRegistrationInfo} />
         {swimClass.status === 'Inactive' && swimClass.inactiveReason &&

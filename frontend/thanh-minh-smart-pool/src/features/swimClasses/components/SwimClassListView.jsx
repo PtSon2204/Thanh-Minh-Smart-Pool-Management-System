@@ -3,6 +3,7 @@ import { Alert, Button, ConfigProvider, Pagination } from 'antd'
 import { CalendarOutlined, CompassOutlined, PlusOutlined, ReloadOutlined, TeamOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../auth/store/authStore'
+import { hasSessionRole } from '../../auth/utils/sessionRoles'
 import { useSwimClasses } from '../hooks/useSwimClasses'
 import SwimClassListFilters from './SwimClassListFilters'
 import SwimClassListTable from './SwimClassListTable'
@@ -13,9 +14,11 @@ export default function SwimClassListView() {
   const navigate = useNavigate()
   const location = useLocation()
   const role = location.pathname.startsWith('/coach/classes') ? 'COACH' : 'CUSTOMER'
+  const isCustomer = Boolean(session?.id && hasSessionRole(session, 'CUSTOMER'))
+  const scope = role === 'COACH' ? 'coach' : isCustomer ? 'customer' : 'public'
   const [search, setSearch] = useState('')
   const [params, setParams] = useState({ searchTerm: '', status: undefined, pageIndex: 1, pageSize: 10 })
-  const list = useSwimClasses({ ...params, scope: role.toLowerCase(), registrationOpenNow: role === 'CUSTOMER' }, session?.id)
+  const list = useSwimClasses({ ...params, scope, registrationOpenNow: role === 'CUSTOMER' }, session?.id)
   const filtered = Boolean(params.searchTerm || params.status)
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export default function SwimClassListView() {
           <h1>{title}</h1><p>{intro}</p>
         </div></div>
         {role === 'COACH' && <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => navigate('/coach/classes/create')}>Tạo lớp</Button>}
-        {role === 'CUSTOMER' && <Button icon={<CalendarOutlined />} onClick={() => navigate('/lop-hoc-cua-toi')}>Lớp học của tôi</Button>}
+        {role === 'CUSTOMER' && isCustomer && <Button icon={<CalendarOutlined />} onClick={() => navigate('/lop-hoc-cua-toi')}>Lớp học của tôi</Button>}
       </header>
 
       <section className="swim-class-list-panel" aria-label="Danh sách lớp dạy bơi" aria-busy={list.isFetching}>

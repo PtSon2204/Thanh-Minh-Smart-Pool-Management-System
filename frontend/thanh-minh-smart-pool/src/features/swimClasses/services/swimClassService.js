@@ -3,8 +3,8 @@ import apiClient from '../../../services/apiClient'
 const BASE = '/api/swim-classes'
 
 export const swimClassService = {
-  getClasses: (params, signal) => apiClient.get(BASE, { params, signal }).then(({ data }) => data),
-  getClassById: (classId, scope, signal) => apiClient.get(`${BASE}/${classId}`, { params: scope ? { scope } : undefined, signal }).then(({ data }) => data),
+  getClasses: (params, signal) => apiClient.get(params.scope === 'public' ? `${BASE}/public` : BASE, { params, signal }).then(({ data }) => data),
+  getClassById: (classId, scope, signal) => apiClient.get(scope === 'public' ? `${BASE}/public/${classId}` : `${BASE}/${classId}`, { params: scope ? { scope } : undefined, signal }).then(({ data }) => data),
   getMyRegistration: (classId, signal) => apiClient.get(`${BASE}/${classId}/registrations/me`, { signal }).then(({ data }) => data),
   getMyClasses: (params, signal) => apiClient.get(`${BASE}/registrations/me`, { params, signal }).then(({ data }) => data),
   register: (classId) => apiClient.post(`${BASE}/${classId}/registrations`).then(({ data }) => data),

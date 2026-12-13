@@ -21,7 +21,11 @@ import {
   registerFormSchema,
 } from "../types/authSchemas";
 
-async function resolvePostLoginPath(session, queryClient) {
+async function resolvePostLoginPath(session, queryClient, returnTo) {
+  if (!session?.mustChangePassword && hasSessionRole(session, "CUSTOMER") &&
+      typeof returnTo === "string" && /^\/lop-hoc\/[0-9a-f-]{36}$/i.test(returnTo)) {
+    return returnTo;
+  }
   const defaultPath = getLandingPath(session);
   if (!hasSessionRole(session, "LIFEGUARD")) {
     return defaultPath;
@@ -113,7 +117,7 @@ export default function AuthForm({ isRegister }) {
         const session = await googleLogin.mutateAsync(credential);
         loginForm.setValue("password", "");
         registerForm.setValue("password", "");
-        const targetPath = await resolvePostLoginPath(session, queryClient);
+        const targetPath = await resolvePostLoginPath(session, queryClient, location.state?.returnTo);
         navigate(targetPath);
       } catch (error) {
         if (error?.response?.status === 409 &&
@@ -180,7 +184,7 @@ export default function AuthForm({ isRegister }) {
     try {
       const session = await login.mutateAsync(values);
       clearPasswords();
-      const targetPath = await resolvePostLoginPath(session, queryClient);
+      const targetPath = await resolvePostLoginPath(session, queryClient, location.state?.returnTo);
       navigate(targetPath);
     } catch (error) {
       const authError = getAuthError(error);
