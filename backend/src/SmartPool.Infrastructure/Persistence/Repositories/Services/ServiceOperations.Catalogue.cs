@@ -46,7 +46,7 @@ public sealed partial class ServiceOperations
         if (query.IsActive.HasValue)
         {
             productsQuery = query.IsActive.Value
-                ? productsQuery.Where(product => product.IsActive == true || product.IsActive == null)
+                ? productsQuery.Where(product => product.IsActive == true)
                 : productsQuery.Where(product => product.IsActive == false);
         }
 
