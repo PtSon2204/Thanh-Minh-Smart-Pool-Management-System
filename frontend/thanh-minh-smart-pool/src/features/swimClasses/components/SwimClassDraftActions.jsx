@@ -1,26 +1,19 @@
 import { useState } from 'react'
-import { Alert, Button, Form, message } from 'antd'
-import { CalendarOutlined, CheckCircleOutlined, CloseOutlined, PlusOutlined } from '@ant-design/icons'
-import { useActivateSwimClass, useCreateClassSessions, useSwimClassCoaches } from '../hooks/useSwimClassManagement'
+import { Alert, Button, Form, Modal, message } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
+import { useCreateClassSessions, useSwimClassCoaches } from '../hooks/useSwimClassManagement'
 import { applyClassServerErrors, classServerMessage } from '../utils/classDisplay'
 import { findRequestedOverlap, vietnamPickerTimeToUtc } from '../utils/classSchedule'
-import { canActivateClass } from '../utils/classAvailability'
 import ClassSessionsEditor from './ClassSessionsEditor'
 
-export default function SwimClassDraftActions({ swimClass, now }) {
+export default function SwimClassDraftActions({ swimClass }) {
   const [editorOpen, setEditorOpen] = useState(false)
   const [form] = Form.useForm()
   const [error, setError] = useState(null)
-  const [activationError, setActivationError] = useState(null)
   const [conflicts, setConflicts] = useState([])
   const coachesQuery = useSwimClassCoaches(editorOpen)
   const coaches = coachesQuery.data || []
   const createSessions = useCreateClassSessions()
-  const activate = useActivateSwimClass()
-  const coachOptions = coaches.map(coach => ({
-    value: coach.userId,
-    label: coach.fullName || coach.username || coach.email || coach.userId,
-  }))
 
   async function submitSessions(values) {
     if (createSessions.isPending) return
@@ -50,32 +43,17 @@ export default function SwimClassDraftActions({ swimClass, now }) {
     }
   }
 
-  async function activateClass() {
-    if (activate.isPending) return
-    setActivationError(null)
-    try {
-      await activate.mutateAsync(swimClass.id)
-      message.success('Lớp đã được kích hoạt.')
-    } catch (requestError) {
-      setActivationError(classServerMessage(requestError, 'Không thể kích hoạt lớp. Vui lòng thử lại.'))
-    }
-  }
-
-  return <section className="swim-class-detail-panel swim-class-detail-actions" aria-label="Quản lý lịch lớp">
-    <div className="swim-class-detail-section-title"><CalendarOutlined /><h2>{swimClass.status === 'Draft' ? 'Hoàn thiện lớp' : 'Quản lý lịch học'}</h2></div>
-    <p>{swimClass.status === 'Draft'
-      ? 'Bước tiếp theo: thêm buổi học tương lai, lưu lịch, rồi kích hoạt lớp. Hạn đăng ký phải kết thúc trước buổi đầu tiên.'
-      : 'Thêm buổi học mới tại đây hoặc chọn Sửa buổi trong lịch học bên dưới. Học viên đã đăng ký sẽ được thông báo sau khi lưu.'}</p>
-    {activationError && <Alert type="error" showIcon title={activationError} />}
-    {coachesQuery.isError && editorOpen && <Alert type="warning" showIcon title="Không tải được danh sách Coach" action={<Button onClick={() => coachesQuery.refetch()}>Thử lại</Button>} />}
-    <div className="swim-class-detail-action-buttons">
-      <Button type={!editorOpen && swimClass.status === 'Draft' ? 'primary' : 'default'} icon={editorOpen ? <CloseOutlined /> : <PlusOutlined />} onClick={() => setEditorOpen(previous => !previous)}>{editorOpen ? 'Đóng biểu mẫu' : 'Thêm buổi học'}</Button>
-      {canActivateClass(swimClass, now) && <Button type="primary" icon={<CheckCircleOutlined />} loading={activate.isPending} onClick={activateClass}>Kích hoạt lớp</Button>}
-    </div>
-    {editorOpen && <div className="swim-class-create-page swim-class-detail-session-editor">
+  return <>
+    <Button icon={<PlusOutlined aria-hidden="true" />} onClick={() => setEditorOpen(true)}>Thêm buổi học</Button>
+    <Modal rootClassName="swim-class-action-modal swim-class-add-sessions-modal" title="Thêm buổi học" open={editorOpen}
+      width={760} footer={null} closable={!createSessions.isPending} maskClosable={!createSessions.isPending}
+      keyboard={!createSessions.isPending} onCancel={() => { if (!createSessions.isPending) setEditorOpen(false) }}>
+      {coachesQuery.isError && <Alert type="warning" showIcon title="Không tải được danh sách huấn luyện viên" action={<Button onClick={() => coachesQuery.refetch()}>Thử lại</Button>} />}
+      <div className="swim-class-create-page swim-class-detail-session-editor">
       <ClassSessionsEditor form={form} onFinish={submitSessions} pending={createSessions.isPending}
-        coachesQuery={coachesQuery} coachOptions={coachOptions} coaches={coaches} draft={swimClass}
+        coaches={coaches}
         error={error} conflicts={conflicts} onValuesChange={() => { setError(null); setConflicts([]) }} />
-    </div>}
-  </section>
+      </div>
+    </Modal>
+  </>
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOutlined, CalendarOutlined, CheckCircleOutlined, EyeOutlined, FormOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, BookOutlined, CalendarOutlined, CheckCircleOutlined, EyeOutlined, FormOutlined } from '@ant-design/icons'
 import { Button, ConfigProvider, Form, Steps, Tag, Typography } from 'antd'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCreateSwimClass } from '../hooks/useSwimClassManagement'
@@ -73,14 +73,15 @@ export default function ClassCreationFlow() {
 
   return <ConfigProvider theme={{ token: { colorPrimary: '#0077b6', colorInfo: '#0077b6', borderRadius: 8 } }}>
     <div className="swim-class-create-page swim-class-create-page--coach">
+      <Button className="swim-class-create-back" type="text" icon={<ArrowLeftOutlined />} href="/coach/classes">Về lớp dạy của tôi</Button>
       <header className="swim-class-page-header">
         <div className="swim-class-page-title">
           <span className="swim-class-page-icon"><BookOutlined /></span>
-          <div><span className="swim-class-eyebrow">KHU VỰC COACH</span><Title level={2}>Tạo lớp và lịch học</Title>
+          <div><span className="swim-class-eyebrow">GÓC HUẤN LUYỆN VIÊN</span><Title level={2}>Tạo lớp và lịch học</Title>
             <Text type="secondary">Thiết lập lớp của bạn và sắp xếp các buổi học.</Text></div>
         </div>
         <div className="swim-class-page-header-actions">
-          <Tag color={stage === 2 ? 'success' : 'processing'}>{stage === 2 ? 'Đã kích hoạt' : 'Lớp mới'}</Tag>
+          <Tag color={stage === 2 ? 'success' : 'processing'}>{stage === 2 ? 'Đã mở tuyển sinh' : 'Lớp mới'}</Tag>
         </div>
       </header>
 
@@ -88,7 +89,7 @@ export default function ClassCreationFlow() {
         <Steps current={stage} responsive items={[
           { title: 'Thông tin lớp', icon: <FormOutlined /> },
           { title: 'Lịch học', icon: <CalendarOutlined /> },
-          { title: 'Hoàn tất', icon: <CheckCircleOutlined /> },
+          { title: 'Mở tuyển sinh', icon: <CheckCircleOutlined /> },
         ]} />
       </section>
 

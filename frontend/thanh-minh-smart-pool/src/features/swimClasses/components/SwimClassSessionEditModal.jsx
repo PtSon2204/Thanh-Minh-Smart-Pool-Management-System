@@ -45,6 +45,7 @@ export default function SwimClassSessionEditModal({ classId, session, onClose, o
 
   return <Modal rootClassName="swim-class-action-modal" title="Chỉnh sửa buổi học" open={Boolean(session)} onCancel={onClose} footer={null}
     width={560} destroyOnHidden maskClosable={!update.isPending} closable={!update.isPending}>
+    <p className="swim-class-detail-description">Lịch hiện tại: <strong>{formatVietnamTime(session.startsAt)} – {formatVietnamTime(session.endsAt).slice(-5)}</strong>. Chọn ngày và giờ mới bên dưới.</p>
     {error && <Alert className="swim-class-form-alert" type="error" showIcon title={error}
       action={update.isError && update.error?.response?.status === 409 && conflicts.length === 0
         ? <Button size="small" onClick={() => { onClose(); onReload() }}>Tải lại dữ liệu</Button> : undefined} />}

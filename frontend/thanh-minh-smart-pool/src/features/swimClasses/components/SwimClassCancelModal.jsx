@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, Form, Input, Modal, message } from 'antd'
 import { useCancelClassSession, useDeactivateSwimClass } from '../hooks/useSwimClassManagement'
 import { applyClassServerErrors, classServerMessage } from '../utils/classDisplay'
+import { formatVietnamTime } from '../utils/classSchedule'
 
 export default function SwimClassCancelModal({ swimClass, session, onClose, onReload }) {
   const [form] = Form.useForm()
@@ -35,9 +36,11 @@ export default function SwimClassCancelModal({ swimClass, session, onClose, onRe
   }
 
   return <Modal rootClassName="swim-class-action-modal" title={title} open onCancel={onClose} onOk={() => form.submit()}
-    okText="Xác nhận" okButtonProps={{ danger: true }} confirmLoading={mutation.isPending}
+    okText={isSession ? 'Xác nhận hủy buổi' : 'Xác nhận ngừng lớp'} okButtonProps={{ danger: true }} confirmLoading={mutation.isPending}
     okType="primary" cancelText="Quay lại" closable={!mutation.isPending}
     maskClosable={!mutation.isPending} destroyOnHidden>
+    <p>Lớp: <strong>{swimClass.name}</strong></p>
+    {isSession && <p>Buổi học: <strong>{formatVietnamTime(session.startsAt)} – {formatVietnamTime(session.endsAt).slice(-5)}</strong></p>}
     <p>{isSession
       ? 'Buổi học sẽ được đánh dấu đã hủy và các học viên liên quan sẽ nhận thông báo.'
       : 'Lớp sẽ ngừng nhận đăng ký; mọi buổi chưa kết thúc sẽ bị hủy và các học viên liên quan sẽ nhận thông báo.'}</p>

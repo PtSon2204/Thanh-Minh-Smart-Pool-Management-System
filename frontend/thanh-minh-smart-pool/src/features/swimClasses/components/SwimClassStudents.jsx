@@ -9,14 +9,14 @@ import { classRegistrationAcceptanceError } from '../utils/classRegistrationRevi
 const filters = [
   { label: 'Tất cả', value: 'all' },
   { label: 'Chờ duyệt', value: 'PendingApproval' },
-  { label: 'Đang học', value: 'Confirmed' },
+  { label: 'Đã chấp nhận', value: 'Confirmed' },
   { label: 'Từ chối', value: 'Rejected' },
   { label: 'Đã hủy', value: 'Cancelled' },
 ]
 
 const registrationStates = {
   PendingApproval: { label: 'Chờ duyệt', color: 'processing' },
-  Confirmed: { label: 'Đang học', color: 'success' },
+  Confirmed: { label: 'Đã chấp nhận', color: 'success' },
   Rejected: { label: 'Đã từ chối', color: 'error' },
   Cancelled: { label: 'Đã hủy', color: 'default' },
 }
@@ -136,7 +136,10 @@ export default function SwimClassStudents({ classId, sessions, readOnly = false 
 
   return <section className="swim-class-detail-panel swim-class-students" aria-label="Danh sách học viên">
     <div className="swim-class-detail-section-title"><TeamOutlined /><h2>Học viên đăng ký</h2>
-      <span>{registrations.data?.totalCount ?? 0} {status === 'PendingApproval' ? 'yêu cầu chờ' : 'đăng ký'}</span></div>
+      {registrations.isSuccess && <span>{registrations.data.totalCount} {status === 'PendingApproval' ? 'yêu cầu chờ' : 'đăng ký'}</span>}</div>
+    <p className="swim-class-students-guide">{readOnly
+      ? 'Lớp hiện chỉ cho phép xem danh sách. Bạn không thể duyệt yêu cầu hoặc hủy đăng ký ở trạng thái này.'
+      : 'Duyệt yêu cầu trong mục “Chờ duyệt”. Học viên chỉ giữ chỗ sau khi được chấp nhận; nếu từ chối, hãy ghi rõ lý do để học viên biết.'}</p>
     <div className="swim-class-students-toolbar">
       <div className="swim-class-students-filter-scroll"><Segmented options={filters} value={status} onChange={value => { setStatus(value); setPageIndex(1) }}
         aria-label="Lọc trạng thái đăng ký" /></div>
@@ -151,7 +154,9 @@ export default function SwimClassStudents({ classId, sessions, readOnly = false 
       action={<Button onClick={() => registrations.refetch()}>Thử lại</Button>} />}
     {!registrations.isPending && !registrations.isError && items.length === 0 &&
       <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description={status === 'PendingApproval' ? 'Không có yêu cầu chờ duyệt.' : 'Không có đăng ký ở trạng thái này.'} />}
+        description={status === 'PendingApproval' ? 'Hiện không có yêu cầu chờ duyệt.' : 'Không có đăng ký ở trạng thái này.'}>
+        {status !== 'all' && <Button onClick={() => { setStatus('all'); setPageIndex(1) }}>Xem tất cả đăng ký</Button>}
+      </Empty>}
     {!registrations.isPending && !registrations.isError && items.length > 0 && <>
       <div className="swim-class-students-list">
         {items.map(item => <article className="swim-class-student" key={item.registrationId}>
@@ -220,7 +225,7 @@ export default function SwimClassStudents({ classId, sessions, readOnly = false 
           { required: true, whitespace: true, message: 'Vui lòng nhập lý do từ chối.' },
           { max: 500, message: 'Lý do tối đa 500 ký tự.' },
         ]}>
-          <Input.TextArea rows={4} maxLength={500} showCount placeholder="Nhập lý do để thông báo cho Customer" />
+          <Input.TextArea rows={4} maxLength={500} showCount placeholder="Nhập lý do để thông báo cho học viên" />
         </Form.Item>}
       </Form>
     </Modal>
