@@ -281,4 +281,40 @@ public sealed class PoolAccessMonthlyAdmissionTests
             await fixture.CleanupAsync();
         }
     }
+
+    [Fact]
+    public async Task GivenReusedCodeAcrossUsedAndActiveTickets_WhenLookingUpAndConfirming_ThenActiveTicketIsResolved()
+    {
+        await using var fixture = await AdmissionFixture.CreateAsync();
+        try
+        {
+            var (firstTicketId, _) = await fixture.AddSingleUseTicketWithLegacyBalanceAsync(1);
+            var reusedCode = "123";
+            await fixture.Context.Tickets.Where(t => t.Id == firstTicketId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(t => t.QrCode, reusedCode)
+                    .SetProperty(t => t.Status, "Used"));
+
+            var (secondTicketId, _) = await fixture.AddSingleUseTicketWithLegacyBalanceAsync(1);
+            await fixture.Context.Tickets.Where(t => t.Id == secondTicketId)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.QrCode, reusedCode));
+
+            var instant = DateTimeOffset.Parse("2026-10-05T10:00:00Z");
+            var operations = fixture.CreateOperations(instant);
+
+            var lookup = await operations.LookupAsync(reusedCode, CancellationToken.None);
+            Assert.True(lookup.Found);
+            Assert.True(lookup.IsValid);
+            Assert.Equal(secondTicketId, lookup.Ticket!.Id);
+
+            var confirm = await operations.ConfirmAsync(reusedCode, "Manual", fixture.OperatorId, CancellationToken.None);
+            Assert.True(confirm.Allowed);
+            Assert.Equal(secondTicketId, confirm.Ticket!.Id);
+            Assert.Equal("Used", confirm.Ticket.Status);
+        }
+        finally
+        {
+            await fixture.CleanupAsync();
+        }
+    }
 }
