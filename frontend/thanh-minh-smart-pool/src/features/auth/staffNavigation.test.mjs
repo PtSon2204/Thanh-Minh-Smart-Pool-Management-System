@@ -157,14 +157,14 @@ async function renderNavbar({ session, pathname = '/ho-so' }) {
   return { links, dropdownMenu: dropdownNode?.props?.menu, navigated }
 }
 
-test('ChangePasswordPage links back to role-specific dashboard on /admin/doi-mat-khau and offers dashboard shortcut on /doi-mat-khau', async () => {
+test('ChangePasswordPage links back to role-specific dashboard on /admin/doi-mat-khau and /ho-so on /doi-mat-khau', async () => {
   const salesAdminRoute = await renderChangePasswordPage({
     pathname: '/admin/doi-mat-khau',
     session: { id: 's1', role: 'SALES', roles: ['SALES'] },
   })
   assert.deepEqual(
     salesAdminRoute.map((l) => l.to),
-    ['/admin/tickets/pos', '/admin/tickets/pos'],
+    ['/admin/tickets/pos'],
   )
 
   const lifeguardAdminRoute = await renderChangePasswordPage({
@@ -173,7 +173,7 @@ test('ChangePasswordPage links back to role-specific dashboard on /admin/doi-mat
   })
   assert.deepEqual(
     lifeguardAdminRoute.map((l) => l.to),
-    ['/admin/staff/schedule', '/admin/staff/schedule'],
+    ['/admin/staff/schedule'],
   )
 
   const salesPublicRoute = await renderChangePasswordPage({
@@ -182,7 +182,7 @@ test('ChangePasswordPage links back to role-specific dashboard on /admin/doi-mat
   })
   assert.deepEqual(
     salesPublicRoute.map((l) => l.to),
-    ['/ho-so', '/admin/tickets/pos', '/ho-so'],
+    ['/ho-so'],
   )
 
   const restrictedRoute = await renderChangePasswordPage({
@@ -191,7 +191,7 @@ test('ChangePasswordPage links back to role-specific dashboard on /admin/doi-mat
   })
   assert.deepEqual(
     restrictedRoute.map((l) => l.to),
-    ['/ho-so', '/ho-so'],
+    ['/ho-so'],
   )
 })
 
