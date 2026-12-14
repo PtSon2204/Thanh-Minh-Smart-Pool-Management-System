@@ -10,7 +10,7 @@ import { useAuthStore } from '../../features/auth/store/authStore'
 import CartIcon from '../../features/cart/components/CartIcon'
 import profileService from '../../features/profiles/services/profileService'
 import authService from '../../features/auth/services/authService'
-import { getSessionRoles } from '../../features/auth/utils/sessionRoles'
+import { getDashboardNav, getSessionRoles } from '../../features/auth/utils/sessionRoles'
 import ticketService from '../../features/tickets/services/ticketService'
 import { notificationService } from '../../features/notifications/services/notificationService'
 
@@ -58,10 +58,11 @@ export default function Navbar() {
   const navigate = useNavigate()
 
   const { session } = useAuthStore()
-  const role = session?.role?.toUpperCase()
   const roles = getSessionRoles(session)
   const isCustomer = roles.includes('CUSTOMER')
   const isCoach = roles.includes('COACH')
+  const dashboardNav = getDashboardNav(session)
+  const staffDashboardNav = !isCoach ? dashboardNav : null
   const { data: orderSummary } = useQuery({
     queryKey: ['myOrderSummary', session?.id],
     queryFn: ({ signal }) => ticketService.getMyOrdersSummary(signal),
@@ -139,11 +140,11 @@ export default function Navbar() {
         label: 'Quản lý lớp dạy',
         onClick: () => navigate('/coach/classes')
       },
-      role === 'ADMIN' && {
-        key: 'admin',
+      staffDashboardNav && {
+        key: 'dashboard',
         icon: <DashboardOutlined />,
-        label: 'Trang quản trị',
-        onClick: () => navigate('/admin')
+        label: staffDashboardNav.label,
+        onClick: () => navigate(staffDashboardNav.path)
       },
       {
         key: '1',
@@ -205,6 +206,12 @@ export default function Navbar() {
           <div className="navbar-cta">
             {session ? (
               <>
+                {dashboardNav && !isCustomer && (
+                  <Link to={dashboardNav.path} className="navbar-dashboard-link">
+                    <DashboardOutlined />
+                    <span>{dashboardNav.label}</span>
+                  </Link>
+                )}
                 {isCustomer && <CartIcon />}
                 <MyNotificationBell userId={session.id} />
                 <div style={{ marginLeft: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -258,7 +265,7 @@ export default function Navbar() {
           <div className="mobile-navigation-account">
             {session ? <>
               <strong>{profileData?.fullName || session.username}</strong>
-              {(isCoach || (role && !isCustomer)) && <Link to={isCoach ? '/coach/classes' : '/admin'} onClick={() => setMenuOpen(false)}>{isCoach ? 'Quản lý lớp dạy' : 'Trang quản trị'}</Link>}
+              {dashboardNav && <Link to={dashboardNav.path} onClick={() => setMenuOpen(false)}>{dashboardNav.label}</Link>}
               {userMenu.items.map(item => <button key={item.key} type="button" onClick={() => { setMenuOpen(false); item.onClick() }}>{item.icon}{item.label}</button>)}
             </> : <>
               <Link to="/dang-ky" onClick={() => setMenuOpen(false)}>Đăng ký</Link>
