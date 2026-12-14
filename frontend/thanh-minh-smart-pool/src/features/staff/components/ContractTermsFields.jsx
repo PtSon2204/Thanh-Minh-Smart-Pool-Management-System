@@ -13,9 +13,7 @@ import dayjs from "dayjs";
 import {
   contractDays,
   employmentTypes,
-  formatHours,
   shiftLabel,
-  weeklyHours,
 } from "../contracts/contractUi";
 import "../styles/staffContracts.css";
 
@@ -204,9 +202,6 @@ function WeeklyPatternInput({ value = [], onChange, shifts, disabled, compact = 
           );
         })}
       </div>
-      <Typography.Text strong role="status">
-        Dự kiến: {formatHours(weeklyHours(value, shifts))}
-      </Typography.Text>
     </div>
   );
 }
