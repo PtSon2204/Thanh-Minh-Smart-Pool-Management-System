@@ -159,6 +159,85 @@ public sealed class UpdateTicketCodeTests
             && error.ErrorMessage == "Mã vé chỉ được chứa từ 3 đến 6 chữ số (0–9).");
     }
 
+    [Fact(DisplayName = "UTCID11 (N) - Vé trạng thái 'Active' (không phân biệt hoa thường) -> Cập nhật thành công")]
+    public async Task UTCID11_CaseInsensitiveActiveStatus_UpdatesSuccessfully()
+    {
+        var ownerId = Guid.NewGuid();
+        var ticket = MakeTicket(ownerId);
+        ticket.Status = "Active";
+        var operations = new Mock<ITicketOrderOperations>(MockBehavior.Strict);
+        operations.Setup(r => r.GetTicketByIdAsync(ticket.Id, CancellationToken.None)).ReturnsAsync(ticket);
+        operations.Setup(r => r.TicketCodeExistsAsync("123", ticket.Id, CancellationToken.None)).ReturnsAsync(false);
+        operations.Setup(r => r.UpdateTicketAsync(ticket, CancellationToken.None)).Returns(Task.CompletedTask);
+
+        var result = await new UpdateTicketCodeHandler(operations.Object)
+            .Handle(new UpdateTicketCodeCommand { TicketId = ticket.Id, UserId = ownerId, Code = "123" }, CancellationToken.None);
+
+        Assert.True(result.Success);
+        Assert.Equal("123", result.NewCode);
+        Assert.Equal("123", ticket.QrCode);
+    }
+
+    [Fact(DisplayName = "UTCID12 (A) - Vé đã bị xóa mềm -> Trả không tìm thấy vé")]
+    public async Task UTCID12_SoftDeletedTicket_ReturnsNotFound()
+    {
+        var ownerId = Guid.NewGuid();
+        var ticket = MakeTicket(ownerId);
+        ticket.IsDeleted = true;
+        var operations = new Mock<ITicketOrderOperations>(MockBehavior.Strict);
+        operations.Setup(r => r.GetTicketByIdAsync(ticket.Id, CancellationToken.None)).ReturnsAsync(ticket);
+
+        var result = await new UpdateTicketCodeHandler(operations.Object)
+            .Handle(new UpdateTicketCodeCommand { TicketId = ticket.Id, UserId = ownerId, Code = "123" }, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Equal("Không tìm thấy vé.", result.Message);
+        operations.Verify(r => r.GetTicketByIdAsync(ticket.Id, CancellationToken.None), Times.Once);
+        operations.VerifyNoOtherCalls();
+    }
+
+    [Fact(DisplayName = "UTCID13 (A) - Vé còn trạng thái ACTIVE nhưng đã quá hạn -> Từ chối cập nhật")]
+    public async Task UTCID13_ExpiredActiveTicket_ReturnsFailure()
+    {
+        var ownerId = Guid.NewGuid();
+        var ticket = MakeTicket(ownerId);
+        ticket.ExpiryDate = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+        var operations = new Mock<ITicketOrderOperations>(MockBehavior.Strict);
+        operations.Setup(r => r.GetTicketByIdAsync(ticket.Id, CancellationToken.None)).ReturnsAsync(ticket);
+        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 12, 14, 0, 0, 0, TimeSpan.Zero));
+
+        var result = await new UpdateTicketCodeHandler(operations.Object, timeProvider: clock)
+            .Handle(new UpdateTicketCodeCommand { TicketId = ticket.Id, UserId = ownerId, Code = "123" }, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Equal("Vé đã hết hạn, không thể chỉnh sửa mã.", result.Message);
+        operations.Verify(r => r.GetTicketByIdAsync(ticket.Id, CancellationToken.None), Times.Once);
+        operations.VerifyNoOtherCalls();
+    }
+
+    [Fact(DisplayName = "UTCID14 (A) - Vé hết lượt sử dụng -> Từ chối cập nhật")]
+    public async Task UTCID14_ExhaustedEntriesTicket_ReturnsFailure()
+    {
+        var ownerId = Guid.NewGuid();
+        var ticket = MakeTicket(ownerId);
+        ticket.RemainingEntries = 0;
+        var operations = new Mock<ITicketOrderOperations>(MockBehavior.Strict);
+        operations.Setup(r => r.GetTicketByIdAsync(ticket.Id, CancellationToken.None)).ReturnsAsync(ticket);
+
+        var result = await new UpdateTicketCodeHandler(operations.Object)
+            .Handle(new UpdateTicketCodeCommand { TicketId = ticket.Id, UserId = ownerId, Code = "123" }, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Equal("Vé đã hết lượt sử dụng, không thể chỉnh sửa mã.", result.Message);
+        operations.Verify(r => r.GetTicketByIdAsync(ticket.Id, CancellationToken.None), Times.Once);
+        operations.VerifyNoOtherCalls();
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
+    }
+
     private static TicketEntity MakeTicket(Guid ownerId) => new()
     {
         Id = Guid.NewGuid(),

@@ -215,11 +215,12 @@ const handleSaveCode = (ticketId) => {
                     ) : (
                       <div className="mc-ticket-code-row">
                         <span className="mc-ticket-code">Mã: {ticket.qrCode}</span>
-                        {ticket.status === 'ACTIVE' && (
+                        {ticket.status?.toUpperCase() === 'ACTIVE' && !ticket.isExpired && (
                           <button
                             className="mc-code-edit-icon"
                             onClick={() => handleStartEdit(ticket)}
                             title="Đổi mã vé"
+                            aria-label="Đổi mã vé"
                           >
                             <EditOutlined />
                           </button>

@@ -2535,8 +2535,11 @@ namespace SmartPool.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.HasIndex(new[] { "QrCode" }, "tickets_qr_code_key")
-                        .IsUnique();
+                    b.HasIndex(new[] { "QrCode" }, "tickets_qr_code_active_key")
+                        .IsUnique()
+                        .HasFilter("COALESCE(is_deleted, false) = false AND lower(status) = 'active'");
+
+                    b.HasIndex(new[] { "QrCode" }, "tickets_qr_code_idx");
 
                     b.ToTable("tickets", "smart_pool");
                 });

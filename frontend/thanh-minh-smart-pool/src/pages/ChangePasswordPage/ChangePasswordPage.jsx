@@ -3,7 +3,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
@@ -48,9 +47,6 @@ export default function ChangePasswordPage() {
   const dashboardNav = getDashboardNav(session);
   const isAdminRoute = location.pathname.startsWith("/admin");
   const backTo = isAdminRoute ? (dashboardNav?.path || "/admin") : "/ho-so";
-  const backLabel = isAdminRoute
-    ? (dashboardNav ? `Quay lại ${dashboardNav.label.toLowerCase()}` : "Quay lại bảng điều khiển")
-    : "Quay lại hồ sơ";
 
   const [visible, setVisible] = useState({});
   const [loading, setLoading] = useState(false);
@@ -110,18 +106,6 @@ export default function ChangePasswordPage() {
       <div className="change-password-banner" />
 
       <div className="change-password-container">
-        <div className="change-password-nav">
-          <Link className="change-password-back" to={backTo}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            {backLabel}
-          </Link>
-          {!isAdminRoute && !restricted && dashboardNav && (
-            <Link className="change-password-back" to={dashboardNav.path}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              Quay lại {dashboardNav.label.toLowerCase()}
-            </Link>
-          )}
-        </div>
 
         <div className="change-password-card">
           <div className="change-password-heading">

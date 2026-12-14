@@ -1,12 +1,15 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using SmartPool.Application.Features.AccessControlPool.Contracts;
 using SmartPool.Application.Interfaces.Repositories;
 using SmartPool.Domain.Entities;
 using SmartPool.Infrastructure.Persistence.DbContext;
 
 namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets;
 
-public sealed class TicketOrderOperations(SmartPoolDbContext db) : ITicketOrderOperations
+public sealed class TicketOrderOperations(SmartPoolDbContext db, TimeProvider? timeProvider = null) : ITicketOrderOperations
 {
+    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
     public async Task CreateOrderAsync(Order order, IEnumerable<OrderDetail> details, Payment payment, CancellationToken cancellationToken)
     {
         var existingTx = db.Database.CurrentTransaction;
@@ -160,9 +163,23 @@ public sealed class TicketOrderOperations(SmartPoolDbContext db) : ITicketOrderO
 
     public async Task<bool> TicketCodeExistsAsync(string code, Guid? excludeTicketId, CancellationToken cancellationToken)
     {
+        var query = db.Tickets.AsNoTracking()
+            .Where(t => t.QrCode == code
+                && t.IsDeleted != true
+                && t.Status != null
+                && t.Status.ToLower() == "active");
+
         if (excludeTicketId.HasValue)
-            return await db.Tickets.AnyAsync(t => t.QrCode == code && t.Id != excludeTicketId.Value, cancellationToken);
-        return await db.Tickets.AnyAsync(t => t.QrCode == code, cancellationToken);
+        {
+            var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+            return await query.AnyAsync(
+                t => t.Id != excludeTicketId.Value
+                    && (t.ExpiryDate == null || t.ExpiryDate > utcNow)
+                    && (!t.RemainingEntries.HasValue || t.RemainingEntries.Value > 0),
+                cancellationToken);
+        }
+
+        return await query.AnyAsync(cancellationToken);
     }
 
     public async Task<List<Ticket>> GetTicketsByUserIdAsync(Guid userId, CancellationToken cancellationToken)
@@ -174,8 +191,42 @@ public sealed class TicketOrderOperations(SmartPoolDbContext db) : ITicketOrderO
 
     public async Task UpdateTicketAsync(Ticket ticket, CancellationToken cancellationToken)
     {
+        var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+        var existingTx = db.Database.CurrentTransaction;
+        await using var tx = existingTx == null && db.Database.IsRelational()
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
+        // Giải phóng các vé đã hết hạn hoặc hết lượt nhưng trạng thái DB vẫn còn Active để partial unique index cho phép tái sử dụng mã.
+        var staleTickets = await db.Tickets
+            .Where(t => t.Id != ticket.Id
+                && t.QrCode == ticket.QrCode
+                && t.IsDeleted != true
+                && t.Status != null
+                && t.Status.ToLower() == "active"
+                && ((t.ExpiryDate != null && t.ExpiryDate <= utcNow)
+                    || (t.RemainingEntries != null && t.RemainingEntries <= 0)))
+            .ToListAsync(cancellationToken);
+
+        foreach (var stale in staleTickets)
+        {
+            stale.Status = stale.RemainingEntries.HasValue && stale.RemainingEntries.Value <= 0
+                ? PoolAccessValues.Used
+                : PoolAccessValues.Expired;
+            stale.UpdatedAt = utcNow;
+        }
+
         db.Tickets.Update(ticket);
-        await db.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            if (tx != null) await tx.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            throw new InvalidOperationException("Mã này đã được dùng bởi vé khác. Vui lòng chọn mã khác.", ex);
+        }
     }
 
     public async Task<List<EntryLog>> GetEntryLogsByTicketIdsAsync(IEnumerable<Guid> ticketIds, CancellationToken cancellationToken)
