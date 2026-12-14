@@ -7,6 +7,7 @@ import {
   Input,
   Modal,
   Pagination,
+  Select,
   Spin,
   Tag,
   message,
@@ -18,15 +19,13 @@ import {
   ReloadOutlined,
 } from "@ant-design/icons";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "../../auth/store/authStore";
 import {
   useRecordClassAttendance,
   useSessionAttendances,
   useUpdateClassProgressNote,
 } from "../hooks/useClassAttendances";
-import { swimClassService } from "../services/swimClassService";
-import { classLiveQueryOptions } from "../hooks/classQueryRefresh";
+import { useSwimClassDetail } from "../hooks/useSwimClasses";
 import { attendanceStatus } from "../utils/classAttendance";
 import { formatVietnamTime } from "../utils/classSchedule";
 import { classServerMessage } from "../utils/classDisplay";
@@ -65,15 +64,11 @@ export default function CoachSessionAttendancesView() {
 
   const record = useRecordClassAttendance(classId, sessionId);
   const updateNote = useUpdateClassProgressNote(classId, sessionId);
-  const classDetail = useQuery({
-    ...classLiveQueryOptions,
-    queryKey: ["swim-class-detail", classId],
-    queryFn: ({ signal }) => swimClassService.getClassById(classId, undefined, signal),
-    enabled: Boolean(classId),
-  });
+  const classDetail = useSwimClassDetail(classId, coachId, 'coach');
   const items = attendances.data?.items || [];
   const session = classDetail.data?.sessions?.find((item) => item.id === sessionId);
   const endsAt = session?.endsAt || location.state?.endsAt;
+  const startsAt = session?.startsAt || location.state?.startsAt;
   const classStatus = classDetail.data?.status || location.state?.classStatus;
   const canRecordAttendance = Boolean(
     classStatus === "Active" && session?.status === "Scheduled" && endsAt &&
@@ -203,61 +198,80 @@ export default function CoachSessionAttendancesView() {
 
       <header className="class-attendance-header">
         <div>
-          <small>GÓC COACH</small>
+          <small>GÓC HUẤN LUYỆN VIÊN</small>
           <h1>Điểm danh buổi học</h1>
+          {classDetail.data?.name && <p>{classDetail.data.name}</p>}
 
-          {location.state?.startsAt && (
+          {startsAt && endsAt && (
             <p>
-              {formatVietnamTime(location.state.startsAt)} –{" "}
-              {formatVietnamTime(location.state.endsAt).slice(-5)}
+              {formatVietnamTime(startsAt)} –{" "}
+              {formatVietnamTime(endsAt).slice(-5)} · Giờ Việt Nam
             </p>
           )}
         </div>
       </header>
+
+      {classDetail.isError && <Alert type="error" showIcon title="Không tải được thông tin buổi học"
+        description="Chưa thể kiểm tra quyền chỉnh sửa điểm danh. Vui lòng tải lại thông tin lớp."
+        action={<Button onClick={() => classDetail.refetch()}>Thử lại</Button>} />}
+      {classDetail.isSuccess && session && <Alert showIcon type={canRecordAttendance ? 'info' : 'warning'}
+        title={canRecordAttendance ? 'Chụp ảnh học viên rồi xác nhận có mặt' : 'Hiện không thể chỉnh sửa điểm danh'}
+        description={<>
+          <p>{canRecordAttendance
+            ? `Hạn chỉnh sửa: ${formatVietnamTime(new Date(Date.parse(endsAt) + 30 * 60_000).toISOString())}. Chỉ đánh dấu vắng sau khi buổi học kết thúc.`
+            : classStatus !== 'Active' ? 'Điểm danh chỉ được chỉnh sửa khi lớp đang hoạt động.'
+              : session.status !== 'Scheduled' ? 'Buổi học này đã hủy hoặc hoàn tất.' : 'Đã hết hạn chỉnh sửa: 30 phút sau giờ kết thúc buổi học.'}</p>
+          <p>Nhận xét được mở sau giờ kết thúc buổi học, khi học viên đã có bản ghi điểm danh.</p>
+        </>} />}
 
       <section
         className="class-attendance-panel"
         aria-label="Điểm danh của buổi học"
       >
         <div className="class-attendance-toolbar">
-          <select
+          <Select
             aria-label="Lọc trạng thái"
             value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
+            onChange={(value) => {
+              setStatus(value);
               setPageIndex(1);
             }}
-          >
-            <option value="all">Tất cả</option>
-            <option value="NotMarked">Chưa điểm danh</option>
-            <option value="Verified">Có mặt</option>
-            <option value="Absent">Vắng mặt</option>
-          </select>
+            options={[
+              { value: 'all', label: 'Tất cả học viên' },
+              { value: 'NotMarked', label: 'Chưa điểm danh' },
+              { value: 'Verified', label: 'Có mặt' },
+              { value: 'Absent', label: 'Vắng mặt' },
+            ]}
+          />
 
           <Button
-            icon={<ReloadOutlined />}
+            icon={<ReloadOutlined spin={attendances.isFetching} />}
+            disabled={attendances.isFetching}
             onClick={() => attendances.refetch()}
           >
             Làm mới
           </Button>
         </div>
 
-        {attendances.isPending && <Spin />}
+        {attendances.isPending && <div className="class-attendance-loading"><Spin /> Đang tải học viên...</div>}
 
         {attendances.isError && (
           <Alert
             type="error"
             showIcon
             title="Không tải được danh sách học viên."
+            action={<Button onClick={() => attendances.refetch()}>Thử lại</Button>}
           />
         )}
 
         {!attendances.isPending && !attendances.isError && !items.length && (
-          <Empty description="Không có học viên ở trạng thái này." />
+          <Empty description={status === 'all' ? 'Buổi học chưa có học viên để điểm danh.' : 'Không có học viên ở trạng thái này.'}>
+            {status !== 'all' && <Button onClick={() => { setStatus('all'); setPageIndex(1) }}>Xem tất cả học viên</Button>}
+          </Empty>
         )}
 
         <div className="class-attendance-list">
-          {items.map((item) => (
+          {!attendances.isError && items.map((item) => (
             <article className="class-attendance-row" key={item.registrationId}>
               {item.imageUrl && (
                 <Image
@@ -290,7 +304,7 @@ export default function CoachSessionAttendancesView() {
                   disabled={!canRecordAttendance}
                   onClick={() => choose(item, "attendance")}
                 >
-                  Điểm danh / sửa
+                  {item.status === 'NotMarked' ? 'Điểm danh' : 'Sửa điểm danh'}
                 </Button>
                 <Button
                   icon={<EditOutlined />}
@@ -347,7 +361,7 @@ export default function CoachSessionAttendancesView() {
             <Button
               type="primary"
               loading={record.isPending}
-              disabled={!canRecordAttendance}
+              disabled={!canRecordAttendance || (!image && !selected?.imageUrl)}
               onClick={() => save("Verified")}
             >
               Xác nhận có mặt
@@ -368,20 +382,18 @@ export default function CoachSessionAttendancesView() {
               maxLength={2000}
               showCount
               rows={4}
-              status={progressNote.trim() ? undefined : "error"}
-              aria-invalid={!progressNote.trim()}
-              aria-describedby={!progressNote.trim() ? "class-progress-note-error" : undefined}
+              status={error && !progressNote.trim() ? "error" : undefined}
+              aria-invalid={Boolean(error && !progressNote.trim())}
               disabled={updateNote.isPending}
               placeholder="Ví dụ: Đã tập thở dưới nước; buổi sau luyện nổi."
             />
-            {!progressNote.trim() && <p id="class-progress-note-error" className="class-attendance-rejection">Vui lòng nhập nhận xét.</p>}
           </>
         ) : (
           <>
             <p>
-              Coach có thể sửa điểm danh khi lớp còn hoạt động. Chỉ đánh dấu vắng
-              sau buổi học.
+              1. Chụp ảnh rõ học viên đang có mặt. 2. Kiểm tra ảnh rồi bấm “Xác nhận có mặt”.
             </p>
+            <p>Chỉ đánh dấu vắng sau giờ kết thúc buổi học. Bạn có thể sửa điểm danh trong vòng 30 phút sau giờ kết thúc, khi lớp còn hoạt động.</p>
             <Button
               icon={<CameraOutlined />}
               disabled={record.isPending}

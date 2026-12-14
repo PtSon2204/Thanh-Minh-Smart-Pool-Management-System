@@ -19,10 +19,10 @@ export default function ClassSessionsEditor({ form, onFinish, pending, coaches, 
   }
 
   return <Card className="swim-class-form-card" title={<><CalendarOutlined /> Thêm buổi học</>}>
-    <p className="swim-class-card-intro">Có thể nhập nhiều buổi cùng lúc. Bạn sẽ trực tiếp phụ trách các buổi học mới.</p>
+    <p className="swim-class-card-intro">Chọn ngày giờ bắt đầu và giờ kết thúc cho từng buổi. Có thể thêm nhiều buổi rồi bấm “Lưu buổi học” một lần. Bạn trực tiếp phụ trách các buổi mới.</p>
     {error && <Alert className="swim-class-form-alert" type="error" showIcon title="Chưa lưu được lịch học" description={error} />}
     {conflicts.length > 0 && <Alert className="swim-class-form-alert" type="warning" showIcon title="Các buổi bị trùng lịch" description={<ul className="swim-class-conflict-list">{conflicts.map((conflict, index) => <li key={`${conflict.sessionIndex}-${index}`}>{conflictDescription(conflict, coaches)}</li>)}</ul>} />}
-    <Form form={form} layout="vertical" initialValues={{ sessions: [{}] }} onFinish={onFinish} disabled={pending} onValuesChange={handleValuesChange}>
+    <Form form={form} layout="vertical" initialValues={{ sessions: [{}] }} onFinish={onFinish} disabled={pending} onValuesChange={handleValuesChange} scrollToFirstError={{ focus: true }}>
       <Form.List name="sessions" rules={[{ validator: (_, value) => value?.length ? Promise.resolve() : Promise.reject(new Error('Cần ít nhất một buổi học.')) }]}>
         {(fields, { add, remove }, { errors }) => <>
           {fields.map((field, index) => <div className="swim-class-session-card" key={field.key}>

@@ -7,6 +7,7 @@
   padding-bottom: 28px;
 }
 .swim-class-create-page--coach { max-width: 1100px; margin: 30px auto 60px; padding: 0 20px 28px; }
+.swim-class-create-back { justify-self: start; padding-left: 0; color: #006da4; }
 .swim-class-create-page--coach > .swim-class-page-header { background: linear-gradient(120deg, #073b80, #1167ad); border-color: transparent; border-radius: 24px; }
 .swim-class-create-page--coach > .swim-class-page-header .swim-class-page-icon { background: #ffffff1f; border-color: #ffffff4d; color: #fff; }
 .swim-class-create-page--coach > .swim-class-page-header .swim-class-eyebrow,
@@ -99,11 +100,12 @@
 .swim-class-saved-row > div span { color: var(--swim-muted); font-size: 12px; }
 .swim-class-saved-row .ant-tag { margin: 0; }
 .swim-class-saved-row > .ant-btn { flex: 0 0 auto; }
-.swim-class-activate-card .ant-card-body { align-items: center; display: flex; flex-wrap: wrap; gap: 15px; justify-content: space-between; }
-.swim-class-activate-card .ant-card-body > div:first-child { flex: 1 1 260px; }
+.swim-class-activate-card .ant-card-body { display: grid; gap: 16px; }
+.swim-class-activation-checklist { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; color: #425e70; font-size: 13px; line-height: 1.6; }
+.swim-class-activation-checklist li { overflow-wrap: anywhere; }
 .swim-class-activate-card strong { color: #173c55; font-size: 15px; }
 .swim-class-activate-card p { color: var(--swim-muted); margin: 4px 0 0; }
-.swim-class-activate-card .swim-class-form-alert { flex-basis: 100%; margin: 0; order: 3; }
+.swim-class-activate-card .swim-class-form-alert { margin: 0; }
 .swim-class-complete-card .ant-result { padding-bottom: 18px; }
 .swim-class-complete-meta { align-items: center; border-top: 1px solid var(--swim-border); color: var(--swim-muted); display: flex; gap: 12px; justify-content: center; overflow-wrap: anywhere; padding: 16px; }
 .swim-class-flow-next { align-items: center; background: #eaf5ff; border: 1px solid #b9d9f2; border-radius: 12px; display: flex; gap: 18px; justify-content: space-between; padding: 17px 22px; }

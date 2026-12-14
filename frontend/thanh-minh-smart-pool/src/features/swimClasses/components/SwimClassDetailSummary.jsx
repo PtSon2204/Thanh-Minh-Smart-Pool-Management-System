@@ -5,18 +5,18 @@ import { classAvailability } from '../utils/classAvailability'
 
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 })
 
-export default function SwimClassDetailSummary({ swimClass, now, showRegistrationInfo = true }) {
+export default function SwimClassDetailSummary({ swimClass, now, showRegistrationInfo = true, showAvailability = true }) {
   const remaining = Math.max(0, swimClass.capacity - swimClass.confirmedStudentCount)
   const availability = classAvailability(swimClass, now)
   const alertType = availability.kind === 'open' ? 'success' : availability.kind === 'inactive' || availability.kind === 'full' ? 'warning' : 'info'
 
   return <>
-    {showRegistrationInfo && <Alert showIcon type={alertType} title={availability.text} />}
-    <section className="swim-class-detail-panel" aria-label="Thông tin lớp dạy bơi">
+    {showRegistrationInfo && showAvailability && <Alert showIcon type={alertType} title={availability.text} />}
+    <section id="class-information" className="swim-class-detail-panel" aria-label="Thông tin lớp dạy bơi">
       <div className="swim-class-detail-section-title"><BookOutlined /><h2>Thông tin lớp</h2></div>
       {swimClass.description && <p className="swim-class-detail-description">{swimClass.description}</p>}
       <dl className="swim-class-detail-facts">
-        <div><dt><UserOutlined /> Coach mặc định</dt><dd>{swimClass.coachName || swimClass.coachUserId}</dd></div>
+        <div><dt><UserOutlined /> Huấn luyện viên phụ trách</dt><dd>{swimClass.coachName || 'Chưa cập nhật'}</dd></div>
         <div><dt><WalletOutlined /> Học phí</dt><dd>{currency.format(swimClass.fee)}</dd></div>
         <div><dt><TeamOutlined /> Học viên đã xác nhận</dt><dd>{swimClass.confirmedStudentCount}/{swimClass.capacity}</dd></div>
         <div><dt><UserAddOutlined /> Chỗ còn lại</dt><dd>{remaining}</dd></div>
