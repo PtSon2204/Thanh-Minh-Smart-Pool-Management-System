@@ -7,6 +7,9 @@ export const passwordSchema = z
   .regex(/\p{L}/u, 'Mật khẩu phải có ít nhất một chữ cái.')
   .regex(/\p{Nd}/u, 'Mật khẩu phải có ít nhất một chữ số.')
 
+export const passwordChangeSchema = passwordSchema
+  .regex(/\p{Lu}/u, 'Mật khẩu phải có ít nhất một chữ cái in hoa.')
+
 export const loginFormSchema = z.object({
   identifier: z.string().trim().min(1, 'Nhập tên đăng nhập, email hoặc số điện thoại.').max(150, 'Thông tin đăng nhập không được vượt quá 150 ký tự.'),
   password: z.string().min(1, 'Nhập mật khẩu.'),
@@ -35,7 +38,7 @@ export const forgotPasswordFormSchema = z.object({
 
 export const changePasswordFormSchema = z.object({
   currentPassword: z.string().min(1, 'Nhập mật khẩu hiện tại.'),
-  newPassword: passwordSchema,
+  newPassword: passwordChangeSchema,
   confirmPassword: z.string().min(1, 'Xác nhận mật khẩu mới.'),
 }).refine((values) => values.newPassword !== values.currentPassword, {
   message: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
@@ -46,7 +49,7 @@ export const changePasswordFormSchema = z.object({
 })
 
 export const resetPasswordFormSchema = z.object({
-  newPassword: passwordSchema,
+  newPassword: passwordChangeSchema,
   confirmPassword: z.string().min(1, 'Xác nhận mật khẩu mới.'),
 }).refine((values) => values.newPassword === values.confirmPassword, {
   message: 'Mật khẩu xác nhận không khớp.',
