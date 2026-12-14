@@ -97,6 +97,8 @@ public sealed partial class WaterQualityOperations
                 throw new ValidationException("Công việc xử lý nước chưa được phân công hoặc chưa bắt đầu.");
             task.WaterQualityLogId = log.Id;
             task.Status = log.Status == "WithinLimits" ? "Completed" : task.Status;
+            if (!string.IsNullOrWhiteSpace(log.Recommendation))
+                task.Notes = ClipTaskNotes(log.Recommendation);
         }
         else
         {
@@ -734,6 +736,7 @@ public sealed partial class WaterQualityOperations
             Status = isEligibleLifeguard ? "InProgress" : "Unassigned",
             UnassignedReason = null,
             AssignmentType = "Auto",
+            Notes = ClipTaskNotes(log.Recommendation),
             Revision = 1,
             CreatedBy = log.InspectedBy,
             CreatedAt = nowUtc,
@@ -942,4 +945,11 @@ public sealed partial class WaterQualityOperations
 
     private static string TaskMessage(PoolDutySchedule task, string? employeeName) =>
         $"{employeeName?.Trim() ?? "Nhân viên"}, bạn được giao {(task.TaskType == PoolDutyTaskTypes.Measurement ? "đo chất lượng nước" : task.TaskType == PoolDutyTaskTypes.Cleaning ? "xử lý chất lượng nước" : "kiểm tra thiết bị")} ngày {task.DutyDate:dd/MM/yyyy}.";
+
+    private static string? ClipTaskNotes(string? recommendation)
+    {
+        if (string.IsNullOrWhiteSpace(recommendation)) return null;
+        var trimmed = recommendation.Trim();
+        return trimmed.Length <= 490 ? trimmed : trimmed[..487] + "...";
+    }
 }

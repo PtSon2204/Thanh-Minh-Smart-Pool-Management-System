@@ -161,15 +161,11 @@ export default function WaterQualityAnalyticsTab({ onViewDetail, reloadKey: exte
         </div>
       ) : data ? (
         <>
-          {data.threeDayTrend?.isDeteriorating && (
+          {data.threeDayTrend?.isDeteriorating && !data.threeDayTrend.requiresImmediateHandling && (
             <Alert
-              type={data.threeDayTrend.requiresImmediateHandling ? 'error' : 'warning'}
+              type="warning"
               showIcon
-              title={
-                data.threeDayTrend.requiresImmediateHandling
-                  ? 'Cảnh báo xu hướng 3 ngày đi xuống: Đã vượt ngưỡng an toàn — Cần xử lý ngay hôm nay'
-                  : 'Cảnh báo xu hướng 3 ngày gần nhất: Chất lượng nước đang đi xuống'
-              }
+              title="Cảnh báo xu hướng 3 ngày gần nhất: Chất lượng nước đang đi xuống"
               description={
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div>{data.threeDayTrend.summary}</div>
@@ -191,11 +187,7 @@ export default function WaterQualityAnalyticsTab({ onViewDetail, reloadKey: exte
                       ))}
                     </Space>
                   )}
-                  {data.threeDayTrend.requiresImmediateHandling ? (
-                    <Text type="danger" style={{ fontSize: 12, fontWeight: 600 }}>
-                      Chỉ số đo mới nhất đã vượt ngưỡng an toàn — hệ thống gửi cảnh báo Admin và kích hoạt xử lý ngay trong ngày (không đẩy sang lịch trực ngày mai).
-                    </Text>
-                  ) : data.threeDayTrend.nextDayDutyDate ? (
+                  {data.threeDayTrend.nextDayDutyDate && (
                     <Text type="secondary" style={{ fontSize: 12 }}>
                       Lịch trực bể ngày {dayjs(data.threeDayTrend.nextDayDutyDate).format('DD/MM/YYYY')}:{' '}
                       <strong>
@@ -206,7 +198,7 @@ export default function WaterQualityAnalyticsTab({ onViewDetail, reloadKey: exte
                             : 'Chờ Admin phân công trong tab Lịch trực bể'}
                       </strong>
                     </Text>
-                  ) : null}
+                  )}
                 </div>
               }
             />

@@ -294,15 +294,10 @@ export default function WaterQualityPage() {
           >
             {rec}
           </span>
-          {record.threeDayTrendDetected && record.generatedNextDayDutyDate && (
+          {record.status === 'WithinLimits' && record.threeDayTrendDetected && record.generatedNextDayDutyDate && (
             <Tag color="volcano" style={{ width: 'fit-content', margin: 0 }}>
               Xu hướng 3 ngày đi xuống → Đã tạo lịch trực bể ngày{' '}
               {dayjs(record.generatedNextDayDutyDate).format('DD/MM')}
-            </Tag>
-          )}
-          {record.threeDayTrendDetected && !record.generatedNextDayDutyDate && (
-            <Tag color="red" style={{ width: 'fit-content', margin: 0 }}>
-              Xu hướng 3 ngày đi xuống · Xử lý ngay trong ngày
             </Tag>
           )}
         </Space>

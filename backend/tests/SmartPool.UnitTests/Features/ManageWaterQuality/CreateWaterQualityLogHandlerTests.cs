@@ -21,6 +21,7 @@ public sealed class CreateWaterQualityLogHandlerTests
     private readonly Mock<INotificationOperations> _notificationOperationsMock = new();
     private readonly Mock<IUserOperations> _userOperationsMock = new();
     private readonly Mock<ILogger<CreateWaterQualityLogHandler>> _loggerMock = new();
+    private readonly Mock<IEmailService> _emailServiceMock = new();
     private readonly TimeProvider _timeProvider = TimeProvider.System;
     private readonly IValidator<CreateWaterQualityLogCommand> _validator;
 
@@ -40,7 +41,8 @@ public sealed class CreateWaterQualityLogHandlerTests
             _notificationOperationsMock.Object,
             _userOperationsMock.Object,
             _timeProvider,
-            _loggerMock.Object);
+            _loggerMock.Object,
+            _emailServiceMock.Object);
     }
 
     [Fact(DisplayName = "UTC_CQ01 (N) - Nhập chỉ số chuẩn -> Lưu phiếu thành công với Status = WithinLimits")]
@@ -147,7 +149,7 @@ public sealed class CreateWaterQualityLogHandlerTests
         _currentUserMock.Setup(u => u.UserId).Returns(inspectorId);
         _currentUserMock.Setup(u => u.IsInRole("LIFEGUARD")).Returns(true);
 
-        var adminUser = new User { Id = Guid.NewGuid(), Username = "admin", Role = new Role { Name = "ADMIN" }, IsDeleted = false };
+        var adminUser = new User { Id = Guid.NewGuid(), Username = "admin", Email = "admin@smartpool.vn", Role = new Role { Name = "ADMIN" }, IsDeleted = false };
         _userOperationsMock.Setup(u => u.GetUsersByRoleAsync("ADMIN", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<User> { adminUser });
 
@@ -195,6 +197,11 @@ public sealed class CreateWaterQualityLogHandlerTests
         _notificationServiceMock.Verify(s => s.SendToAllAsync(
             "water_quality_danger",
             It.IsAny<object>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _emailServiceMock.Verify(e => e.SendAsync(
+            It.Is<IEnumerable<string>>(recipients => recipients.Contains("admin@smartpool.vn")),
+            It.Is<string>(subject => subject.Contains("vượt ngưỡng", StringComparison.OrdinalIgnoreCase)),
+            It.IsAny<string>(),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -255,7 +262,7 @@ public sealed class CreateWaterQualityLogHandlerTests
     public async Task CreateLog_WhenThreeDayTrendDetected_NotifiesAdmins()
     {
         var inspectorId = Guid.NewGuid();
-        var adminUser = new User { Id = Guid.NewGuid(), Username = "admin", Role = new Role { Name = "ADMIN" }, IsDeleted = false };
+        var adminUser = new User { Id = Guid.NewGuid(), Username = "admin", Email = "admin@smartpool.vn", Role = new Role { Name = "ADMIN" }, IsDeleted = false };
         var nextDayDutyId = Guid.NewGuid();
         var nextDayDate = new DateOnly(2026, 11, 23);
 
@@ -301,7 +308,7 @@ public sealed class CreateWaterQualityLogHandlerTests
     public async Task CreateLog_WhenThreeDayTrendAndDanger_DoesNotSendNextDayTrendDutyNotice()
     {
         var inspectorId = Guid.NewGuid();
-        var adminUser = new User { Id = Guid.NewGuid(), Username = "admin", Role = new Role { Name = "ADMIN" }, IsDeleted = false };
+        var adminUser = new User { Id = Guid.NewGuid(), Username = "admin", Email = "admin@smartpool.vn", Role = new Role { Name = "ADMIN" }, IsDeleted = false };
 
         _currentUserMock.Setup(u => u.UserId).Returns(inspectorId);
         _currentUserMock.Setup(u => u.IsInRole("LIFEGUARD")).Returns(true);
@@ -346,7 +353,7 @@ public sealed class CreateWaterQualityLogHandlerTests
     public async Task CreateLog_WhenThreeDayTrendAndMildOutOfLimits_AlertsAdminWithoutNextDayDuty()
     {
         var inspectorId = Guid.NewGuid();
-        var adminUser = new User { Id = Guid.NewGuid(), Username = "admin", Role = new Role { Name = "ADMIN" }, IsDeleted = false };
+        var adminUser = new User { Id = Guid.NewGuid(), Username = "admin", Email = "admin@smartpool.vn", Role = new Role { Name = "ADMIN" }, IsDeleted = false };
 
         _currentUserMock.Setup(u => u.UserId).Returns(inspectorId);
         _currentUserMock.Setup(u => u.IsInRole("LIFEGUARD")).Returns(true);
@@ -389,6 +396,88 @@ public sealed class CreateWaterQualityLogHandlerTests
         _notificationServiceMock.Verify(s => s.SendToAllAsync(
             "water_quality_danger",
             It.IsAny<object>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _emailServiceMock.Verify(e => e.SendAsync(
+            It.Is<IEnumerable<string>>(recipients => recipients.Contains("admin@smartpool.vn")),
+            It.Is<string>(subject => subject.Contains("vượt ngưỡng", StringComparison.OrdinalIgnoreCase)),
+            It.IsAny<string>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact(DisplayName = "Đo nước đạt chuẩn (WithinLimits) -> Không gửi email cảnh báo Danger cho Admin")]
+    public async Task WithinLimits_DoesNotSendDangerEmailToAdmin()
+    {
+        var inspectorId = Guid.NewGuid();
+        _currentUserMock.Setup(u => u.UserId).Returns(inspectorId);
+        _currentUserMock.Setup(u => u.IsInRole("LIFEGUARD")).Returns(true);
+        _operationsMock.Setup(o => o.CreateWaterQualityLogAsync(
+                It.IsAny<WaterQualityLog>(),
+                It.IsAny<CancellationToken>(),
+                null))
+            .ReturnsAsync((WaterQualityLog log, CancellationToken _, OperationalTaskExecutionAuthorization? __) => new WaterQualityLogDto
+            {
+                Id = log.Id,
+                Status = log.Status,
+                PhValue = log.PhValue,
+                FreeChlorineMgL = log.FreeChlorineMgL
+            });
+
+        var result = await CreateHandler().Handle(new CreateWaterQualityLogCommand
+        {
+            PhValue = 7.4m,
+            FreeChlorineMgL = 2.0m,
+            IsWaterClear = true
+        }, CancellationToken.None);
+
+        Assert.Equal(WaterQualityConstants.StatusWithinLimits, result.Status);
+        _emailServiceMock.Verify(e => e.SendAsync(
+            It.IsAny<IEnumerable<string>>(),
+            It.IsAny<string>(),
+            It.IsAny<string>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "Lỗi gửi email cảnh báo Danger -> Không làm hỏng kết quả lưu phiếu đo")]
+    public async Task DangerEmailFailure_DoesNotFailWaterQualityLogCreation()
+    {
+        var inspectorId = Guid.NewGuid();
+        var adminUser = new User { Id = Guid.NewGuid(), Username = "admin", Email = "admin@smartpool.vn", Role = new Role { Name = "ADMIN" }, IsDeleted = false };
+
+        _currentUserMock.Setup(u => u.UserId).Returns(inspectorId);
+        _currentUserMock.Setup(u => u.IsInRole("LIFEGUARD")).Returns(true);
+        _userOperationsMock.Setup(u => u.GetUsersByRoleAsync("ADMIN", It.IsAny<CancellationToken>()))
+            .ReturnsAsync([adminUser]);
+        _emailServiceMock.Setup(e => e.SendAsync(
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("SMTP unavailable"));
+        _operationsMock.Setup(o => o.CreateWaterQualityLogAsync(
+                It.IsAny<WaterQualityLog>(),
+                It.IsAny<CancellationToken>(),
+                null))
+            .ReturnsAsync((WaterQualityLog log, CancellationToken _, OperationalTaskExecutionAuthorization? __) => new WaterQualityLogDto
+            {
+                Id = log.Id,
+                Status = log.Status,
+                PhValue = log.PhValue,
+                FreeChlorineMgL = log.FreeChlorineMgL,
+                Recommendation = log.Recommendation
+            });
+
+        var result = await CreateHandler().Handle(new CreateWaterQualityLogCommand
+        {
+            PhValue = 6.6m,
+            FreeChlorineMgL = 6.0m,
+            IsWaterClear = false
+        }, CancellationToken.None);
+
+        Assert.Equal(WaterQualityConstants.StatusDanger, result.Status);
+        _emailServiceMock.Verify(e => e.SendAsync(
+            It.IsAny<IEnumerable<string>>(),
+            It.IsAny<string>(),
+            It.IsAny<string>(),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 }

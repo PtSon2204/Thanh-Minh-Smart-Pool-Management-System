@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Modal,
   Form,
@@ -11,6 +11,7 @@ import {
   message,
   Alert,
   Descriptions,
+  Button,
 } from 'antd';
 import {
   ExperimentOutlined,
@@ -21,58 +22,32 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { waterQualityService } from '../services/waterQualityService';
+import ChemicalDosagePlan from './ChemicalDosagePlan';
 
 const { Text, Paragraph } = Typography;
-
-const DEFAULT_PREVIEW = {
-  status: 'WithinLimits',
-  recommendation: 'Chất lượng nước đạt chuẩn (pH: 7.40, Clo: 2.00 mg/L). Duy trì lọc tuần hoàn và đo định kỳ.',
-  findings: [],
-  suggestedChemicals: [],
-};
 
 export default function CreateWaterQualityLogModal({ visible, onCancel, onSuccess, operationalTaskId, taskType, adminTaskExecution = null }) {
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
-  const [preview, setPreview] = useState(DEFAULT_PREVIEW);
   const [currentTime, setCurrentTime] = useState(() => dayjs());
   const [confirmation, setConfirmation] = useState(null);
   const [submitError, setSubmitError] = useState(null);
+  const [savedResult, setSavedResult] = useState(null);
   const submitLock = useRef(false);
   const [executionContext] = useState(adminTaskExecution);
 
   // Đồng hồ thời gian thực tự động nhảy giây khi mở modal
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || savedResult) return undefined;
     const interval = setInterval(() => setCurrentTime(dayjs()), 1000);
     return () => clearInterval(interval);
-  }, [visible]);
-
-  // Live evaluation based on values
-  const handleValuesChange = useCallback((changedValues, allValues) => {
-    const ph = allValues.phValue;
-    const cl = allValues.freeChlorineMgL;
-    const isClear = allValues.isWaterClear;
-
-    if (ph !== undefined && ph !== null && cl !== undefined && cl !== null && ph >= 0 && cl >= 0) {
-      waterQualityService
-        .previewEvaluation({
-          phValue: Number(ph),
-          freeChlorineMgL: Number(cl),
-          isWaterClear: isClear,
-        })
-        .then((res) => setPreview(res))
-        .catch(() => setPreview(null));
-    } else {
-      setPreview(null);
-    }
-  }, []);
+  }, [visible, savedResult]);
 
   const handleModalAfterClose = () => {
     form.resetFields();
-    setPreview(DEFAULT_PREVIEW);
     setConfirmation(null);
     setSubmitError(null);
+    setSavedResult(null);
   };
 
   const executeSubmit = async (payload) => {
@@ -98,8 +73,8 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
       }
 
       setConfirmation(null);
+      setSavedResult(res);
       onSuccess(res);
-      onCancel();
     } catch (error) {
       setSubmitError(error?.response?.data?.message || 'Có lỗi xảy ra khi lưu phiếu đo. Dữ liệu đã nhập vẫn được giữ.');
     } finally {
@@ -109,7 +84,7 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
   };
 
   const handleSubmit = async () => {
-    if (submitLock.current || confirmation) return;
+    if (submitLock.current || confirmation || savedResult) return;
     try {
       const values = await form.validateFields();
       const payload = {
@@ -153,17 +128,27 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
     }
   };
 
+  const isSavedOutOfLimits = savedResult && savedResult.status !== 'WithinLimits';
+
   return (
     <>
     <Modal
       title={
         <Space>
           <ExperimentOutlined style={{ color: '#1890ff', fontSize: 20 }} />
-          <span>{taskType === 'Cleaning' ? 'Đo kiểm tra lại công việc xử lý nước' : operationalTaskId ? 'Nộp kết quả công việc đo nước' : 'Tạo phiếu kiểm tra chất lượng nước'}</span>
+          <span>
+            {savedResult
+              ? 'Kết quả đánh giá chất lượng nước'
+              : taskType === 'Cleaning'
+                ? 'Đo kiểm tra lại công việc xử lý nước'
+                : operationalTaskId
+                  ? 'Nộp kết quả công việc đo nước'
+                  : 'Tạo phiếu kiểm tra chất lượng nước'}
+          </span>
         </Space>
       }
       open={visible}
-      onOk={handleSubmit}
+      onOk={savedResult ? onCancel : handleSubmit}
       onCancel={() => { if (!submitLock.current && !confirmation) onCancel(); }}
       afterClose={handleModalAfterClose}
       confirmLoading={submitting}
@@ -171,217 +156,207 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
       okButtonProps={{ disabled: Boolean(confirmation) }}
       closable={!submitting && !confirmation}
       maskClosable={!submitting && !confirmation}
+      footer={savedResult ? [
+        <Button key="close" type="primary" onClick={onCancel}>
+          Đóng
+        </Button>,
+      ] : undefined}
       okText="Lưu phiếu đo"
       cancelText="Hủy"
-      width={680}
+      width={620}
       destroyOnClose
     >
-      {submitError && !confirmation && <Alert type="error" showIcon message={submitError} />}
-      <Form
-        form={form}
-        disabled={submitting || Boolean(confirmation)}
-        layout="vertical"
-        onValuesChange={handleValuesChange}
-        initialValues={{
-          inspectionTime: dayjs(),
-          phValue: 7.4,
-          freeChlorineMgL: 2.0,
-          isWaterClear: true,
-        }}
-      >
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-          <Form.Item label="Thời điểm đo">
-            <Input
-              prefix={<ClockCircleOutlined style={{ color: '#1890ff' }} />}
-              value={currentTime.format('DD/MM/YYYY HH:mm:ss')}
-              disabled
-              style={{
-                backgroundColor: '#f5f5f5',
-                color: '#1f2937',
-                fontWeight: 600,
-                cursor: 'not-allowed',
-              }}
-            />
-          </Form.Item>
+      {submitError && !confirmation && <Alert type="error" showIcon message={submitError} style={{ marginBottom: 12 }} />}
 
-          <Form.Item
-            name="isWaterClear"
-            label="Độ trong của nước"
-            rules={[{ required: true, message: 'Vui lòng chọn tình trạng nước' }]}
+      {savedResult ? (
+        <div>
+          <Descriptions
+            bordered
+            size="small"
+            column={2}
+            style={{ marginBottom: 14 }}
           >
-            <Radio.Group style={{ width: '100%' }}>
-              <Radio.Button value={true} style={{ width: '50%', textAlign: 'center' }}>
-                Trong vắt
-              </Radio.Button>
-              <Radio.Button value={false} style={{ width: '50%', textAlign: 'center' }}>
-                Bị đục / Có cặn
-              </Radio.Button>
-            </Radio.Group>
-          </Form.Item>
-        </div>
+            <Descriptions.Item label="Thời điểm đo">
+              {dayjs(savedResult.inspectionTime).format('DD/MM/YYYY HH:mm:ss')}
+            </Descriptions.Item>
+            <Descriptions.Item label="Độ trong">
+              {savedResult.isWaterClear === false ? (
+                <Tag color="error">Bị đục / Có cặn</Tag>
+              ) : (
+                <Tag color="success">Trong vắt</Tag>
+              )}
+            </Descriptions.Item>
+            <Descriptions.Item label="Độ pH">
+              <Text strong style={{ color: Number(savedResult.phValue) >= 7.2 && Number(savedResult.phValue) <= 7.8 ? '#389e0d' : '#cf1322' }}>
+                {Number(savedResult.phValue).toFixed(2)}
+              </Text>
+            </Descriptions.Item>
+            <Descriptions.Item label="Clo tự do">
+              <Text strong style={{ color: Number(savedResult.freeChlorineMgL) >= 1.0 && Number(savedResult.freeChlorineMgL) <= 3.0 ? '#389e0d' : '#cf1322' }}>
+                {Number(savedResult.freeChlorineMgL).toFixed(2)} mg/L
+              </Text>
+            </Descriptions.Item>
+          </Descriptions>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-          <Form.Item
-            name="phValue"
-            label={
-              <span>
-                Độ pH <Text type="secondary">(Chuẩn: 7.20 – 7.80)</Text>
-              </span>
-            }
-            rules={[
-              { required: true, message: 'Vui lòng nhập chỉ số pH' },
-              { type: 'number', min: 0, max: 14, message: 'pH từ 0 đến 14' },
-            ]}
-          >
-            <InputNumber
-              step={0.1}
-              precision={2}
-              style={{ width: '100%' }}
-              placeholder="VD: 7.4"
-            />
-          </Form.Item>
-
-          <Form.Item
-            name="freeChlorineMgL"
-            label={
-              <span>
-                Clo tự do (mg/L) <Text type="secondary">(Chuẩn: 1.00 – 3.00)</Text>
-              </span>
-            }
-            rules={[
-              { required: true, message: 'Vui lòng nhập nồng độ Clo tự do' },
-              { type: 'number', min: 0, max: 20, message: 'Clo từ 0 đến 20 mg/L' },
-            ]}
-          >
-            <InputNumber
-              step={0.1}
-              precision={2}
-              style={{ width: '100%' }}
-              placeholder="VD: 1.8"
-            />
-          </Form.Item>
-        </div>
-
-        {/* Live System Chemical & Health Evaluation Card */}
-        {preview && (
           <div
             style={{
-              marginTop: 8,
-              marginBottom: 16,
               padding: 14,
               borderRadius: 8,
-              border: `1px solid ${
-                preview.status === 'Danger'
-                  ? '#ffccc7'
-                  : preview.status === 'Warning'
-                  ? '#ffe58f'
-                  : '#b7eb8f'
-              }`,
-              background:
-                preview.status === 'Danger'
-                  ? '#fff1f0'
-                  : preview.status === 'Warning'
-                  ? '#fffbe6'
-                  : '#f6ffed',
+              border: `1px solid ${isSavedOutOfLimits ? '#ffccc7' : '#b7eb8f'}`,
+              background: isSavedOutOfLimits ? '#fff1f0' : '#f6ffed',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <Space>
                 <MedicineBoxOutlined style={{ fontSize: 18 }} />
-                <Text strong>Đánh giá & Gợi ý châm hóa chất tức thì:</Text>
+                <Text strong>Kết luận & Giải pháp xử lý:</Text>
               </Space>
-              {renderStatusBadge(preview.status)}
+              {renderStatusBadge(savedResult.status)}
             </div>
 
-            {preview.findings && preview.findings.length > 0 && (
-              <div style={{ marginTop: 8 }}>
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  Phát hiện:
-                </Text>
-                <Space size={[0, 4]} wrap style={{ marginLeft: 8 }}>
-                  {preview.findings.map((finding, idx) => (
-                    <Tag color="volcano" key={idx}>
-                      {finding}
-                    </Tag>
-                  ))}
-                </Space>
-              </div>
+            {(!savedResult.chemicalDosages || savedResult.chemicalDosages.length === 0) && (
+              <Paragraph
+                style={{
+                  marginTop: 10,
+                  marginBottom: 0,
+                  fontSize: 13.5,
+                  color: isSavedOutOfLimits ? '#cf1322' : '#262626',
+                }}
+              >
+                {savedResult.recommendation}
+              </Paragraph>
             )}
 
-            {preview.suggestedChemicals && preview.suggestedChemicals.length > 0 && (
-              <div style={{ marginTop: 8 }}>
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  Hóa chất đề xuất:
-                </Text>
-                <Space size={[0, 4]} wrap style={{ marginLeft: 8 }}>
-                  {preview.suggestedChemicals.map((chem, idx) => (
-                    <Tag color="geekblue" key={idx} style={{ fontWeight: 600 }}>
-                      {chem}
-                    </Tag>
-                  ))}
-                </Space>
-              </div>
-            )}
+            <ChemicalDosagePlan dosages={savedResult.chemicalDosages} />
 
-            <Paragraph
-              style={{
-                marginTop: 8,
-                marginBottom: 0,
-                fontSize: 13,
-                color: preview.status === 'Danger' ? '#cf1322' : '#262626',
-              }}
-            >
-              {preview.recommendation}
-            </Paragraph>
-
-            {preview.threeDayTrendDetected && (
+            {!isSavedOutOfLimits && savedResult.threeDayTrendDetected && (
               <Alert
-                type={preview.status === 'WithinLimits' ? 'warning' : 'error'}
+                type="warning"
                 showIcon
                 style={{ marginTop: 12 }}
-                title={
-                  preview.status === 'WithinLimits'
-                    ? 'Phát hiện xu hướng chất lượng nước đi xuống 3 ngày gần nhất'
-                    : 'Chất lượng nước đi xuống 3 ngày và đã vượt ngưỡng an toàn'
-                }
+                title="Phát hiện xu hướng chất lượng nước đi xuống 3 ngày gần nhất"
                 description={
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <span>{preview.threeDayTrendSummary}</span>
-                    {preview.trendSuggestedChemicals?.length > 0 && (
+                    <span>{savedResult.threeDayTrendSummary}</span>
+                    {savedResult.trendSuggestedChemicals?.length > 0 && (
                       <div>
                         <Text strong style={{ fontSize: 12 }}>
-                          {preview.status === 'WithinLimits'
-                            ? 'Hóa chất đề xuất cho lịch trực bể ngày mai: '
-                            : 'Hóa chất đề xuất xử lý ngay hôm nay: '}
+                          Hóa chất tham khảo:{' '}
                         </Text>
                         <Space size={[4, 4]} wrap>
-                          {preview.trendSuggestedChemicals.map((chem, idx) => (
-                            <Tag color="geekblue" key={`trend-chem-${idx}`}>{chem}</Tag>
+                          {savedResult.trendSuggestedChemicals.map((chem, idx) => (
+                            <Tag color="geekblue" key={`saved-trend-chem-${idx}`}>{chem}</Tag>
                           ))}
                         </Space>
                       </div>
                     )}
-                    <Text type={preview.status === 'WithinLimits' ? 'secondary' : 'danger'} style={{ fontSize: 12 }}>
-                      {preview.status === 'WithinLimits'
-                        ? 'Chỉ số vẫn trong ngưỡng an toàn. Khi lưu phiếu, hệ thống sẽ tự tạo Lịch trực bể ngày mai (chờ Admin phân công) kèm nội dung kiểm tra đề xuất.'
-                        : 'Chỉ số đã vượt ngưỡng an toàn. Khi lưu phiếu, hệ thống sẽ kích hoạt xử lý chất lượng nước ngay trong ngày hôm nay (không đẩy sang ngày mai).'}
-                    </Text>
+                    {savedResult.generatedNextDayDutyDate && (
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        Chỉ số vẫn trong ngưỡng an toàn → Đã tạo Lịch trực bể phòng ngừa ngày{' '}
+                        {dayjs(savedResult.generatedNextDayDutyDate).format('DD/MM/YYYY')} chờ Admin phân công.
+                      </Text>
+                    )}
                   </div>
                 }
               />
             )}
           </div>
-        )}
+        </div>
+      ) : (
+        <Form
+          form={form}
+          disabled={submitting || Boolean(confirmation)}
+          layout="vertical"
+          initialValues={{
+            inspectionTime: dayjs(),
+            phValue: 7.4,
+            freeChlorineMgL: 2.0,
+            isWaterClear: true,
+          }}
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <Form.Item label="Thời điểm đo">
+              <Input
+                prefix={<ClockCircleOutlined style={{ color: '#1890ff' }} />}
+                value={currentTime.format('DD/MM/YYYY HH:mm:ss')}
+                disabled
+                style={{
+                  backgroundColor: '#f5f5f5',
+                  color: '#1f2937',
+                  fontWeight: 600,
+                  cursor: 'not-allowed',
+                }}
+              />
+            </Form.Item>
 
-        <Form.Item name="notes" label="Ghi chú thêm">
-          <Input.TextArea
-            rows={2}
-            maxLength={500}
-            showCount
-            placeholder="Ghi chú về tình hình thời tiết, lượng khách trong hồ, vị trí lấy mẫu..."
-          />
-        </Form.Item>
-      </Form>
+            <Form.Item
+              name="isWaterClear"
+              label="Độ trong của nước"
+              rules={[{ required: true, message: 'Vui lòng chọn tình trạng nước' }]}
+            >
+              <Radio.Group style={{ width: '100%' }}>
+                <Radio.Button value={true} style={{ width: '50%', textAlign: 'center' }}>
+                  Trong vắt
+                </Radio.Button>
+                <Radio.Button value={false} style={{ width: '50%', textAlign: 'center' }}>
+                  Bị đục / Có cặn
+                </Radio.Button>
+              </Radio.Group>
+            </Form.Item>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <Form.Item
+              name="phValue"
+              label={
+                <span>
+                  Độ pH <Text type="secondary">(Chuẩn: 7.20 – 7.80)</Text>
+                </span>
+              }
+              rules={[
+                { required: true, message: 'Vui lòng nhập chỉ số pH' },
+                { type: 'number', min: 0, max: 14, message: 'pH từ 0 đến 14' },
+              ]}
+            >
+              <InputNumber
+                step={0.1}
+                precision={2}
+                style={{ width: '100%' }}
+                placeholder="VD: 7.4"
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="freeChlorineMgL"
+              label={
+                <span>
+                  Clo tự do (mg/L) <Text type="secondary">(Chuẩn: 1.00 – 3.00)</Text>
+                </span>
+              }
+              rules={[
+                { required: true, message: 'Vui lòng nhập nồng độ Clo tự do' },
+                { type: 'number', min: 0, max: 20, message: 'Clo từ 0 đến 20 mg/L' },
+              ]}
+            >
+              <InputNumber
+                step={0.1}
+                precision={2}
+                style={{ width: '100%' }}
+                placeholder="VD: 1.8"
+              />
+            </Form.Item>
+          </div>
+
+          <Form.Item name="notes" label="Ghi chú thêm">
+            <Input.TextArea
+              rows={2}
+              maxLength={500}
+              showCount
+              placeholder="Ghi chú về tình hình thời tiết, lượng khách trong hồ, vị trí lấy mẫu..."
+            />
+          </Form.Item>
+        </Form>
+      )}
     </Modal>
     <Modal
       title="Xác nhận thực hiện công việc"

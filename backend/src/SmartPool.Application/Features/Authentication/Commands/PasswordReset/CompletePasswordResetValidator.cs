@@ -17,7 +17,9 @@ public sealed class CompletePasswordResetValidator : AbstractValidator<CompleteP
             .Must(HasValidLength)
                 .WithMessage("Mật khẩu phải dài từ 8 đến 128 ký tự.")
             .Must(HasLetterAndDigit)
-                .WithMessage("Mật khẩu phải có ít nhất một chữ cái và một chữ số.");
+                .WithMessage("Mật khẩu phải có ít nhất một chữ cái và một chữ số.")
+            .Must(HasUppercase)
+                .WithMessage("Mật khẩu phải có ít nhất một chữ cái in hoa.");
         RuleFor(command => command.ConfirmPassword)
             .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Vui lòng xác nhận mật khẩu.")
@@ -26,4 +28,5 @@ public sealed class CompletePasswordResetValidator : AbstractValidator<CompleteP
 
     private bool HasValidLength(string value) => value.Length is >= 8 and <= 128;
     private bool HasLetterAndDigit(string value) => value.Any(char.IsLetter) && value.Any(char.IsDigit);
+    private bool HasUppercase(string value) => value.Any(char.IsUpper);
 }

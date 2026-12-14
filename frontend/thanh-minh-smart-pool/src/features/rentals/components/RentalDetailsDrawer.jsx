@@ -219,16 +219,6 @@ export default function RentalDetailsDrawer({
             size="small"
             title="Thông tin đơn thuê"
           >
-            <Descriptions.Item label="Mã đơn">
-              <span className="rental-reference-value">
-                {details.orderId || "-"}
-              </span>
-            </Descriptions.Item>
-            <Descriptions.Item label="Mã sản phẩm">
-              <span className="rental-reference-value">
-                {details.productId || "-"}
-              </span>
-            </Descriptions.Item>
             <Descriptions.Item label="Sản phẩm">
               {details.productName || "-"}
             </Descriptions.Item>
