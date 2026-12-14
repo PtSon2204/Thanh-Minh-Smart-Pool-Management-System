@@ -9,7 +9,10 @@ public sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
     {
         entity.HasKey(e => e.Id).HasName("tickets_pkey");
         entity.ToTable("tickets", "smart_pool");
-        entity.HasIndex(e => e.QrCode, "tickets_qr_code_key").IsUnique();
+        entity.HasIndex(e => e.QrCode, "tickets_qr_code_idx");
+        entity.HasIndex(e => e.QrCode, "tickets_qr_code_active_key")
+            .IsUnique()
+            .HasFilter("COALESCE(is_deleted, false) = false AND lower(status) = 'active'");
         entity.Property(e => e.Id).HasDefaultValueSql("uuid_generate_v4()").HasColumnName("id");
         entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()").HasColumnName("created_at");
         entity.Property(e => e.ExpiryDate).HasColumnName("expiry_date");

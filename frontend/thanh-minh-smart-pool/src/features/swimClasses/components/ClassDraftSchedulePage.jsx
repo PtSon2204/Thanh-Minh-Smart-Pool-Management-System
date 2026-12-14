@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOutlined, CalendarOutlined, CheckCircleOutlined, EditOutlined, EyeOutlined, FormOutlined, PlusOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, BookOutlined, CalendarOutlined, CheckCircleOutlined, EditOutlined, EyeOutlined, FormOutlined, PlusOutlined } from '@ant-design/icons'
 import { Alert, Button, ConfigProvider, Form, Popconfirm, Steps, Tag, Typography, message } from 'antd'
 import { useActivateSwimClass, useCreateClassSessions, useSwimClassCoaches } from '../hooks/useSwimClassManagement'
 import { applyClassServerErrors, classServerMessage } from '../utils/classDisplay'
@@ -14,6 +14,8 @@ const { Text, Title } = Typography
 
 export default function ClassDraftSchedulePage({ draft, onClassChange, onReload, onStartNew, onEditClass, viewHref, viewLabel, pendingSessions = [] }) {
   const [form] = Form.useForm()
+  const enteredSessions = Form.useWatch('sessions', form)
+  const hasUnsavedSessions = enteredSessions?.some(item => item?.startsAt || item?.endsAt) || false
   const restoredPending = useRef(false)
   const [sessionsError, setSessionsError] = useState(null)
   const [activationError, setActivationError] = useState(null)
@@ -79,24 +81,25 @@ export default function ClassDraftSchedulePage({ draft, onClassChange, onReload,
   }
 
   async function activateClass() {
-    if (activate.isPending || createSessions.isPending) return
+    if (activate.isPending || createSessions.isPending || hasUnsavedSessions || pendingSessions.length > 0) return
     setActivationError(null)
     try {
       const activated = await activate.mutateAsync(draft.id)
       onClassChange?.({ ...draft, ...activated })
-      message.success('Lớp đã được kích hoạt.')
+      message.success('Đã mở tuyển sinh. Lớp nhận yêu cầu trong thời gian đăng ký đã thiết lập.')
       await onReload?.()
     } catch (error) {
-      setActivationError(classServerMessage(error, 'Không thể kích hoạt lớp. Vui lòng thử lại.'))
+      setActivationError(classServerMessage(error, 'Không thể mở tuyển sinh. Vui lòng thử lại.'))
     }
   }
 
   return <ConfigProvider theme={{ token: { colorPrimary: '#0077b6', colorInfo: '#0077b6', borderRadius: 8 } }}>
     <div className="swim-class-create-page swim-class-create-page--coach">
+      <Button className="swim-class-create-back" type="text" icon={<ArrowLeftOutlined />} href="/coach/classes">Về lớp dạy của tôi</Button>
       <header className="swim-class-page-header">
         <div className="swim-class-page-title">
           <span className="swim-class-page-icon"><BookOutlined /></span>
-          <div><span className="swim-class-eyebrow">KHU VỰC COACH</span><Title level={2}>Tạo lớp và lịch học</Title>
+          <div><span className="swim-class-eyebrow">GÓC HUẤN LUYỆN VIÊN</span><Title level={2}>Tạo lớp và lịch học</Title>
             <Text type="secondary">Thiết lập lớp của bạn và sắp xếp các buổi học.</Text></div>
         </div>
         <div className="swim-class-page-header-actions">
@@ -113,13 +116,13 @@ export default function ClassDraftSchedulePage({ draft, onClassChange, onReload,
         <Steps current={1} responsive items={[
           { title: 'Thông tin lớp', icon: <FormOutlined /> },
           { title: 'Lịch học', icon: <CalendarOutlined /> },
-          { title: 'Hoàn tất', icon: <CheckCircleOutlined /> },
+          { title: 'Mở tuyển sinh', icon: <CheckCircleOutlined /> },
         ]} />
       </section>
 
       <div className="swim-class-flow-next" role="status">
         <div><strong>2. Sắp lịch và mở đăng ký</strong>
-          <span>Thêm và chỉnh lịch trong bản nháp. Mỗi buổi được lưu ngay; kích hoạt lớp khi lịch đã sẵn sàng.</span></div>
+          <span>Nhập buổi học, bấm “Lưu buổi học”, rồi kiểm tra lịch đã lưu để mở tuyển sinh. Lớp nháp chưa hiển thị cho học viên.</span></div>
         <Button icon={<EyeOutlined />} href={viewHref || `/coach/classes/${draft.id}`}>{viewLabel || 'Xem lớp nháp'}</Button>
       </div>
 
@@ -128,12 +131,13 @@ export default function ClassDraftSchedulePage({ draft, onClassChange, onReload,
         <div className="swim-class-schedule-main">
           {pendingSessions.length > 0 && <Alert type="info" showIcon
             title={`${pendingSessions.length} buổi từ bản nháp cũ chưa được lưu`}
-            description="Các buổi này đã được điền vào biểu mẫu. Hãy kiểm tra và bấm Lưu buổi học trước khi kích hoạt lớp." />}
+            description="Các buổi này đã được điền vào biểu mẫu. Hãy kiểm tra và bấm Lưu buổi học trước khi mở tuyển sinh." />}
           <ClassSessionsEditor form={form} onFinish={submitSessions} pending={createSessions.isPending || activate.isPending}
             coaches={coaches} error={sessionsError} conflicts={conflicts}
             onValuesChange={() => { setConflicts([]); setSessionsError(null) }} />
           <ClassScheduleReview draft={draft} coaches={coaches} now={now} activationError={activationError}
             activating={activate.isPending} savingSessions={createSessions.isPending || pendingSessions.length > 0}
+            hasUnsavedSessions={hasUnsavedSessions}
             onActivate={activateClass} onEditSession={setEditingSession} onCancelSession={setCancellingSession} />
         </div>
       </div>

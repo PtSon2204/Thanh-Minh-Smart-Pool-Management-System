@@ -293,6 +293,49 @@ public sealed class ProfileManagementApiTests
         Assert.Equal("123456", await fixture.ReadTicketCodeAsync(ownTicketId));
     }
 
+    [Fact]
+    [Trait("TestCaseId", "PF-QR-09")]
+    public async Task CustomerCanReuseCodeFromUsedTicketOnNewActiveTicket()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var ticketTypeId = await fixture.AddTicketTypeAsync();
+        await fixture.AddTicketAsync(ticketTypeId, fixture.CustomerId, "123", status: "Used");
+        var newTicketId = await fixture.AddTicketAsync(ticketTypeId, fixture.CustomerId, "731099", status: "ACTIVE");
+        fixture.Use("CUSTOMER");
+
+        var response = await fixture.Client.PutAsJsonAsync($"/api/tickets/{newTicketId}/code", new { code = "123" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("123", await fixture.ReadTicketCodeAsync(newTicketId));
+    }
+
+    [Fact]
+    [Trait("TestCaseId", "PF-QR-10")]
+    public async Task CustomerCanReuseCodeFromExpiredActiveStatusTicketOnNewActiveTicket()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var ticketTypeId = await fixture.AddTicketTypeAsync();
+        var staleExpiredTicketId = await fixture.AddTicketAsync(
+            ticketTypeId,
+            fixture.OtherCustomerId,
+            "123",
+            status: "ACTIVE",
+            expiryDate: DateTime.UtcNow.AddDays(-1));
+        var newTicketId = await fixture.AddTicketAsync(ticketTypeId, fixture.CustomerId, "731098", status: "ACTIVE");
+        fixture.Use("CUSTOMER");
+
+        var response = await fixture.Client.PutAsJsonAsync($"/api/tickets/{newTicketId}/code", new { code = "123" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("123", await fixture.ReadTicketCodeAsync(newTicketId));
+        await using var db = fixture.CreateContext();
+        var staleStatus = await db.Tickets.AsNoTracking()
+            .Where(t => t.Id == staleExpiredTicketId)
+            .Select(t => t.Status)
+            .SingleAsync();
+        Assert.Equal("Expired", staleStatus);
+    }
+
     #endregion
 
     private sealed class Fixture : IAsyncDisposable
@@ -427,7 +470,7 @@ public sealed class ProfileManagementApiTests
             return id;
         }
 
-        public async Task<Guid> AddTicketAsync(Guid typeId, Guid ownerId, string code, string status = "ACTIVE")
+        public async Task<Guid> AddTicketAsync(Guid typeId, Guid ownerId, string code, string status = "ACTIVE", DateTime? expiryDate = null)
         {
             var id = Guid.NewGuid();
             ticketIds.Add(id);
@@ -439,6 +482,7 @@ public sealed class ProfileManagementApiTests
                 UserId = ownerId,
                 QrCode = code,
                 Status = status,
+                ExpiryDate = expiryDate,
                 RemainingEntries = 1,
                 IsDeleted = false,
                 CreatedAt = DateTime.UtcNow

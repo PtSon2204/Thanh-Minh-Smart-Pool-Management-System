@@ -7,9 +7,9 @@ const TIME_PICKER = { format: 'HH:mm', minuteStep: 15 }
 
 export default function SwimClassInfoForm({ form, onFinish, pending, error }) {
   return <Card className="swim-class-form-card" title={<><FormOutlined /> Thông tin lớp học</>}>
-    <p className="swim-class-card-intro">Bạn được gán làm Coach của lớp. Lớp được lưu ở trạng thái bản nháp để thêm lịch học trước khi kích hoạt.</p>
+    <p className="swim-class-card-intro">Bạn sẽ phụ trách lớp này. Bước này chỉ lưu bản nháp; bạn sẽ thêm lịch học và mở tuyển sinh ở bước tiếp theo.</p>
     {error && <Alert className="swim-class-form-alert" type="error" showIcon title="Chưa tạo được lớp" description={error} />}
-    <Form form={form} layout="vertical" initialValues={{ capacity: 5, fee: 0 }} onFinish={onFinish} disabled={pending}>
+    <Form form={form} layout="vertical" initialValues={{ capacity: 5, fee: 0 }} onFinish={onFinish} disabled={pending} scrollToFirstError={{ focus: true }}>
       <div className="swim-class-form-section">
         <h3>Thông tin cơ bản</h3>
         <div className="swim-class-form-grid">
@@ -24,6 +24,7 @@ export default function SwimClassInfoForm({ form, onFinish, pending, error }) {
       </div>
       <div className="swim-class-form-section">
         <h3>Thời gian đăng ký</h3>
+        <p className="swim-class-card-intro">Đây là thời gian nhận yêu cầu tham gia, không phải lịch học. Hạn đăng ký phải kết thúc trước hoặc đúng giờ bắt đầu buổi học đầu tiên.</p>
         <div className="swim-class-form-grid">
           <Form.Item label="Bắt đầu nhận đăng ký" name="registrationStartAt" rules={[
             { required: true, message: 'Chọn thời gian bắt đầu.' },
@@ -41,7 +42,7 @@ export default function SwimClassInfoForm({ form, onFinish, pending, error }) {
         </div>
       </div>
       <div className="swim-class-time-note"><ClockCircleOutlined /> Thời gian hiển thị theo giờ Việt Nam (UTC+7).</div>
-      <div className="swim-class-actions"><Button type="primary" htmlType="submit" size="large" icon={<SaveOutlined />} loading={pending}>Lưu lớp và tiếp tục</Button></div>
+      <div className="swim-class-actions"><Button type="primary" htmlType="submit" size="large" icon={<SaveOutlined />} loading={pending}>Lưu bản nháp & thêm lịch học</Button></div>
     </Form>
   </Card>
 }

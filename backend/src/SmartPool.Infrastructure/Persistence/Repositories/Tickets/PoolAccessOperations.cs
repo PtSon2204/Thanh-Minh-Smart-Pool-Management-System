@@ -36,7 +36,11 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
             var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
             var ticket = await _context.Tickets.AsNoTracking()
                 .Include(item => item.TicketType)
-                .SingleOrDefaultAsync(item => item.QrCode == code, cancellationToken);
+                .Where(item => item.QrCode == code)
+                .OrderBy(item => item.IsDeleted != true && item.Status != null && item.Status.ToLower() == "active" ? 0 : 1)
+                .ThenByDescending(item => item.CreatedAt)
+                .ThenByDescending(item => item.Id)
+                .FirstOrDefaultAsync(cancellationToken);
             if (ticket is null)
             {
                 return CreateLookupResponse(false, false, "TicketNotFound", null, utcNow);
@@ -89,7 +93,15 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
             var ticket = await _context.Tickets.FromSqlInterpolated(
-                    $"SELECT * FROM smart_pool.tickets WHERE qr_code = {code} FOR UPDATE")
+                    $"""
+                     SELECT * FROM smart_pool.tickets
+                     WHERE qr_code = {code}
+                     ORDER BY CASE WHEN COALESCE(is_deleted, false) = false AND lower(status) = 'active' THEN 0 ELSE 1 END,
+                              created_at DESC,
+                              id DESC
+                     LIMIT 1
+                     FOR UPDATE
+                     """)
                 .SingleOrDefaultAsync(cancellationToken);
             var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
 
@@ -395,7 +407,9 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
             for (int attempt = 0; attempt < 10; attempt++)
             {
                 var code = TicketCodeGenerator.Generate();
-                var exists = await _context.Tickets.AnyAsync(t => t.QrCode == code, cancellationToken);
+                var exists = await _context.Tickets.AnyAsync(
+                    t => t.QrCode == code && t.IsDeleted != true && t.Status != null && t.Status.ToLower() == "active",
+                    cancellationToken);
                 if (!exists)
                     return code;
             }

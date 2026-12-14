@@ -41,7 +41,7 @@ const filters = [
 
 function registrationState(item) {
   if (item.registrationStatus === "PendingApproval")
-    return { text: "Chờ Coach duyệt", color: "processing" };
+    return { text: "Chờ duyệt", color: "processing" };
   if (item.registrationStatus === "Confirmed")
     return { text: "Đã được chấp nhận", color: "success" };
   if (item.registrationStatus === "Rejected")
@@ -95,7 +95,7 @@ export default function MySwimClassesView() {
     Modal.confirm({
       title: pending ? `Rút yêu cầu tham gia lớp ${item.className}?` : `Hủy đăng ký lớp ${item.className}?`,
       content: pending
-        ? 'Coach sẽ không thể duyệt yêu cầu này sau khi bạn rút. Bạn có thể gửi lại khi lớp còn nhận đăng ký.'
+        ? 'Huấn luyện viên sẽ không thể duyệt yêu cầu này sau khi bạn rút. Bạn có thể gửi lại khi lớp còn nhận đăng ký.'
         : 'Sau khi hủy, bạn sẽ không còn giữ chỗ trong lớp. Bạn có thể gửi yêu cầu lại nếu lớp vẫn nhận đăng ký và còn chỗ.',
       okText: pending ? 'Rút yêu cầu' : 'Xác nhận hủy',
       okType: 'danger',
@@ -115,7 +115,7 @@ export default function MySwimClassesView() {
   async function resubmit(item) {
     try {
       await resubmitRegistration.mutateAsync(item.classId);
-      message.success('Đã gửi lại yêu cầu. Vui lòng chờ Coach duyệt.');
+      message.success('Đã gửi lại yêu cầu. Vui lòng chờ huấn luyện viên duyệt.');
     } catch (error) {
       message.error(classServerMessage(error, 'Không gửi lại được yêu cầu. Vui lòng thử lại.'));
       void classes.refetch();
@@ -162,7 +162,7 @@ export default function MySwimClassesView() {
                   </span>
                   <strong>{formatVietnamTime(upcoming.nextSessionAt)}</strong>
                   <p>
-                    {upcoming.className} · Coach{" "}
+                    {upcoming.className} · Huấn luyện viên{" "}
                     {upcoming.coachName || "chưa cập nhật"}
                   </p>
                   <Button type="primary" onClick={() => openClass(upcoming)}>
@@ -177,6 +177,7 @@ export default function MySwimClassesView() {
           className="my-swim-classes-panel"
           aria-label="Danh sách lớp của tôi"
         >
+          <p className="my-swim-classes-filter-label">Lọc theo tình trạng đăng ký của bạn</p>
           <div className="my-swim-classes-toolbar">
             <div className="my-swim-classes-filter-scroll">
               <Segmented
@@ -223,6 +224,7 @@ export default function MySwimClassesView() {
                   : "Không có lớp ở trạng thái này."
               }
             >
+              {status !== "all" && <Button onClick={() => { setStatus('all'); setPageIndex(1); }}>Xem tất cả đăng ký</Button>}
               {status === "all" && (
                 <Button type="primary" onClick={() => navigate("/lop-hoc")}>
                   Xem lớp đang mở
@@ -242,13 +244,19 @@ export default function MySwimClassesView() {
                       key={item.registrationId}
                     >
                       <div className="my-swim-class-card-top">
-                        <Tag color={state.color}>{state.text}</Tag>
-                        <SwimClassStatusTag status={item.classStatus} />
+                        <div><span>Đăng ký của bạn</span><Tag color={state.color}>{state.text}</Tag></div>
+                        <div><span>Trạng thái lớp</span><SwimClassStatusTag status={item.classStatus} /></div>
                       </div>
                       <h2>{item.className}</h2>
+                      <p className="my-swim-class-guidance">
+                        {item.registrationStatus === 'PendingApproval' ? 'Yêu cầu chưa giữ chỗ. Bạn sẽ nhận thông báo khi huấn luyện viên duyệt.'
+                          : item.registrationStatus === 'Confirmed' ? 'Bạn đã có chỗ trong lớp. Xem lịch để chuẩn bị cho buổi học.'
+                          : item.registrationStatus === 'Rejected' ? 'Xem lý do từ chối bên dưới. Bạn có thể gửi lại khi lớp còn nhận đăng ký.'
+                          : 'Đăng ký này đã hủy. Mở chi tiết lớp để kiểm tra khả năng đăng ký lại.'}
+                      </p>
                       <div className="my-swim-class-next-session">
                         <span>
-                          <CalendarOutlined /> Buổi học tiếp theo
+                          <CalendarOutlined /> Buổi tiếp theo của lớp
                         </span>
                         <strong>
                           {item.nextSessionAt
@@ -259,7 +267,7 @@ export default function MySwimClassesView() {
                       <dl>
                         <div>
                           <dt>
-                            <UserOutlined /> Coach
+                            <UserOutlined /> Huấn luyện viên
                           </dt>
                           <dd>{item.coachName || "Chưa cập nhật"}</dd>
                         </div>
@@ -278,35 +286,37 @@ export default function MySwimClassesView() {
                       {item.registrationStatus === 'Cancelled' && item.cancelReason &&
                         <p className="my-swim-class-registered-at">Lý do hủy: {item.cancelReason}</p>}
                       <div className="my-swim-class-card-actions">
-                        {canOpen && item.registrationStatus === 'Confirmed' &&
-                          <Button icon={<CheckSquareOutlined />} onClick={() => openAttendance(item)}>Điểm danh</Button>}
                         {canOpen ? (
                           <Button
+                            type="primary"
                             icon={<RightOutlined />}
                             onClick={() => openClass(item)}
                           >
-                            Xem lớp học
+                            Xem lịch & chi tiết
                           </Button>
                         ) : (
                           <span>Chi tiết lớp hiện không khả dụng.</span>
                         )}
+                        {canOpen && item.registrationStatus === 'Confirmed' &&
+                          <Button icon={<CheckSquareOutlined />} onClick={() => openAttendance(item)}>Kết quả điểm danh</Button>}
                         {item.registrationStatus === 'Confirmed' && item.canSelfCancel && (
-                          <Button danger icon={<StopOutlined />} loading={cancelRegistration.isPending && cancelRegistration.variables === item.classId}
+                          <Button type="text" danger icon={<StopOutlined />} loading={cancelRegistration.isPending && cancelRegistration.variables === item.classId}
                             onClick={() => confirmCancel(item)}>
                             Hủy đăng ký
                           </Button>
                         )}
                         {item.registrationStatus === 'PendingApproval' && item.canSelfCancel && (
-                          <Button danger icon={<StopOutlined />} loading={cancelRegistration.isPending && cancelRegistration.variables === item.classId}
+                          <Button type="text" danger icon={<StopOutlined />} loading={cancelRegistration.isPending && cancelRegistration.variables === item.classId}
                             onClick={() => confirmCancel(item)}>Rút yêu cầu</Button>
                         )}
                         {item.registrationStatus === 'Rejected' && item.canRequestAgain && (
                           <Button type="primary" icon={<UserAddOutlined />}
                             loading={resubmitRegistration.isPending && resubmitRegistration.variables === item.classId}
+                            disabled={resubmitRegistration.isPending || cancelRegistration.isPending}
                             onClick={() => resubmit(item)}>Gửi lại yêu cầu</Button>
                         )}
-                        {item.registrationStatus === 'Confirmed' && !item.canSelfCancel && (
-                          <span>Đã qua hạn tự hủy; vui lòng liên hệ Coach.</span>
+                        {item.registrationStatus === 'Confirmed' && !item.canSelfCancel && ['Registering', 'Active'].includes(item.classStatus) && (
+                          <span className="my-swim-class-action-note">Đã qua hạn tự hủy; vui lòng liên hệ huấn luyện viên.</span>
                         )}
                       </div>
                     </article>

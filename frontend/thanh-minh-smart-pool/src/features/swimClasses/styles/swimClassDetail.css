@@ -2,6 +2,61 @@
 .swim-class-detail-page--customer { max-width: 1100px; margin: 28px auto 60px; padding: 0 20px; }
 .swim-class-detail-page--coach { max-width: 1100px; margin: 28px auto 60px; padding: 0 20px; }
 .swim-class-detail-back { justify-self: start; color: #006da4; padding-left: 0; }
+.swim-class-detail-page section[id] { scroll-margin-top: 110px; }
+.swim-class-customer-class-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; color: #526d7c; font-size: 12px; }
+.swim-class-customer-class-status .ant-tag { margin: 0; }
+.swim-class-customer-highlights { display: grid; grid-template-columns: 1.1fr .8fr 1.3fr; margin: 0; background: #fff; border: 1px solid #dce8ef; border-radius: 12px; }
+.swim-class-customer-highlights > div { min-width: 0; padding: 18px 24px; }
+.swim-class-customer-highlights > div + div { border-left: 1px solid #e4edf3; }
+.swim-class-customer-highlights dt { color: #526d7c; font-size: 13px; }
+.swim-class-customer-highlights dd { margin: 6px 0 0; color: #173c55; font-size: 23px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+.swim-class-customer-highlights > div:first-child dd { color: #0077b6; }
+.swim-class-customer-highlights > div:last-child dd { font-size: 17px; }
+.swim-class-customer-highlights small { font-size: 14px; font-weight: 400; }
+.swim-class-customer-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.swim-class-customer-content { min-width: 0; scroll-margin-top: 100px; }
+.swim-class-customer-content .swim-class-detail-facts { grid-template-columns: minmax(0, 1fr); }
+.swim-class-customer-sidebar { min-width: 0; position: sticky; top: 100px; }
+.swim-class-customer-sidebar .swim-class-registration-panel { padding: 22px; justify-items: stretch; gap: 18px; }
+.swim-class-registration-heading { display: flex; gap: 9px; align-items: center; color: #0077b6; }
+.swim-class-registration-heading h2 { margin: 0; font-size: 18px; color: #173c55; }
+.swim-class-customer-sidebar p { font-size: 14px; line-height: 1.6; }
+.swim-class-customer-sidebar .swim-class-registration-actions { display: grid; gap: 10px; width: 100%; }
+.swim-class-customer-sidebar .swim-class-registration-actions .ant-btn { width: 100%; min-height: 42px; }
+.swim-class-registration-facts { display: grid; gap: 14px; margin: 0; }
+.swim-class-registration-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.swim-class-registration-facts dt { color: #526d7c; font-size: 13px; }
+.swim-class-registration-facts dd { margin: 0; text-align: right; font-size: 13px; font-weight: 650; color: #173c55; }
+.swim-class-registration-facts small { display: block; font-size: 11px; font-weight: 400; color: #526d7c; margin-top: 4px; }
+.swim-class-registration-secondary { border-top: 1px solid #dce8ef; padding-top: 10px; }
+.swim-class-customer-sidebar p.swim-class-registration-note { font-size: 12px; color: #526d7c; }
+.swim-class-coach-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border: 1px solid #dce8ef; border-radius: 12px; background: #fff; }
+.swim-class-coach-overview > div { min-width: 0; padding: 16px 24px; }
+.swim-class-coach-overview > div + div { border-left: 1px solid #e4edf3; }
+.swim-class-coach-overview dt { color: #526d7c; font-size: 13px; }
+.swim-class-coach-overview dd { color: #173c55; font-size: 24px; font-weight: 700; margin: 5px 0 0; overflow-wrap: anywhere; }
+.swim-class-coach-overview small { color: #526d7c; font-size: 14px; font-weight: 400; }
+.swim-class-coach-tabs, .swim-class-customer-tabs { min-width: 0; }
+.swim-class-coach-tabs > .ant-tabs-nav, .swim-class-customer-tabs > .ant-tabs-nav { margin-bottom: 16px; padding: 0 18px; background: #fff; border: 1px solid #dce8ef; border-radius: 12px; }
+.swim-class-coach-tabs > .ant-tabs-nav .ant-tabs-nav-list, .swim-class-customer-tabs > .ant-tabs-nav .ant-tabs-nav-list { flex: 1; }
+.swim-class-coach-tabs > .ant-tabs-nav .ant-tabs-tab, .swim-class-customer-tabs > .ant-tabs-nav .ant-tabs-tab { flex: 1; justify-content: center; margin: 0; padding: 17px 12px; }
+.swim-class-coach-tabs .ant-tabs-content-holder, .swim-class-customer-tabs .ant-tabs-content-holder { min-width: 0; }
+.swim-class-coach-tab-label { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; }
+.swim-class-coach-pending-count { display: inline-block; padding: 1px 6px; border-radius: 10px; background: #fff0d6; color: #87530a; font-size: 12px; line-height: 1.6; }
+.swim-class-coach-information { display: grid; gap: 12px; }
+.swim-class-coach-information-actions { display: flex; justify-content: flex-end; }
+.swim-class-schedule-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.swim-class-schedule-heading > div { flex: 1 1 260px; min-width: 0; }
+.swim-class-schedule-heading h2 { margin: 0; color: #173c55; font-size: 18px; }
+.swim-class-schedule-heading p { color: #526d7c; line-height: 1.6; font-size: 13px; margin: 7px 0 0; }
+.swim-class-schedule-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0; }
+.swim-class-schedule-toolbar > .ant-select { min-width: 210px; }
+.swim-class-schedule-toolbar .swim-class-schedule-view-switch { margin: 0; }
+.swim-class-session-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.swim-class-add-sessions-modal .swim-class-detail-session-editor { margin: 0; }
+.swim-class-add-sessions-modal .ant-card { border: 0; background: transparent; box-shadow: none; }
+.swim-class-add-sessions-modal .ant-card-head { display: none; }
+.swim-class-add-sessions-modal .ant-card > .ant-card-body { padding: 12px 0 0; }
 .swim-class-detail-loading { align-items: center; display: flex; justify-content: center; min-height: 260px; }
 .swim-class-detail-header, .swim-class-detail-panel { background: #fff; border: 1px solid #dce8ef; border-radius: 12px; box-shadow: 0 2px 8px rgba(16, 49, 74, .045); }
 .swim-class-detail-header { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; padding: 26px 30px; }
@@ -57,6 +112,7 @@
 .swim-class-registration-loading { align-items: center; color: #61758a; display: flex; gap: 10px; }
 .swim-class-registration-error { margin-top: 4px; }
 .swim-class-students-toolbar { align-items: center; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.swim-class-students-guide { color: #425e70; font-size: 14px; line-height: 1.6; margin: 0 0 18px; }
 .swim-class-students-loading { align-items: center; color: #61758a; display: flex; gap: 10px; min-height: 100px; }
 .swim-class-students-list { display: grid; gap: 9px; }
 .swim-class-student { align-items: center; border: 1px solid #dce8ef; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 12px; padding: 13px 15px; }
@@ -69,7 +125,36 @@
 .swim-class-students-pagination { display: flex; justify-content: flex-end; margin-top: 16px; }
 .swim-class-students-filter-scroll { max-width: 100%; overflow-x: auto; }
 .swim-class-students-filter-scroll .ant-segmented { width: max-content; }
+@media (max-width: 960px) {
+  .swim-class-customer-layout { grid-template-columns: minmax(0, 1fr); }
+  .swim-class-customer-sidebar { position: static; order: -1; }
+}
 @media (max-width: 640px) {
+  .swim-class-customer-highlights { grid-template-columns: 1fr 1fr; }
+  .swim-class-customer-highlights > div { padding: 14px 16px; }
+  .swim-class-customer-highlights > div:last-child { grid-column: 1 / -1; border-left: 0; border-top: 1px solid #e4edf3; }
+  .swim-class-customer-highlights dd { font-size: 21px; }
+  .swim-class-customer-sidebar .swim-class-registration-panel { padding: 18px 16px; gap: 14px; }
+  .swim-class-customer-tabs > .ant-tabs-nav { padding: 0 8px; }
+  .swim-class-customer-tabs > .ant-tabs-nav .ant-tabs-tab { padding: 14px 8px; }
+  .swim-class-customer-tabs > .ant-tabs-nav .ant-tabs-tab-btn { font-size: 13px; }
+  .swim-class-coach-overview > div { padding: 12px 10px; }
+  .swim-class-coach-overview dt { font-size: 11px; }
+  .swim-class-coach-overview dd { font-size: 18px; }
+  .swim-class-coach-overview small { font-size: 12px; }
+  .swim-class-coach-tabs > .ant-tabs-nav { padding: 0 6px; }
+  .swim-class-coach-tabs > .ant-tabs-nav .ant-tabs-tab { flex: 1 1 0; min-width: 0; padding: 14px 8px; }
+  .swim-class-coach-tabs > .ant-tabs-nav .ant-tabs-tab-btn { font-size: 12px; white-space: normal; text-align: center; line-height: 1.5; }
+  .swim-class-coach-tabs > .ant-tabs-nav .ant-tabs-tab-icon { display: none; }
+  .swim-class-coach-tabs > .ant-tabs-nav .ant-tabs-tab-btn:focus-visible { outline: 2px solid #0077b6; outline-offset: 2px; }
+  .swim-class-schedule-heading > .ant-btn { width: 100%; min-height: 42px; }
+  .swim-class-schedule-heading > div { flex-basis: 100%; }
+  .swim-class-schedule-toolbar > .ant-select { width: 100%; }
+  .swim-class-schedule-toolbar .swim-class-schedule-view-switch { width: 100%; }
+  .swim-class-schedule-toolbar .swim-class-schedule-view-switch .ant-btn { flex: 1 1 auto; }
+  .swim-class-session-actions { width: 100%; }
+  .swim-class-session-actions .ant-btn { flex: 1 1 auto; min-height: 40px; }
+  .swim-class-next-session > .ant-btn, .swim-class-coach-information-actions .ant-btn { width: 100%; min-height: 40px; }
   .swim-class-detail-page { gap: 12px; }
   .swim-class-detail-page--customer { margin-top: 18px; padding: 0 12px; }
   .swim-class-detail-page--coach { margin-top: 18px; padding: 0 12px; }
@@ -83,6 +168,12 @@
   .swim-class-timetable-shortcuts { justify-content: center; width: 100%; }
 }
 .swim-class-schedule-view-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.swim-class-next-session { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 18px; margin-bottom: 18px; background: #eaf7ff; border: 1px solid #bee4f3; border-radius: 10px; }
+.swim-class-next-session > div { display: grid; gap: 7px; min-width: 0; }
+.swim-class-next-session span { font-size: 11px; font-weight: 700; color: #006da4; }
+.swim-class-next-session strong { color: #173c55; font-size: 17px; overflow-wrap: anywhere; }
+.swim-class-next-session p { color: #425e70; font-size: 13px; margin: 0; }
+.swim-class-session-list-row.is-next { border-color: #83c8e7; background: #f6fcff; }
 .swim-class-session-list { display: grid; gap: 10px; }
 .swim-class-session-list-row { align-items: center; border: 1px solid #dce8ef; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 14px; padding: 14px 16px; }
 .swim-class-session-list-number { align-items: center; background: #e9f5fb; border-radius: 8px; color: #006da4; display: flex; flex: 0 0 34px; font-weight: 700; height: 34px; justify-content: center; }
@@ -104,6 +195,8 @@
   .swim-class-detail-heading > div { min-width: 0; }
   .swim-class-detail-heading h1 { overflow-wrap: anywhere; }
   .swim-class-detail-header-actions .ant-btn { flex: 1 1 100%; }
+  .swim-class-detail-header-actions > span { width: 100%; }
+  .swim-class-detail-header-actions > span > .ant-btn { width: 100%; }
   .swim-class-detail-header-actions, .swim-class-detail-action-buttons { width: 100%; }
   .swim-class-detail-facts > div { gap: 8px; }
   .swim-class-detail-facts dt, .swim-class-detail-facts dd { max-width: 50%; }

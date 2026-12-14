@@ -30,11 +30,28 @@
 .swim-class-list-page .ant-table-thead > tr > th { background: #f3f8fc; color: #365b72; font-weight: 700; }
 .swim-class-list-page .ant-table-tbody > tr:hover > td { background: #f5fbff; }
 .swim-class-list-mobile { display: none; }
+.swim-class-flow-guide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; list-style: none; margin: 0; padding: 18px 22px; border: 1px solid #dce8ef; border-radius: 12px; background: #f7fbfe; }
+.swim-class-flow-guide li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.swim-class-flow-guide li > span { display: grid; place-items: center; flex: 0 0 28px; height: 28px; border-radius: 50%; background: #dff1fb; color: #006da4; font-size: 13px; font-weight: 700; }
+.swim-class-flow-guide strong { color: #173c55; font-size: 14px; }
+.swim-class-flow-guide p { color: #526d7c; font-size: 13px; line-height: 1.55; margin: 5px 0 0; }
+.swim-class-catalog-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.swim-class-catalog-card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 22px; border: 1px solid #dce8ef; border-radius: 14px; background: #fff; }
+.swim-class-catalog-card h3 { color: #173c55; font-size: 19px; line-height: 1.45; margin: 14px 0; overflow-wrap: anywhere; }
+.swim-class-catalog-card dl { display: grid; gap: 14px; width: 100%; margin: 0 0 22px; }
+.swim-class-catalog-card dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.swim-class-catalog-card dt { color: #526d7c; font-size: 13px; }
+.swim-class-catalog-card dd { color: #173c55; font-size: 13px; font-weight: 650; margin: 0; text-align: right; overflow-wrap: anywhere; }
+.swim-class-catalog-card dd.swim-class-catalog-fee { color: #0077b6; font-size: 20px; }
+.swim-class-catalog-card > .ant-btn { margin-top: auto; min-height: 42px; }
+@media (max-width: 1050px) { .swim-class-catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .swim-class-flow-guide { grid-template-columns: 1fr; gap: 14px; padding: 18px 16px; } }
 @media (max-width: 900px) {
   .swim-class-list-header { align-items: flex-start; flex-wrap: wrap; }
   .swim-class-list-heading { flex: 1 1 100%; }
 }
 @media (max-width: 640px) {
+  .swim-class-catalog-grid { grid-template-columns: minmax(0, 1fr); }
   .swim-class-list-desktop { display: none; }
   .swim-class-list-mobile { display: grid; gap: 12px; }
   .swim-class-list-mobile-loading { display: grid; min-height: 150px; place-items: center; }
