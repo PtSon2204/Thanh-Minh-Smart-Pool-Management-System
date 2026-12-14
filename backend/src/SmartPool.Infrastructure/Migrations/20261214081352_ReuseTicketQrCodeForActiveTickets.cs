@@ -10,45 +10,32 @@ namespace SmartPool.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "tickets_qr_code_key",
-                schema: "smart_pool",
-                table: "tickets");
+            migrationBuilder.Sql("""
+                ALTER TABLE smart_pool.tickets
+                    DROP CONSTRAINT IF EXISTS tickets_qr_code_key;
 
-            migrationBuilder.CreateIndex(
-                name: "tickets_qr_code_active_key",
-                schema: "smart_pool",
-                table: "tickets",
-                column: "qr_code",
-                unique: true,
-                filter: "COALESCE(is_deleted, false) = false AND lower(status) = 'active'");
+                DROP INDEX IF EXISTS smart_pool.tickets_qr_code_key;
 
-            migrationBuilder.CreateIndex(
-                name: "tickets_qr_code_idx",
-                schema: "smart_pool",
-                table: "tickets",
-                column: "qr_code");
+                CREATE UNIQUE INDEX IF NOT EXISTS tickets_qr_code_active_key
+                    ON smart_pool.tickets (qr_code)
+                    WHERE COALESCE(is_deleted, false) = false AND lower(status) = 'active';
+
+                CREATE INDEX IF NOT EXISTS tickets_qr_code_idx
+                    ON smart_pool.tickets (qr_code);
+                """);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "tickets_qr_code_active_key",
-                schema: "smart_pool",
-                table: "tickets");
+            migrationBuilder.Sql("""
+                DROP INDEX IF EXISTS smart_pool.tickets_qr_code_active_key;
 
-            migrationBuilder.DropIndex(
-                name: "tickets_qr_code_idx",
-                schema: "smart_pool",
-                table: "tickets");
+                DROP INDEX IF EXISTS smart_pool.tickets_qr_code_idx;
 
-            migrationBuilder.CreateIndex(
-                name: "tickets_qr_code_key",
-                schema: "smart_pool",
-                table: "tickets",
-                column: "qr_code",
-                unique: true);
+                CREATE UNIQUE INDEX IF NOT EXISTS tickets_qr_code_key
+                    ON smart_pool.tickets (qr_code);
+                """);
         }
     }
 }
