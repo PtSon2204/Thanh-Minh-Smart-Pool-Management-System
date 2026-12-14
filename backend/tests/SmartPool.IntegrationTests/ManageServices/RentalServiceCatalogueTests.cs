@@ -4,6 +4,8 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using SmartPool.Application.Features.ManageServices;
+using SmartPool.Application.Features.ManageServices.Commands.QuoteRental;
 using SmartPool.Application.Features.ManageServices.Payments;
 using SmartPool.Application.Features.ManageServices.Commands.CheckoutRental;
 using SmartPool.Application.Features.ManageServices.Commands.CreateService;
@@ -47,6 +49,41 @@ public sealed class RentalServiceCatalogueTests
         finally
         {
             await context.Products.Where(x => x.Id == valid.Id).ExecuteDeleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task NullActiveLegacyProductIsExcludedFromRentableCatalogueAndRejectedByQuote()
+    {
+        var options = await IntegrationTestDatabase.CreateOptionsAsync();
+        await using var context = new SmartPoolDbContext(options);
+        var mapper = CreateMapper();
+        var prefix = $"Legacy null-active {Guid.NewGuid():N}";
+        var now = DateTime.UtcNow;
+        var active = new Product { Id = Guid.NewGuid(), Name = $"{prefix} active", Price = 10000m, StockQuantity = 3, IsActive = true, IsDeleted = false, CreatedAt = now, UpdatedAt = now };
+        var inactive = new Product { Id = Guid.NewGuid(), Name = $"{prefix} inactive", Price = 10000m, StockQuantity = 3, IsActive = true, IsDeleted = false, CreatedAt = now, UpdatedAt = now };
+        var legacy = new Product { Id = Guid.NewGuid(), Name = $"{prefix} legacy", Price = 10000m, StockQuantity = 3, IsActive = true, IsDeleted = false, CreatedAt = now, UpdatedAt = now };
+        context.Products.AddRange(active, inactive, legacy);
+        await context.SaveChangesAsync();
+        // The column default is true; force the legacy states through an update, as real legacy rows hold them.
+        await context.Products.Where(x => x.Id == inactive.Id).ExecuteUpdateAsync(update => update.SetProperty(x => x.IsActive, false));
+        await context.Products.Where(x => x.Id == legacy.Id).ExecuteUpdateAsync(update => update.SetProperty(x => x.IsActive, (bool?)null));
+        Assert.Null(await context.Products.AsNoTracking().Where(x => x.Id == legacy.Id).Select(x => x.IsActive).SingleAsync());
+        Assert.False(await context.Products.AsNoTracking().Where(x => x.Id == inactive.Id).Select(x => x.IsActive).SingleAsync());
+        try
+        {
+            var operations = new ServiceOperations(context, mapper, TimeProvider.System, Options.Create(new SePayOptions()));
+            var listed = await new GetServicesHandler(operations, new GetServicesValidator())
+                .Handle(new GetServicesQuery { SearchTerm = prefix, IsActive = true }, default);
+            Assert.Contains(listed.Items, item => item.Id == active.Id);
+            Assert.DoesNotContain(listed.Items, item => item.Id == inactive.Id);
+            Assert.DoesNotContain(listed.Items, item => item.Id == legacy.Id);
+            await Assert.ThrowsAsync<ServiceConflictException>(() => operations.QuoteRentalAsync(
+                new QuoteRentalCommand { Items = [new() { ProductId = legacy.Id, Quantity = 1 }] }, default));
+        }
+        finally
+        {
+            await context.Products.Where(x => x.Id == active.Id || x.Id == inactive.Id || x.Id == legacy.Id).ExecuteDeleteAsync();
         }
     }
 

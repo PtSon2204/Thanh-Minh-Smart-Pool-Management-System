@@ -47,6 +47,21 @@ public sealed class StaffLeaveRequestIntegrationTests
         }
     }
     [Fact]
+    public async Task InvalidLeaveDecisionIsRejectedBeforeMutation()
+    {
+        await using var f = await StaffWorkPatternTestFixture.CreateAsync();
+        var date = f.Today.AddDays(3);
+        var source = await f.AddAssignmentAsync(date, f.MorningShiftId);
+        var request = await f.Operations.SubmitStaffLeaveRequestAsync(new SubmitStaffLeaveRequestCommand
+            { EmployeeId = f.EmployeeId, Scope = "Shift", EmployeeShiftId = source.Id, Reason = "Invalid decision regression" }, default);
+        var handler = new DecideStaffLeaveRequestHandler(f.Operations, new DecideStaffLeaveRequestValidator());
+        await Assert.ThrowsAsync<ValidationException>(() => handler.Handle(new(request.Id, "Accept") { ActorId = f.AdminId }, default));
+        Assert.Equal("Pending", (await f.Context.StaffLeaveRequests.AsNoTracking().SingleAsync(x => x.Id == request.Id)).Status);
+        Assert.Equal("Scheduled", (await f.Context.EmployeeShifts.AsNoTracking().SingleAsync(x => x.Id == source.Id)).Status);
+        var approved = await handler.Handle(new(request.Id, "Approve") { ActorId = f.AdminId }, default);
+        Assert.Equal("Approved", approved.Status);
+    }
+    [Fact]
     public async Task B3_approval_does_not_hold_shift_advisory_while_waiting_for_work_pattern_employee_row()
     {
         await using var approver = await StaffWorkPatternTestFixture.CreateAsync();

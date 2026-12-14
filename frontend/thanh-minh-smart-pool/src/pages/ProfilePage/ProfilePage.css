@@ -20,6 +20,21 @@
   z-index: 10;
 }
 
+.profile-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #005f8e;
+  font-size: 0.88rem;
+  font-weight: 700;
+  margin-bottom: 14px;
+  text-decoration: none;
+}
+
+.profile-back-link:hover {
+  text-decoration: underline;
+}
+
 .profile-card {
   background-color: #ffffff;
   border-radius: 16px;
