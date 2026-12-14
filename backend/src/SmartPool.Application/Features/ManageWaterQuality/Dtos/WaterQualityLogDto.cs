@@ -1,3 +1,5 @@
+using SmartPool.Application.Features.ManageWaterQuality.Services;
+
 namespace SmartPool.Application.Features.ManageWaterQuality.Dtos;
 
 public sealed class WaterQualityLogDto
@@ -18,6 +20,8 @@ public sealed class WaterQualityLogDto
     public string? EvaluationVersion { get; set; }
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    public List<WaterQualityChemicalDosage> ChemicalDosages { get; set; } = new();
 
     public bool ThreeDayTrendDetected { get; set; }
     public string? ThreeDayTrendSummary { get; set; }

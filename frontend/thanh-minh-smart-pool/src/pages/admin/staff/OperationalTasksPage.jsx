@@ -1159,7 +1159,6 @@ export default function OperationalTasksPage() {
           adminTaskExecution={null}
           onCancel={closeMeasurement}
           onSuccess={() => {
-            closeMeasurement();
             refreshTasks();
             void queryClient.invalidateQueries({ queryKey: ["water-quality-today-gate"] });
           }}
