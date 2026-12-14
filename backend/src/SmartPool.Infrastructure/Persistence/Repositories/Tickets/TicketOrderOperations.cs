@@ -197,24 +197,33 @@ public sealed class TicketOrderOperations(SmartPoolDbContext db, TimeProvider? t
             ? await db.Database.BeginTransactionAsync(cancellationToken)
             : null;
 
-        // Giải phóng các vé đã hết hạn hoặc hết lượt nhưng trạng thái DB vẫn còn Active để partial unique index cho phép tái sử dụng mã.
-        var staleTickets = await db.Tickets
+        // Giải phóng các vé đã hết hạn hoặc hết lượt nhưng trạng thái DB vẫn còn Active trước khi lưu vé mới
+        // để partial unique index tickets_qr_code_active_key không bị xung đột thứ tự UPDATE trong EF Core.
+        await db.Tickets
             .Where(t => t.Id != ticket.Id
                 && t.QrCode == ticket.QrCode
                 && t.IsDeleted != true
                 && t.Status != null
                 && t.Status.ToLower() == "active"
-                && ((t.ExpiryDate != null && t.ExpiryDate <= utcNow)
-                    || (t.RemainingEntries != null && t.RemainingEntries <= 0)))
-            .ToListAsync(cancellationToken);
+                && t.RemainingEntries != null
+                && t.RemainingEntries <= 0)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(t => t.Status, PoolAccessValues.Used)
+                    .SetProperty(t => t.UpdatedAt, utcNow),
+                cancellationToken);
 
-        foreach (var stale in staleTickets)
-        {
-            stale.Status = stale.RemainingEntries.HasValue && stale.RemainingEntries.Value <= 0
-                ? PoolAccessValues.Used
-                : PoolAccessValues.Expired;
-            stale.UpdatedAt = utcNow;
-        }
+        await db.Tickets
+            .Where(t => t.Id != ticket.Id
+                && t.QrCode == ticket.QrCode
+                && t.IsDeleted != true
+                && t.Status != null
+                && t.Status.ToLower() == "active"
+                && t.ExpiryDate != null
+                && t.ExpiryDate <= utcNow)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(t => t.Status, PoolAccessValues.Expired)
+                    .SetProperty(t => t.UpdatedAt, utcNow),
+                cancellationToken);
 
         db.Tickets.Update(ticket);
 
