@@ -48,9 +48,6 @@ export default function ChangePasswordPage() {
   const dashboardNav = getDashboardNav(session);
   const isAdminRoute = location.pathname.startsWith("/admin");
   const backTo = isAdminRoute ? (dashboardNav?.path || "/admin") : "/ho-so";
-  const backLabel = isAdminRoute
-    ? (dashboardNav ? `Quay lại ${dashboardNav.label.toLowerCase()}` : "Quay lại bảng điều khiển")
-    : "Quay lại hồ sơ";
 
   const [visible, setVisible] = useState({});
   const [loading, setLoading] = useState(false);
@@ -110,18 +107,6 @@ export default function ChangePasswordPage() {
       <div className="change-password-banner" />
 
       <div className="change-password-container">
-        <div className="change-password-nav">
-          <Link className="change-password-back" to={backTo}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            {backLabel}
-          </Link>
-          {!isAdminRoute && !restricted && dashboardNav && (
-            <Link className="change-password-back" to={dashboardNav.path}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              Quay lại {dashboardNav.label.toLowerCase()}
-            </Link>
-          )}
-        </div>
 
         <div className="change-password-card">
           <div className="change-password-heading">
@@ -147,9 +132,8 @@ export default function ChangePasswordPage() {
                 <label htmlFor={name}>{label}</label>
 
                 <div
-                  className={`change-password-input${
-                    errors[name] ? " change-password-input-invalid" : ""
-                  }`}
+                  className={`change-password-input${errors[name] ? " change-password-input-invalid" : ""
+                    }`}
                 >
                   <LockKeyhole size={18} aria-hidden="true" />
 
@@ -213,9 +197,8 @@ export default function ChangePasswordPage() {
 
             {feedback && (
               <p
-                className={`change-password-notice${
-                  feedback.type === "error" ? " change-password-error" : ""
-                }`}
+                className={`change-password-notice${feedback.type === "error" ? " change-password-error" : ""
+                  }`}
                 role={feedback.type === "error" ? "alert" : "status"}
               >
                 {feedback.message}

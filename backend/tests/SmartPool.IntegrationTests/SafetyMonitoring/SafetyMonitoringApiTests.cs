@@ -150,7 +150,27 @@ public sealed partial class SafetyMonitoringTests
             BaseAddress = new(app.Urls.Single())
         };
         client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, role));
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode);
+        using var response = await client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var page = payload.RootElement;
+        Assert.Equal(1, page.GetProperty("pageIndex").GetInt32());
+        var items = page.GetProperty("items").EnumerateArray().ToArray();
+        if (path == "/api/cameras")
+        {
+            Assert.Equal(1, page.GetProperty("totalCount").GetInt32());
+            var camera = Assert.Single(items);
+            Assert.Equal(cameraId, camera.GetProperty("id").GetGuid());
+            Assert.Equal("Camera A", camera.GetProperty("name").GetString());
+            Assert.Equal("Area A", camera.GetProperty("location").GetString());
+            Assert.False(camera.TryGetProperty("streamUrl", out _));
+            Assert.False(camera.TryGetProperty("password", out _));
+        }
+        else
+        {
+            Assert.Equal(0, page.GetProperty("totalCount").GetInt32());
+            Assert.Empty(items);
+        }
         await app.StopAsync();
     }
 
@@ -285,7 +305,19 @@ public sealed partial class SafetyMonitoringTests
             BaseAddress = new(app.Urls.Single())
         };
         client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "LIFEGUARD"));
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/thresholds/safety-monitoring")).StatusCode);
+        using var response = await client.GetAsync("/api/thresholds/safety-monitoring");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var payload = await response.Content.ReadFromJsonAsync<SafetyThresholdsDto>();
+        Assert.NotNull(payload);
+        await using var db = new SmartPoolDbContext(options);
+        var stored = await db.SafetyMonitoringThresholds.AsNoTracking().SingleAsync();
+        Assert.Equal(stored.ConfidenceThreshold, payload.ConfidenceThreshold);
+        Assert.Equal(stored.WarningRatio, payload.WarningRatio);
+        Assert.Equal(stored.CriticalRatio, payload.CriticalRatio);
+        Assert.Equal(stored.RecoveryRatio, payload.RecoveryRatio);
+        Assert.Equal(stored.Version, payload.Version);
+        Assert.Equal("DATABASE", payload.Origin);
+        Assert.True(payload.ToOptions().IsValid());
         await app.StopAsync();
     }
 
@@ -302,7 +334,17 @@ public sealed partial class SafetyMonitoringTests
             BaseAddress = new(app.Urls.Single())
         };
         client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "LIFEGUARD"));
+        var before = await client.GetFromJsonAsync<SafetyThresholdsDto>("/api/thresholds/safety-monitoring");
+        Assert.NotNull(before);
+        var effectiveBefore = app.Services.GetRequiredService<IRiskThresholds>().Current.ToDto(0, "TEST");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync("/api/thresholds/safety-monitoring", new { confidenceThreshold = 0.7, warningRatio = 0.5, criticalRatio = 0.9, recoveryRatio = 0.2, criticalHoldSeconds = 3, recoveryHoldSeconds = 5, cooldownSeconds = 15, windowSeconds = 5, maxObservationGapSeconds = 3, minObservations = 3 })).StatusCode);
+        var after = await client.GetFromJsonAsync<SafetyThresholdsDto>("/api/thresholds/safety-monitoring");
+        Assert.Equal(before, after);
+        Assert.Equal(effectiveBefore, app.Services.GetRequiredService<IRiskThresholds>().Current.ToDto(0, "TEST"));
+        await using var db = new SmartPoolDbContext(options);
+        var stored = await db.SafetyMonitoringThresholds.AsNoTracking().SingleAsync();
+        Assert.Equal(before.Version, stored.Version);
+        Assert.Equal(before.ConfidenceThreshold, stored.ConfidenceThreshold);
         await app.StopAsync();
     }
 
@@ -320,8 +362,19 @@ public sealed partial class SafetyMonitoringTests
         };
         client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "ADMIN"));
         const string path = "/api/thresholds/safety-monitoring";
+        var before = await client.GetFromJsonAsync<SafetyThresholdsDto>(path);
+        Assert.NotNull(before);
+        var effectiveBefore = app.Services.GetRequiredService<IRiskThresholds>().Current.ToDto(0, "TEST");
         var invalid = await client.PutAsJsonAsync(path, new { confidenceThreshold = 1.5, warningRatio = 0.5, criticalRatio = 0.9, recoveryRatio = 0.2, criticalHoldSeconds = 3, recoveryHoldSeconds = 5, cooldownSeconds = 15, windowSeconds = 5, maxObservationGapSeconds = 3, minObservations = 3, });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using var error = JsonDocument.Parse(await invalid.Content.ReadAsStringAsync());
+        Assert.False(string.IsNullOrWhiteSpace(error.RootElement.GetProperty("message").GetString()));
+        Assert.Equal(before, await client.GetFromJsonAsync<SafetyThresholdsDto>(path));
+        Assert.Equal(effectiveBefore, app.Services.GetRequiredService<IRiskThresholds>().Current.ToDto(0, "TEST"));
+        await using var db = new SmartPoolDbContext(options);
+        var stored = await db.SafetyMonitoringThresholds.AsNoTracking().SingleAsync();
+        Assert.Equal(before.Version, stored.Version);
+        Assert.Equal(before.ConfidenceThreshold, stored.ConfidenceThreshold);
         await app.StopAsync();
     }
 

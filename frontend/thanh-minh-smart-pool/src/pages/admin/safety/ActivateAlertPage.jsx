@@ -8,7 +8,9 @@ import {
   StopOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '../../../features/auth/store/authStore'
+import profileService from '../../../features/profiles/services/profileService'
 import { useAlarmSound } from '../../../features/safety/hooks/useAlarmSound'
 import { useSafetyAlertSignalR } from '../../../features/safety/hooks/useSafetyAlertSignalR'
 import safetyAlertService from '../../../features/safety/services/safetyAlertService'
@@ -30,6 +32,13 @@ const EMERGENCY_LEVEL = {
 
 export default function ActivateAlertPage() {
   const { session } = useAuthStore()
+  const { data: profile } = useQuery({
+    queryKey: ['myProfile', session?.id],
+    queryFn: () => profileService.getMyProfile(),
+    enabled: Boolean(session?.id) && !session?.mustChangePassword,
+  })
+  const employeeName = [profile?.fullName, session?.fullName, profile?.username, session?.username]
+    .find(name => typeof name === 'string' && name.trim())?.trim() || 'Chưa có tên người dùng'
   const { startAlarm, stopAlarm } = useAlarmSound()
 
   const [zone, setZone] = useState('Bể lớn')
@@ -98,7 +107,7 @@ export default function ActivateAlertPage() {
       zone,
       level: EMERGENCY_LEVEL.value,
       description: description.trim() || null,
-      triggeredByName: session?.username || session?.fullName || 'Cứu hộ viên',
+      triggeredByName: employeeName,
       triggeredAt: new Date().toISOString(),
     }
 
@@ -129,7 +138,7 @@ export default function ActivateAlertPage() {
     } finally {
       setLoading(false)
     }
-  }, [zone, description, session, startAlarm, stopAlarm])
+  }, [zone, description, employeeName, startAlarm, stopAlarm])
 
   return (
     <div className="alert-page">
@@ -172,7 +181,7 @@ export default function ActivateAlertPage() {
           <div className="alert-header-title">Kích hoạt cảnh báo cứu hộ</div>
           <div className="alert-header-sub">
             Nhân viên:{' '}
-            <strong>{session?.username || session?.fullName || 'Cứu hộ viên'}</strong>
+            <strong>{employeeName}</strong>
           </div>
         </div>
       </div>
