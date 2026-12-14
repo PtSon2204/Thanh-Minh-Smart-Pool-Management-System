@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -21,6 +23,7 @@ public sealed class CreateWaterQualityLogHandler : IRequestHandler<CreateWaterQu
     private readonly IUserOperations _userOperations;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<CreateWaterQualityLogHandler> _logger;
+    private readonly IEmailService? _emailService;
 
     public CreateWaterQualityLogHandler(
         IWaterQualityOperations operations,
@@ -31,7 +34,8 @@ public sealed class CreateWaterQualityLogHandler : IRequestHandler<CreateWaterQu
         INotificationOperations notificationOperations,
         IUserOperations userOperations,
         TimeProvider timeProvider,
-        ILogger<CreateWaterQualityLogHandler> logger)
+        ILogger<CreateWaterQualityLogHandler> logger,
+        IEmailService? emailService = null)
     {
         _operations = operations;
         _evaluator = evaluator;
@@ -42,6 +46,7 @@ public sealed class CreateWaterQualityLogHandler : IRequestHandler<CreateWaterQu
         _userOperations = userOperations;
         _timeProvider = timeProvider;
         _logger = logger;
+        _emailService = emailService;
     }
 
     public async Task<WaterQualityLogDto> Handle(CreateWaterQualityLogCommand request, CancellationToken cancellationToken)
@@ -239,10 +244,144 @@ public sealed class CreateWaterQualityLogHandler : IRequestHandler<CreateWaterQu
                 Title = title,
                 Message = content
             }, cancellationToken);
+
+            await SendDangerAlertEmailAsync(dto, vnTime, admins, cancellationToken);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "[CreateWaterQualityLogHandler] Không thể gửi cảnh báo SignalR/Notification cho Danger log {Id}", dto.Id);
         }
+    }
+
+    private async Task SendDangerAlertEmailAsync(
+        WaterQualityLogDto dto,
+        DateTime vnTime,
+        IReadOnlyList<User> admins,
+        CancellationToken cancellationToken)
+    {
+        if (_emailService is null)
+        {
+            return;
+        }
+
+        var adminEmails = admins
+            .Select(a => a.Email)
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (adminEmails.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var inspectorDisplay = WebUtility.HtmlEncode(dto.InspectorName ?? "Nhân viên cứu hộ");
+            var clarityDisplay = dto.IsWaterClear switch
+            {
+                false => "<span style='color:#dc2626;font-weight:bold;'>Bị đục / Có cặn</span>",
+                true => "<span style='color:#16a34a;font-weight:bold;'>Trong vắt</span>",
+                _ => "Không quan sát"
+            };
+
+            var phColor = dto.PhValue < WaterQualityConstants.IdealPhMin || dto.PhValue > WaterQualityConstants.IdealPhMax
+                ? "#dc2626"
+                : "#16a34a";
+            var clColor = dto.FreeChlorineMgL < WaterQualityConstants.IdealChlorineMin || dto.FreeChlorineMgL > WaterQualityConstants.IdealChlorineMax
+                ? "#dc2626"
+                : "#16a34a";
+
+            var solutionHtml = BuildDangerSolutionHtml(dto);
+            var notesHtml = string.IsNullOrWhiteSpace(dto.Notes)
+                ? string.Empty
+                : $"<p style='margin:12px 0 0;font-size:13px;color:#4b5563;'><strong>Ghi chú:</strong> {WebUtility.HtmlEncode(dto.Notes)}</p>";
+
+            var subject = $"[Cảnh báo khẩn] Chất lượng nước bể bơi vượt ngưỡng an toàn ({vnTime:dd/MM/yyyy HH:mm})";
+            var htmlBody = $@"
+                <div style='font-family:Arial,sans-serif;max-width:720px;margin:0 auto;border:1px solid #fecaca;border-radius:8px;overflow:hidden;'>
+                    <div style='background:#dc2626;color:#ffffff;padding:16px 20px;text-align:center;'>
+                        <h2 style='margin:0;font-size:18px;'>CẢNH BÁO NGUY HIỂM: CHẤT LƯỢNG NƯỚC VƯỢT NGƯỠNG AN TOÀN</h2>
+                        <p style='margin:6px 0 0;font-size:13px;opacity:0.95;'>Hệ thống SmartPool Management - Bể bơi Thành Minh</p>
+                    </div>
+                    <div style='padding:20px;background:#ffffff;color:#1f2937;'>
+                        <p style='font-size:14px;line-height:1.6;margin-top:0;'>
+                            Kính gửi Ban Quản lý / Quản trị viên,<br/>
+                            <strong>{inspectorDisplay}</strong> vừa ghi nhận phiếu đo chất lượng nước ở mức <strong>Danger (Vượt ngưỡng an toàn)</strong> lúc <strong>{vnTime:dd/MM/yyyy HH:mm:ss}</strong>.
+                        </p>
+                        <table style='width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;'>
+                            <tr style='background:#fef2f2;border-bottom:1px solid #fecaca;'>
+                                <th style='padding:10px;text-align:left;'>Chỉ số</th>
+                                <th style='padding:10px;text-align:left;'>Giá trị đo</th>
+                                <th style='padding:10px;text-align:left;'>Ngưỡng chuẩn</th>
+                            </tr>
+                            <tr style='border-bottom:1px solid #e5e7eb;'>
+                                <td style='padding:10px;'>Độ pH</td>
+                                <td style='padding:10px;font-weight:bold;color:{phColor};'>{dto.PhValue:F2}</td>
+                                <td style='padding:10px;color:#4b5563;'>7.20 – 7.80</td>
+                            </tr>
+                            <tr style='border-bottom:1px solid #e5e7eb;'>
+                                <td style='padding:10px;'>Clo tự do</td>
+                                <td style='padding:10px;font-weight:bold;color:{clColor};'>{dto.FreeChlorineMgL:F2} mg/L</td>
+                                <td style='padding:10px;color:#4b5563;'>1.00 – 3.00 mg/L</td>
+                            </tr>
+                            <tr style='border-bottom:1px solid #e5e7eb;'>
+                                <td style='padding:10px;'>Độ trong của nước</td>
+                                <td style='padding:10px;'>{clarityDisplay}</td>
+                                <td style='padding:10px;color:#4b5563;'>Trong vắt</td>
+                            </tr>
+                        </table>
+                        {solutionHtml}
+                        {notesHtml}
+                        <div style='margin-top:18px;padding:12px 14px;background:#fff7ed;border-left:4px solid #ea580c;border-radius:4px;font-size:13px;color:#9a3412;'>
+                            Hệ thống đã tự động giao công việc xử lý nước trong ngày. Đề xuất Admin kiểm tra ngay và cân nhắc chuyển trạng thái bể sang <strong>Maintenance</strong> tại trang Quản lý vận hành bể bơi nếu cần tạm dừng phục vụ.
+                        </div>
+                    </div>
+                </div>";
+
+            await _emailService.SendAsync(adminEmails, subject, htmlBody, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[CreateWaterQualityLogHandler] Không thể gửi email cảnh báo Danger cho log {Id}", dto.Id);
+        }
+    }
+
+    private static string BuildDangerSolutionHtml(WaterQualityLogDto dto)
+    {
+        if (dto.ChemicalDosages.Count == 0)
+        {
+            return $"<div style='background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:12px;font-size:13px;color:#991b1b;'><strong>Giải pháp xử lý:</strong> {WebUtility.HtmlEncode(dto.Recommendation ?? string.Empty)}</div>";
+        }
+
+        var rows = new StringBuilder();
+        foreach (var item in dto.ChemicalDosages)
+        {
+            var amount = WebUtility.HtmlEncode(WaterQualityEvaluator.FormatQuantity(item.TotalAmount, item.Unit));
+            rows.Append($@"
+                <tr style='border-bottom:1px solid #e5e7eb;'>
+                    <td style='padding:9px;font-weight:bold;color:#1d4ed8;'>{WebUtility.HtmlEncode(item.ChemicalName)}</td>
+                    <td style='padding:9px;color:#374151;'>{WebUtility.HtmlEncode(item.Purpose)}</td>
+                    <td style='padding:9px;font-weight:bold;color:#dc2626;white-space:nowrap;'>{amount}</td>
+                    <td style='padding:9px;color:#4b5563;'>{WebUtility.HtmlEncode(item.ApplicationNote)}</td>
+                </tr>");
+        }
+
+        return $@"
+            <div style='margin-top:14px;'>
+                <strong style='font-size:13px;color:#1d4ed8;'>Giải pháp châm hóa chất đề xuất:</strong>
+                <table style='width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px;border:1px solid #e5e7eb;'>
+                    <thead>
+                        <tr style='background:#f9fafb;border-bottom:2px solid #e5e7eb;text-align:left;'>
+                            <th style='padding:8px;'>Hóa chất</th>
+                            <th style='padding:8px;'>Mục đích</th>
+                            <th style='padding:8px;'>Lượng châm</th>
+                            <th style='padding:8px;'>Cách thực hiện</th>
+                        </tr>
+                    </thead>
+                    <tbody>{rows}</tbody>
+                </table>
+            </div>";
     }
 }

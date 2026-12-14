@@ -19,6 +19,7 @@ public sealed class WaterQualityEvaluatorTests
         Assert.Equal(WaterQualityConstants.StatusWithinLimits, result.Status);
         Assert.Contains("đạt chuẩn", result.Recommendation);
         Assert.Empty(result.SuggestedChemicals);
+        Assert.Empty(result.ChemicalDosages);
     }
 
     [Theory(DisplayName = "UTC_WQ02 (N) - pH hoặc Clo ngoài khoảng an toàn -> Status Danger và gợi ý hóa chất phù hợp")]
@@ -72,5 +73,40 @@ public sealed class WaterQualityEvaluatorTests
 
         Assert.Equal(WaterQualityConstants.StatusDanger, result.Status);
         Assert.Contains(result.SuggestedChemicals, c => c.Contains("Sodium Thiosulfate"));
+        var thiosulfate = Assert.Single(result.ChemicalDosages);
+        Assert.Equal(936m, thiosulfate.TotalAmount);
+        Assert.Equal("g", thiosulfate.Unit);
+        Assert.DoesNotContain("đợt đầu", result.Recommendation, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("50%", thiosulfate.ApplicationNote, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact(DisplayName = "UTC_WQ06 (N) - Tính định lượng gam/mL hóa chất châm 1 lần, không hiển thị thông số bể")]
+    public void UTC_WQ06_CalculatesSingleDoseQuantitiesWithoutPoolMetadataText()
+    {
+        var combined = _evaluator.Evaluate(6.50m, 0.70m, false);
+
+        Assert.True(combined.Recommendation.Length <= 490);
+        Assert.DoesNotContain("240", combined.Recommendation);
+        Assert.DoesNotContain("m³", combined.Recommendation);
+        Assert.DoesNotContain("đợt đầu", combined.Recommendation, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(3, combined.ChemicalDosages.Count);
+
+        var sodaAsh = Assert.Single(combined.ChemicalDosages, item => item.ChemicalName.Contains("Soda Ash"));
+        Assert.Equal(21600m, sodaAsh.TotalAmount);
+        Assert.Equal("g", sodaAsh.Unit);
+        Assert.DoesNotContain("50%", sodaAsh.ApplicationNote);
+
+        var tcca = Assert.Single(combined.ChemicalDosages, item => item.ChemicalName.Contains("Clo"));
+        Assert.Equal(468m, tcca.TotalAmount);
+        Assert.Equal("g", tcca.Unit);
+
+        var pac = Assert.Single(combined.ChemicalDosages, item => item.ChemicalName.Contains("PAC"));
+        Assert.Equal(1200m, pac.TotalAmount);
+        Assert.Equal("g", pac.Unit);
+
+        var highPh = _evaluator.Evaluate(8.00m, 2.00m, true);
+        var acid = Assert.Single(highPh.ChemicalDosages);
+        Assert.Equal(5760m, acid.TotalAmount);
+        Assert.Equal("mL", acid.Unit);
     }
 }

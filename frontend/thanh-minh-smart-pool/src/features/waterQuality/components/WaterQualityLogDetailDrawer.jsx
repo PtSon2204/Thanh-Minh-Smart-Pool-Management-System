@@ -15,6 +15,7 @@ import {
   UserOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import ChemicalDosagePlan from './ChemicalDosagePlan';
 
 const { Text, Title, Paragraph } = Typography;
 
@@ -112,24 +113,28 @@ export default function WaterQualityLogDetailDrawer({ visible, log, onClose }) {
       <Divider style={{ margin: '16px 0' }} />
 
       <Title level={5}>Khuyến nghị xử lý & Châm hóa chất:</Title>
-      <div
-        style={{
-          padding: 12,
-          borderRadius: 6,
-          background: '#f5f5f5',
-          border: '1px solid #d9d9d9',
-        }}
-      >
-        <Paragraph style={{ marginBottom: 0, fontSize: 14 }}>
-          {log.recommendation || 'Không có khuyến nghị.'}
-        </Paragraph>
-      </div>
+      {(!log.chemicalDosages || log.chemicalDosages.length === 0) && (
+        <div
+          style={{
+            padding: 12,
+            borderRadius: 6,
+            background: '#f5f5f5',
+            border: '1px solid #d9d9d9',
+          }}
+        >
+          <Paragraph style={{ marginBottom: 0, fontSize: 14 }}>
+            {log.recommendation || 'Không có khuyến nghị.'}
+          </Paragraph>
+        </div>
+      )}
 
-      {log.threeDayTrendDetected && (
+      <ChemicalDosagePlan dosages={log.chemicalDosages} />
+
+      {log.status === 'WithinLimits' && log.threeDayTrendDetected && (
         <>
           <Divider style={{ margin: '16px 0' }} />
           <Alert
-            type={log.generatedNextDayDutyDate ? 'warning' : 'error'}
+            type="warning"
             showIcon
             title="Phân tích xu hướng 3 ngày gần nhất"
             description={
@@ -143,16 +148,12 @@ export default function WaterQualityLogDetailDrawer({ visible, log, onClose }) {
                     ))}
                   </Space>
                 )}
-                {log.generatedNextDayDutyDate ? (
+                {log.generatedNextDayDutyDate && (
                   <Text type="secondary" style={{ fontSize: 12 }}>
                     Chỉ số trong ngưỡng an toàn → Đã tự tạo Lịch trực bể phòng ngừa cho ngày{' '}
                     {dayjs(log.generatedNextDayDutyDate).format('DD/MM/YYYY')}.
                   </Text>
-                ) : (log.status === 'Warning' || log.status === 'Danger') ? (
-                  <Text type="danger" style={{ fontSize: 12 }}>
-                    Chỉ số đã vượt ngưỡng an toàn → Hệ thống kích hoạt xử lý ngay trong ngày hôm nay (không đẩy sang lịch trực ngày mai).
-                  </Text>
-                ) : null}
+                )}
               </div>
             }
           />

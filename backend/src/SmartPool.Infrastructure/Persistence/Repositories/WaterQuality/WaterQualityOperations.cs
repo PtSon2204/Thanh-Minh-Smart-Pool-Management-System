@@ -1118,6 +1118,7 @@ public sealed partial class WaterQualityOperations : IWaterQualityOperations
 
     private static WaterQualityLogDto MapToDto(WaterQualityLog log)
     {
+        var dosing = WaterQualityEvaluator.EvaluateForPoolVolume(log.PhValue, log.FreeChlorineMgL, log.IsWaterClear);
         return new WaterQualityLogDto
         {
             Id = log.Id,
@@ -1135,7 +1136,8 @@ public sealed partial class WaterQualityOperations : IWaterQualityOperations
             Recommendation = log.Recommendation,
             EvaluationVersion = log.EvaluationVersion,
             Notes = log.Notes,
-            CreatedAt = log.CreatedAt
+            CreatedAt = log.CreatedAt,
+            ChemicalDosages = dosing.ChemicalDosages
         };
     }
 
