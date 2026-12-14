@@ -29,6 +29,17 @@ function WeeklyPatternInput({ value = [], onChange, shifts, disabled, compact = 
     value: shift.id,
     label: shiftLabel(shift),
   }));
+  // A shift may serve only one of the two template selectors at a time.
+  const morningOptions = options.filter((option) => option.value !== afternoon);
+  const afternoonOptions = options.filter((option) => option.value !== morning);
+  const selectMorning = (next) => {
+    setMorning(next);
+    if (next && next === afternoon) setAfternoon(undefined);
+  };
+  const selectAfternoon = (next) => {
+    setAfternoon(next);
+    if (next && next === morning) setMorning(undefined);
+  };
   const updateDay = (dayOfWeek, shiftIds) =>
     onChange(
       contractDays.map((_, index) => ({
@@ -87,8 +98,8 @@ function WeeklyPatternInput({ value = [], onChange, shifts, disabled, compact = 
               id={`${controlId}-morning`}
               disabled={disabled}
               value={morning}
-              onChange={setMorning}
-              options={options}
+              onChange={selectMorning}
+              options={morningOptions}
               allowClear
             />
           </label>
@@ -101,8 +112,8 @@ function WeeklyPatternInput({ value = [], onChange, shifts, disabled, compact = 
               id={`${controlId}-afternoon`}
               disabled={disabled}
               value={afternoon}
-              onChange={setAfternoon}
-              options={options}
+              onChange={selectAfternoon}
+              options={afternoonOptions}
               allowClear
             />
           </label>

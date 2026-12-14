@@ -56,6 +56,23 @@ export default function RentalReturnDrawer({
   const settlementConfirmed = Form.useWatch("settlementConfirmed", form);
   const selectedQuantity = normalQuantity + damagedQuantity + lostQuantity;
   const maximum = Math.min(details?.outstandingQuantity || 0, 100);
+  const normalMax = Math.max(0, maximum - damagedQuantity - lostQuantity);
+  const damagedMax = Math.max(0, maximum - normalQuantity - lostQuantity);
+  const lostMax = Math.max(0, maximum - normalQuantity - damagedQuantity);
+  // Clamps a committed value to the capacity still available to that field.
+  const commitQuantity = (field, value, max) => {
+    if (value === "" || value === null || value === undefined) return;
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return;
+    const limited = Math.min(Math.max(0, Math.floor(parsed)), Math.max(0, max));
+    if (limited !== value) form.setFieldsValue({ [field]: limited });
+  };
+  const normalizeEmptyQuantity = (field) => {
+    const value = form.getFieldValue(field);
+    if (value === "" || value === null || value === undefined) {
+      form.setFieldsValue({ [field]: 0 });
+    }
+  };
   const isLegacy = details?.collectionVerified === false;
   const requiresReason = damagedQuantity + lostQuantity > 0;
   const isLocked = Boolean(frozenReturn);
@@ -136,6 +153,14 @@ export default function RentalReturnDrawer({
     if (!payload) {
       try {
         const values = await form.validateFields();
+        const committedTotal =
+          Number(values.normalQuantity || 0) +
+          Number(values.damagedQuantity || 0) +
+          Number(values.lostQuantity || 0);
+        if (!Number.isFinite(committedTotal) || committedTotal > maximum) {
+          submitting.current = false;
+          return null;
+        }
         payload = freezeReturnPayload({
           requestId: createRentalRequestId(),
           rentalIds: selectedIds.normal,
@@ -290,7 +315,13 @@ export default function RentalReturnDrawer({
                 },
               ]}
             >
-              <InputNumber min={0} max={maximum} precision={0} />
+              <InputNumber
+                min={0}
+                max={normalMax}
+                precision={0}
+                onChange={(value) => commitQuantity("normalQuantity", value, normalMax)}
+                onBlur={() => normalizeEmptyQuantity("normalQuantity")}
+              />
             </Form.Item>
             <Form.Item
               label="Hư hỏng"
@@ -303,7 +334,13 @@ export default function RentalReturnDrawer({
                 },
               ]}
             >
-              <InputNumber min={0} max={maximum} precision={0} />
+              <InputNumber
+                min={0}
+                max={damagedMax}
+                precision={0}
+                onChange={(value) => commitQuantity("damagedQuantity", value, damagedMax)}
+                onBlur={() => normalizeEmptyQuantity("damagedQuantity")}
+              />
             </Form.Item>
             <Form.Item
               label="Thất lạc"
@@ -316,7 +353,13 @@ export default function RentalReturnDrawer({
                 },
               ]}
             >
-              <InputNumber min={0} max={maximum} precision={0} />
+              <InputNumber
+                min={0}
+                max={lostMax}
+                precision={0}
+                onChange={(value) => commitQuantity("lostQuantity", value, lostMax)}
+                onBlur={() => normalizeEmptyQuantity("lostQuantity")}
+              />
             </Form.Item>
           </div>
           {requiresReason && (
