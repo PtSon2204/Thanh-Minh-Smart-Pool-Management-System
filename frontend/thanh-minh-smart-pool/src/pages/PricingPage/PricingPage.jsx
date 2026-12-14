@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react'
 import { message, Modal } from 'antd'
 import { ExclamationCircleOutlined } from '@ant-design/icons'
 import { useAuthStore } from '../../features/auth/store/authStore'
+import { canPurchaseOnlineTickets } from '../../features/auth/utils/sessionRoles'
 import { useCartStore } from '../../features/cart/store/cartStore'
 import poolAccessService from '../../features/tickets/services/poolAccessService'
 import apiClient from '../../services/apiClient'
@@ -71,6 +72,7 @@ export default function PricingPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { session } = useAuthStore()
+  const canAddToCart = canPurchaseOnlineTickets(session)
   const addToCart = useCartStore((state) => state.addToCart)
 
   const { data: apiData, isLoading, isError, refetch } = useQuery({
@@ -104,6 +106,9 @@ export default function PricingPage() {
   const handleAddToCart = (ticket) => {
     if (!session) {
       navigate('/dang-nhap?redirect=' + encodeURIComponent(location.pathname))
+      return
+    }
+    if (!canAddToCart) {
       return
     }
 
@@ -411,7 +416,7 @@ export default function PricingPage() {
                     </div>
 
                     {/* Entry Input for Single/Multi-entry ticket */}
-                    {!isThang && (
+                    {!isThang && canAddToCart && (
                       <div style={{ margin: '10px 0', padding: '10px 12px', background: '#f0fdfa', borderRadius: '8px', border: '1px solid #ccfbf1' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                           <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f766e' }}>Số lượt muốn mua:</span>
@@ -451,32 +456,34 @@ export default function PricingPage() {
                           {new Intl.NumberFormat('vi-VN').format(
                             isThang 
                               ? ticket.price 
-                              : ticket.price * (entriesMap[ticket.id] ?? 1)
+                              : ticket.price * (canAddToCart ? (entriesMap[ticket.id] ?? 1) : 1)
                           )}
                         </span>
                         <span className="pl-price-curr">đ</span>
                         <span className="pl-price-unit">
                           {isThang
                             ? ` / ${ticket.durationDays || 30} ngày`
-                            : ((entriesMap[ticket.id] ?? 1) > 1 
+                            : (canAddToCart && (entriesMap[ticket.id] ?? 1) > 1 
                                 ? ` (${entriesMap[ticket.id] ?? 1} lượt • ${new Intl.NumberFormat('vi-VN').format(ticket.price)}đ/lượt)` 
                                 : ' / lượt')}
                         </span>
                       </div>
 
-                      <button
-                        className="pl-btn-add-cart"
-                        onClick={() => handleAddToCart(ticket)}
-                        type="button"
-                        aria-label={`Thêm vé ${ticket.name} vào giỏ hàng`}
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" width="16" height="16">
-                          <circle cx="9" cy="21" r="1" />
-                          <circle cx="20" cy="21" r="1" />
-                          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                        </svg>
-                        <span>Thêm giỏ hàng</span>
-                      </button>
+                      {canAddToCart && (
+                        <button
+                          className="pl-btn-add-cart"
+                          onClick={() => handleAddToCart(ticket)}
+                          type="button"
+                          aria-label={`Thêm vé ${ticket.name} vào giỏ hàng`}
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" width="16" height="16">
+                            <circle cx="9" cy="21" r="1" />
+                            <circle cx="20" cy="21" r="1" />
+                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                          </svg>
+                          <span>Thêm giỏ hàng</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

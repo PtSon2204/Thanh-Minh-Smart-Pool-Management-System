@@ -15,6 +15,7 @@ import {
 import { changePasswordFormSchema } from "../../features/auth/types/authSchemas";
 import authService from "../../features/auth/services/authService";
 import { useAuthStore } from "../../features/auth/store/authStore";
+import { getDashboardNav } from "../../features/auth/utils/sessionRoles";
 import "./ChangePasswordPage.css";
 
 const fields = [
@@ -39,11 +40,17 @@ const fields = [
 ];
 
 export default function ChangePasswordPage() {
-  const restricted = useAuthStore((state) => state.session?.mustChangePassword);
+  const session = useAuthStore((state) => state.session);
+  const restricted = session?.mustChangePassword;
   const location = useLocation();
   const navigate = useNavigate();
 
-  const backTo = location.pathname.startsWith("/admin") ? "/admin" : "/ho-so";
+  const dashboardNav = getDashboardNav(session);
+  const isAdminRoute = location.pathname.startsWith("/admin");
+  const backTo = isAdminRoute ? (dashboardNav?.path || "/admin") : "/ho-so";
+  const backLabel = isAdminRoute
+    ? (dashboardNav ? `Quay lại ${dashboardNav.label.toLowerCase()}` : "Quay lại bảng điều khiển")
+    : "Quay lại hồ sơ";
 
   const [visible, setVisible] = useState({});
   const [loading, setLoading] = useState(false);
@@ -103,10 +110,18 @@ export default function ChangePasswordPage() {
       <div className="change-password-banner" />
 
       <div className="change-password-container">
-        <Link className="change-password-back" to={backTo}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          Quay lại {backTo === "/admin" ? "bảng điều khiển" : "hồ sơ"}
-        </Link>
+        <div className="change-password-nav">
+          <Link className="change-password-back" to={backTo}>
+            <ArrowLeft size={16} aria-hidden="true" />
+            {backLabel}
+          </Link>
+          {!isAdminRoute && !restricted && dashboardNav && (
+            <Link className="change-password-back" to={dashboardNav.path}>
+              <ArrowLeft size={16} aria-hidden="true" />
+              Quay lại {dashboardNav.label.toLowerCase()}
+            </Link>
+          )}
+        </div>
 
         <div className="change-password-card">
           <div className="change-password-heading">

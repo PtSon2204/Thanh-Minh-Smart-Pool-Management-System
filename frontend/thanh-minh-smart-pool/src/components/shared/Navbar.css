@@ -367,3 +367,23 @@ nav .voltage-button.btn-login .v-btn:hover {
 .navbar-scrolled .user-dropdown-trigger:hover {
   background: #f1f5f9 !important;
 }
+
+.navbar-dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  margin-right: 10px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s;
+}
+
+.navbar-dashboard-link:hover {
+  background: #bae6fd;
+  color: #075985;
+}

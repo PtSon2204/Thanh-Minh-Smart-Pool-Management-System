@@ -1,12 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { Button, Input, DatePicker, Avatar, Form, message, Spin, Upload } from 'antd';
-import { Mail, Phone, Camera } from 'lucide-react';
+import { Mail, Phone, Camera, ArrowLeft } from 'lucide-react';
 import { UserOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import profileService from '../../features/profiles/services/profileService';
 import { useAuthStore } from '../../features/auth/store/authStore';
-import { hasSessionRole } from '../../features/auth/utils/sessionRoles';
+import { getDashboardNav, hasSessionRole } from '../../features/auth/utils/sessionRoles';
 import AccountRentalHistory from '../../features/rentals/components/AccountRentalHistory';
 import './ProfilePage.css';
 
@@ -15,6 +16,7 @@ const ProfilePage = () => {
   const queryClient = useQueryClient();
   const session = useAuthStore((state) => state.session);
   const isCustomer = hasSessionRole(session, 'CUSTOMER');
+  const dashboardNav = getDashboardNav(session);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -112,6 +114,12 @@ const ProfilePage = () => {
       
       {/* Main Content Card */}
       <div className="profile-container">
+        {dashboardNav && (
+          <Link className="profile-back-link" to={dashboardNav.path}>
+            <ArrowLeft size={16} aria-hidden="true" />
+            Quay lại {dashboardNav.label.toLowerCase()}
+          </Link>
+        )}
         <Form
           form={form}
           layout="vertical"
