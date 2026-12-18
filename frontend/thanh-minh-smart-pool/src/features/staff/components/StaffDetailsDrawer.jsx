@@ -18,7 +18,7 @@ import {
 } from "antd";
 import dayjs from "dayjs";
 import { useStaffSchedule } from "../hooks/useStaffs";
-import StaffWorkPatternPanel from "./StaffWorkPatternPanel";
+import StaffContractReadOnly from "./StaffContractReadOnly";
 import staffService from "../services/staffService";
 import { EMPLOYEE_STATUS_OPTIONS, toScheduleAttendanceRows } from "../schedule/scheduleAttendance";
 import { USER_ROLES } from "../../users/utils/userManagement";
@@ -170,7 +170,7 @@ export default function StaffDetailsDrawer({ open, onClose, staff }) {
   if (!staff) return null;
   const details = protectedQuery.data?.details;
   const show = (value) => value || "Chưa có thông tin";
-  const role = USER_ROLES.find((item) => item.value === staff.roleName?.toUpperCase())?.label || staff.roleName || "Chưa có vai trò";
+  const role = USER_ROLES.find((item) => item.value === staff.roleName?.toUpperCase())?.label || "Chưa có vai trò";
   const profile = (
     <div className="staff-contract-stack">
       <Space align="start" wrap>
@@ -192,12 +192,9 @@ export default function StaffDetailsDrawer({ open, onClose, staff }) {
       </Descriptions>
       {details && <Descriptions title="Thông tin pháp lý" bordered column={{ xs: 1, sm: 2 }} size="small">
         <Descriptions.Item label="Số CCCD">{show(details.cccdNumber)}</Descriptions.Item>
+        <Descriptions.Item label="Mã số thuế">{show(details.taxIdentifier)}</Descriptions.Item>
         <Descriptions.Item label="Địa chỉ thường trú">{show(details.permanentAddress)}</Descriptions.Item>
         <Descriptions.Item label="Địa chỉ tạm trú">{show(details.temporaryAddress)}</Descriptions.Item>
-        <Descriptions.Item label="Ngân hàng">{show(details.bankName)}</Descriptions.Item>
-        <Descriptions.Item label="Số tài khoản">{show(details.bankAccountNumber)}</Descriptions.Item>
-        <Descriptions.Item label="Loại mã số thuế">{details.taxIdentifierKind === "PERSONAL_ID" ? "CCCD" : details.taxIdentifierKind === "LEGACY_TAX_CODE" ? "Mã số thuế" : show(details.taxIdentifierKind)}</Descriptions.Item>
-        <Descriptions.Item label="Mã số thuế">{show(details.taxIdentifier)}</Descriptions.Item>
         {details.emergencyContactName && <Descriptions.Item label="Người liên hệ khẩn cấp">{details.emergencyContactName}</Descriptions.Item>}
         {details.emergencyContactPhone && <Descriptions.Item label="Điện thoại khẩn cấp">{details.emergencyContactPhone}</Descriptions.Item>}
         {details.emergencyContactRelationship && <Descriptions.Item label="Quan hệ">{details.emergencyContactRelationship}</Descriptions.Item>}
@@ -206,7 +203,7 @@ export default function StaffDetailsDrawer({ open, onClose, staff }) {
         <Descriptions.Item label="Email công ty">{staff.companyEmail || "Chưa có email công ty"}</Descriptions.Item>
         <Descriptions.Item label="Vai trò">{role}</Descriptions.Item>
         <Descriptions.Item label="Ngày vào làm">{formatDate(staff.joinDate)}</Descriptions.Item>
-        <Descriptions.Item label="Trạng thái việc làm">{staff.status === "Working" ? "Đang làm việc" : staff.status === "Inactive" ? "Không hoạt động" : show(staff.status)}</Descriptions.Item>
+        <Descriptions.Item label="Trạng thái việc làm">{staff.status === "Working" ? "Đang làm việc" : staff.status === "Inactive" ? "Không hoạt động" : "Chưa xác định"}</Descriptions.Item>
       </Descriptions>
     </div>
   );
@@ -242,7 +239,7 @@ export default function StaffDetailsDrawer({ open, onClose, staff }) {
             title: "Hợp đồng và lịch tuần",
             children:
               open && tab === "work-pattern" ? (
-                <StaffWorkPatternPanel
+                <StaffContractReadOnly
                   key={staff.userId}
                   employeeId={staff.userId}
                 />

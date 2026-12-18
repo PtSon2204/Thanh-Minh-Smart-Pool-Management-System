@@ -23,8 +23,6 @@ import staffService from "../services/staffService";
 import { workPatternService } from "../services/workPatternService";
 import { shiftLabel } from "../contracts/contractUi";
 import ContractTermsFields from "./ContractTermsFields";
-import ContractTermsSummary from "./ContractTermsSummary";
-import { DatedContractSchedule } from "./StaffContractSchedule";
 import ScheduleOperationResult from "./ScheduleOperationResult";
 
 function toContract(contract) {
@@ -395,8 +393,6 @@ export default function StaffWorkPatternPanel({ employeeId }) {
       )}
       {view && (
         <>
-          <ContractTermsSummary contract={view.contract} shifts={view.shifts || []} />
-          {view.contract && <DatedContractSchedule key={`${employeeId}:${view.contract.startDate}:${view.contract.endDate}`} employeeId={employeeId} contract={view.contract} />}
           {view.renewal?.currentContract && (
             <section className="staff-contract-stack" aria-labelledby="contract-renewal-title">
               <Typography.Title id="contract-renewal-title" level={5}>
@@ -739,7 +735,7 @@ export default function StaffWorkPatternPanel({ employeeId }) {
                       ? "Chuyển ca trong ngày"
                       : value === "Replace"
                         ? "Thay nhân viên"
-                        : value,
+                        : "Chưa xác định",
               },
               {
                 title: "Ngày",
@@ -756,44 +752,13 @@ export default function StaffWorkPatternPanel({ employeeId }) {
               {
                 title: "Ca đích",
                 dataIndex: "destinationShiftId",
-                render: (value) => {
-                  const shift = shifts.find((item) => item.id === value);
-                  return shift
-                    ? shiftLabel(shift)
-                    : value
-                      ? "Chưa có thông tin ca"
-                      : "-";
+                render: (value, item) => {
+                  if (item.destinationShiftName)
+                    return `${item.destinationShiftName}${item.destinationShiftTime ? ` (${item.destinationShiftTime})` : ""}`;
+                  if (!value) return "-";
+                  const shift = shifts.find((entry) => entry.id === value);
+                  return shift ? shiftLabel(shift) : "Chưa có thông tin ca";
                 },
-              },
-            ]}
-          />
-          <Typography.Title level={5}>
-            Trạng thái gửi email lịch
-          </Typography.Title>
-          <Table
-            rowKey="id"
-            size="small"
-            pagination={{ pageSize: 5 }}
-            dataSource={view.deliveries || []}
-            scroll={{ x: 560 }}
-            columns={[
-              {
-                title: "Tạo lúc",
-                dataIndex: "createdAtUtc",
-                render: (value) =>
-                  value
-                    ? new Date(value).toLocaleString("vi-VN", {
-                        timeZone: "Asia/Ho_Chi_Minh",
-                      })
-                    : "-",
-              },
-              { title: "Kênh", dataIndex: "channel" },
-              { title: "Trạng thái", dataIndex: "status" },
-              { title: "Lần thử", dataIndex: "attemptCount" },
-              {
-                title: "Mã lỗi",
-                dataIndex: "lastErrorCode",
-                render: (value) => value || "-",
               },
             ]}
           />

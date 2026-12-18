@@ -51,13 +51,24 @@ public sealed partial class WaterQualityOperations
     internal static bool IsOpenRecurringTask(PoolDutySchedule task) =>
         IsRecurringTask(task) && !HasTaskResult(task) && task.Status != "Cancelled";
 
+    internal static string TaskTypeLabel(string? taskType) => taskType switch
+    {
+        PoolDutyTaskTypes.Measurement => "Đo chất lượng nước",
+        PoolDutyTaskTypes.EquipmentChecklist => "Kiểm tra thiết bị",
+        PoolDutyTaskTypes.Cleaning => "Xử lý chất lượng nước",
+        _ => "Công việc ca trực",
+    };
+
     internal sealed record ScheduleTaskPlan(StaffScheduleTaskChanges Result,
         IReadOnlyList<(PoolDutySchedule Task, EmployeeShift? Candidate)> Assignments);
+
+    private sealed record PendingTaskChange(Guid TaskId, string? TaskType, Guid? PreviousEmployeeId,
+        Guid? AssignedEmployeeId, Guid? EmployeeShiftId, string Status, long Revision);
 
     internal async Task<ScheduleTaskPlan> PlanScheduleTaskChangeAsync(IReadOnlyList<EmployeeShift> sources,
         EmployeeShift? replacement, bool fillUnassigned, CancellationToken ct)
     {
-        var changes = new List<StaffTaskAssignmentChange>();
+        var changes = new List<PendingTaskChange>();
         var assignments = new List<(PoolDutySchedule, EmployeeShift?)>();
         var warnings = new List<OperationalTaskStaffingWarningDto>();
         foreach (var slot in sources.GroupBy(x => new { x.WorkDate, x.ShiftId }).OrderBy(x => x.Key.WorkDate).ThenBy(x => x.Key.ShiftId))
@@ -95,7 +106,7 @@ public sealed partial class WaterQualityOperations
                 }
                 if (candidate is null && fillUnassigned) continue;
                 assignments.Add((task, candidate));
-                changes.Add(new(task.Id, task.AssignedEmployeeId, candidate?.EmployeeId, candidate?.Id,
+                changes.Add(new(task.Id, task.TaskType, task.AssignedEmployeeId, candidate?.EmployeeId, candidate?.Id,
                     candidate is null ? "Unassigned" : "Scheduled", task.Revision + 1));
             }
             var slotChanges = changes.Where(x => tasks.Any(t => t.Id == x.TaskId)).ToList();
@@ -110,7 +121,24 @@ public sealed partial class WaterQualityOperations
             if (lifeguards < 2 || sales < 1 || unassigned.Length > 0)
                 warnings.Add(new(date, shiftId, shift.Name, sales, lifeguards, unassigned));
         }
-        return new(new(changes, warnings), assignments);
+        var employeeIds = changes.SelectMany(item => new[] { item.PreviousEmployeeId, item.AssignedEmployeeId })
+            .Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToArray();
+        var employeeNames = employeeIds.Length == 0
+            ? new Dictionary<Guid, string?>()
+            : await _context.Users.AsNoTracking().Where(user => employeeIds.Contains(user.Id))
+                .Select(user => new
+                {
+                    user.Id,
+                    Name = user.UserProfile != null && !string.IsNullOrWhiteSpace(user.UserProfile.FullName)
+                        ? user.UserProfile.FullName : user.Username
+                })
+                .ToDictionaryAsync(user => user.Id, user => user.Name, ct);
+        var namedChanges = changes.Select(item => new StaffTaskAssignmentChange(
+            item.TaskId, item.PreviousEmployeeId, item.AssignedEmployeeId, item.EmployeeShiftId,
+            item.Status, item.Revision, TaskTypeLabel(item.TaskType),
+            item.PreviousEmployeeId.HasValue ? employeeNames.GetValueOrDefault(item.PreviousEmployeeId.Value) : null,
+            item.AssignedEmployeeId.HasValue ? employeeNames.GetValueOrDefault(item.AssignedEmployeeId.Value) : null)).ToList();
+        return new(new(namedChanges, warnings), assignments);
     }
 
     internal async Task ApplyScheduleTaskChangeAsync(ScheduleTaskPlan plan, Guid? actorId, CancellationToken ct)

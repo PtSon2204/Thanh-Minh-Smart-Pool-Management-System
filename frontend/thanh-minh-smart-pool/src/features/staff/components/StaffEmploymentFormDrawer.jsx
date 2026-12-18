@@ -13,6 +13,7 @@ import {
   Select,
   Space,
   Spin,
+  Tabs,
   Typography,
   Upload,
   message,
@@ -35,6 +36,7 @@ import {
 } from "../staffUi";
 import { USER_ROLES } from "../../users/utils/userManagement";
 import { buildProfilePayload, comparableValue, detailFields } from "../staffEditPayload";
+import StaffWorkPatternPanel from "./StaffWorkPatternPanel";
 
 const statusOptions = [
   { label: "Đang làm việc", value: "Working" },
@@ -134,28 +136,13 @@ function StaffEmploymentEditForm({ form, data, mutation, onFinish, avatarSection
       <Form.Item label="Số CCCD" name="cccdNumber" rules={[{ validator: (_, value) => !changed("cccdNumber", value) || /^[0-9]{12}$/.test(value || "") ? Promise.resolve() : Promise.reject(new Error("Số CCCD phải gồm 12 chữ số.")) }]}>
         <Input inputMode="numeric" maxLength={12} />
       </Form.Item>
+      <Form.Item label="Mã số thuế" name="taxIdentifier">
+        <Input />
+      </Form.Item>
       <Form.Item label="Địa chỉ thường trú" name="permanentAddress" rules={[{ max: 500 }, { validator: (_, value) => !changed("permanentAddress", value) || value?.trim() ? Promise.resolve() : Promise.reject(new Error("Nhập địa chỉ thường trú.")) }]}>
         <Input />
       </Form.Item>
       <Form.Item label="Địa chỉ tạm trú" name="temporaryAddress">
-        <Input />
-      </Form.Item>
-      <Form.Item label="Tên ngân hàng" name="bankName">
-        <Input />
-      </Form.Item>
-      <Form.Item label="Số tài khoản ngân hàng" name="bankAccountNumber">
-        <Input />
-      </Form.Item>
-      <Form.Item label="Loại mã số thuế" name="taxIdentifierKind">
-        <Select
-          allowClear
-          options={[
-            { label: "CCCD", value: "PERSONAL_ID" },
-            { label: "Mã số thuế", value: "LEGACY_TAX_CODE" },
-          ]}
-        />
-      </Form.Item>
-      <Form.Item label="Mã số thuế" name="taxIdentifier">
         <Input />
       </Form.Item>
       </div></section>
@@ -174,6 +161,7 @@ export default function StaffEmploymentFormDrawer({ open, onClose, staff }) {
   const [savedStatus, setSavedStatus] = useState();
   const [statusError, setStatusError] = useState("");
   const [statusPending, setStatusPending] = useState(false);
+  const [tab, setTab] = useState("profile");
   const [snapshotError, setSnapshotError] = useState("");
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarStatus, setAvatarStatus] = useState("idle");
@@ -386,46 +374,70 @@ export default function StaffEmploymentFormDrawer({ open, onClose, staff }) {
       closable={!isPending && !statusPending && avatarStatus !== "uploading"}
       mask={{ closable: !isPending && !statusPending && avatarStatus !== "uploading" }}
       extra={
-        <Space>
-          <Button
-            type="primary"
-            onClick={() => form.submit()}
-            loading={isPending}
-            disabled={loadingEdit || !editQuery.data || editQuery.isError || statusPending || avatarStatus === "uploading" || Boolean(snapshotError)}
-          >
-            Lưu
-          </Button>
-        </Space>
+        tab === "profile" ? (
+          <Space>
+            <Button
+              type="primary"
+              onClick={() => form.submit()}
+              loading={isPending}
+              disabled={loadingEdit || !editQuery.data || editQuery.isError || statusPending || avatarStatus === "uploading" || Boolean(snapshotError)}
+            >
+              Lưu
+            </Button>
+          </Space>
+        ) : null
       }
     >
-      {loadingEdit && (
-        <div className="admin-management-state">
-          <Spin size="large" />
-        </div>
-      )}
-      {editQuery.isError && (
-        <Empty description="Không thể tải dữ liệu riêng tư của hồ sơ.">
-          <Button onClick={editQuery.refetch}>Thử lại</Button>
-        </Empty>
-      )}
-      {snapshotError && <Alert type="warning" showIcon title="Cần tải lại hồ sơ" description={snapshotError} action={<Button size="small" onClick={() => Modal.confirm({ title: "Tải lại hồ sơ?", content: "Các thay đổi chưa lưu sẽ bị bỏ.", okText: "Tải lại", cancelText: "Hủy", onOk: async () => { const result = await editQuery.refetch(); if (result.isSuccess) setSnapshotError(""); } })}>Tải lại</Button>} />}
-      {editQuery.data && (
-        <StaffEmploymentEditForm
-          form={form}
-          data={editQuery.data}
-          mutation={updateMutation}
-          onFinish={handleFinish}
-          avatarSection={avatarSection}
-          staff={staff}
-          onReload={() => Modal.confirm({ title: "Tải lại hồ sơ?", content: "Các thay đổi chưa lưu sẽ bị bỏ.", okText: "Tải lại", cancelText: "Hủy", onOk: () => { updateMutation.reset(); editQuery.refetch(); } })}
-        />
-      )}
-      {editQuery.data && <section className="staff-contract-stack" aria-label="Thay đổi trạng thái việc làm">
-        <h3 className="staff-form-section-heading">Trạng thái việc làm</h3>
-        <Alert type="info" showIcon title="Thao tác riêng" description="Không hoạt động sẽ khóa tài khoản. Đang làm việc sẽ mở lại quyền đăng nhập thủ công." />
-        {statusError && <Alert type="error" showIcon title="Không thể đổi trạng thái" description={statusError} />}
-        <Space wrap><Select aria-label="Trạng thái việc làm" value={status ?? editQuery.data.status} onChange={setStatus} options={statusOptions} style={{ minWidth: 180 }} /><Button disabled={!status || status === (savedStatus ?? editQuery.data.status) || isPending || avatarStatus === "uploading" || Boolean(snapshotError)} loading={statusPending} onClick={() => Modal.confirm({ title: "Thay đổi trạng thái việc làm?", content: "Thao tác này có thể thay đổi quyền đăng nhập của nhân viên.", okText: "Xác nhận", cancelText: "Hủy", onOk: async () => { setStatusPending(true); setStatusError(""); try { await staffService.update(userId, { status }); setSavedStatus(status); try { await refreshSnapshot("expectedUpdatedAt"); } catch { setSnapshotError("Trạng thái đã được cập nhật. Hãy tải lại hồ sơ trước khi lưu thay đổi."); } queryClient.invalidateQueries({ queryKey: STAFFS_QUERY_KEY }); } catch (error) { setStatusError(getStaffErrorMessage(error, "Hãy thử lại.")); } finally { setStatusPending(false); } } })}>Cập nhật trạng thái</Button></Space>
-      </section>}
+      <Tabs
+        activeKey={tab}
+        onChange={setTab}
+        items={[
+          {
+            key: "profile",
+            label: "Thông tin nhân viên",
+            children: (
+              <>
+                {loadingEdit && (
+                  <div className="admin-management-state">
+                    <Spin size="large" />
+                  </div>
+                )}
+                {editQuery.isError && (
+                  <Empty description="Không thể tải dữ liệu riêng tư của hồ sơ.">
+                    <Button onClick={editQuery.refetch}>Thử lại</Button>
+                  </Empty>
+                )}
+                {snapshotError && <Alert type="warning" showIcon title="Cần tải lại hồ sơ" description={snapshotError} action={<Button size="small" onClick={() => Modal.confirm({ title: "Tải lại hồ sơ?", content: "Các thay đổi chưa lưu sẽ bị bỏ.", okText: "Tải lại", cancelText: "Hủy", onOk: async () => { const result = await editQuery.refetch(); if (result.isSuccess) setSnapshotError(""); } })}>Tải lại</Button>} />}
+                {editQuery.data && (
+                  <StaffEmploymentEditForm
+                    form={form}
+                    data={editQuery.data}
+                    mutation={updateMutation}
+                    onFinish={handleFinish}
+                    avatarSection={avatarSection}
+                    staff={staff}
+                    onReload={() => Modal.confirm({ title: "Tải lại hồ sơ?", content: "Các thay đổi chưa lưu sẽ bị bỏ.", okText: "Tải lại", cancelText: "Hủy", onOk: () => { updateMutation.reset(); editQuery.refetch(); } })}
+                  />
+                )}
+                {editQuery.data && <section className="staff-contract-stack" aria-label="Thay đổi trạng thái việc làm">
+                  <h3 className="staff-form-section-heading">Trạng thái việc làm</h3>
+                  <Alert type="info" showIcon title="Thao tác riêng" description="Không hoạt động sẽ khóa tài khoản. Đang làm việc sẽ mở lại quyền đăng nhập thủ công." />
+                  {statusError && <Alert type="error" showIcon title="Không thể đổi trạng thái" description={statusError} />}
+                  <Space wrap><Select aria-label="Trạng thái việc làm" value={status ?? editQuery.data.status} onChange={setStatus} options={statusOptions} style={{ minWidth: 180 }} /><Button disabled={!status || status === (savedStatus ?? editQuery.data.status) || isPending || avatarStatus === "uploading" || Boolean(snapshotError)} loading={statusPending} onClick={() => Modal.confirm({ title: "Thay đổi trạng thái việc làm?", content: "Thao tác này có thể thay đổi quyền đăng nhập của nhân viên.", okText: "Xác nhận", cancelText: "Hủy", onOk: async () => { setStatusPending(true); setStatusError(""); try { await staffService.update(userId, { status }); setSavedStatus(status); try { await refreshSnapshot("expectedUpdatedAt"); } catch { setSnapshotError("Trạng thái đã được cập nhật. Hãy tải lại hồ sơ trước khi lưu thay đổi."); } queryClient.invalidateQueries({ queryKey: STAFFS_QUERY_KEY }); } catch (error) { setStatusError(getStaffErrorMessage(error, "Hãy thử lại.")); } finally { setStatusPending(false); } } })}>Cập nhật trạng thái</Button></Space>
+                </section>}
+              </>
+            ),
+          },
+          {
+            key: "schedule",
+            label: "Thay đổi lịch làm việc",
+            children:
+              open && userId ? (
+                <StaffWorkPatternPanel key={userId} employeeId={userId} />
+              ) : null,
+          },
+        ]}
+      />
     </Drawer>
   );
 }

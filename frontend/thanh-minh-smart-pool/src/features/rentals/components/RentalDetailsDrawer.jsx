@@ -9,6 +9,11 @@ import {
   Typography,
 } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
+import {
+  rentalOrderStatusLabel,
+  rentalTransactionKindLabel,
+  rentalTransactionMethodLabel,
+} from "../utils/rentalDisplay";
 
 const currencyFormatter = new Intl.NumberFormat("vi-VN", {
   style: "currency",
@@ -39,12 +44,6 @@ function getDetailsError(error) {
   );
 }
 
-function formatOrderStatus(value) {
-  if (value === "Renting") return "Đang thuê";
-  if (value === "Completed") return "Đã hoàn tất";
-  return value || "-";
-}
-
 function rentalStatus(record) {
   const states = {
     Renting: ["processing", "Đang thuê"],
@@ -52,19 +51,7 @@ function rentalStatus(record) {
     Damaged: ["warning", "Hư hỏng"],
     Lost: ["error", "Thất lạc"],
   };
-  return states[record.status] || ["default", record.status || "-"];
-}
-
-function formatCollectionMethod(method) {
-  if (method === "CASH") return "Tiền mặt tại quầy";
-  if (method === "TRANSFER") return "Chuyển khoản";
-  if (method === "MANUAL") return "Thủ công/lịch sử, không xác minh tiền mặt";
-  return "Chưa có dữ liệu";
-}
-
-function formatRefundMethod(method) {
-  if (method === "CASH") return "Tiền mặt tại quầy";
-  return "Chưa có dữ liệu";
+  return states[record.status] || ["default", "Chưa xác định"];
 }
 
 function TransactionHistory({ transactions, collectionMethod }) {
@@ -86,7 +73,7 @@ function TransactionHistory({ transactions, collectionMethod }) {
                     : "Quyết toán nhóm sản phẩm"}
                 </strong>
                 <Tag color={isCollection ? "processing" : "success"}>
-                  {isCollection ? "Collection" : "Settlement"}
+                  {rentalTransactionKindLabel(transaction.kind)}
                 </Tag>
               </div>
               {isCollection && (
@@ -95,11 +82,11 @@ function TransactionHistory({ transactions, collectionMethod }) {
                   phẩm này.
                 </p>
               )}
-              {!isCollection && transaction.productId && (
+              {!isCollection && (transaction.productName || transaction.productId) && (
                 <p className="rental-history-note">
                   Quyết toán cho nhóm sản phẩm:{" "}
                   <span className="rental-reference-value">
-                    {transaction.productId}
+                    {transaction.productName || "Chưa có thông tin"}
                   </span>
                 </p>
               )}
@@ -123,7 +110,7 @@ function TransactionHistory({ transactions, collectionMethod }) {
                 <div>
                   <dt>Phương thức thu</dt>
                   <dd>
-                    {formatCollectionMethod(
+                    {rentalTransactionMethodLabel(
                       transaction.collectionMethod ?? collectionMethod,
                     )}
                   </dd>
@@ -131,7 +118,9 @@ function TransactionHistory({ transactions, collectionMethod }) {
                 {transaction.refundAmount > 0 && (
                   <div>
                     <dt>Phương thức hoàn</dt>
-                    <dd>{formatRefundMethod(transaction.refundMethod)}</dd>
+                    <dd>
+                      {rentalTransactionMethodLabel(transaction.refundMethod)}
+                    </dd>
                   </div>
                 )}
                 <div>
@@ -140,11 +129,7 @@ function TransactionHistory({ transactions, collectionMethod }) {
                 </div>
                 <div>
                   <dt>Nhân viên xác nhận</dt>
-                  <dd>
-                    <span className="rental-reference-value">
-                      {transaction.confirmedByUserId || "-"}
-                    </span>
-                  </dd>
+                  <dd>{transaction.confirmedByUserName || "Chưa có thông tin"}</dd>
                 </div>
                 {transaction.reason && (
                   <div>
@@ -229,7 +214,7 @@ export default function RentalDetailsDrawer({
               {details.customerPhone || "-"}
             </Descriptions.Item>
             <Descriptions.Item label="Trạng thái đơn">
-              {formatOrderStatus(details.orderStatus)}
+              {rentalOrderStatusLabel(details.orderStatus)}
             </Descriptions.Item>
             <Descriptions.Item label="Thuê sớm nhất">
               {formatDate(details.rentTime)}
@@ -245,7 +230,7 @@ export default function RentalDetailsDrawer({
             </Descriptions.Item>
             {details.collectionMethod && (
               <Descriptions.Item label="Phương thức thu">
-                {formatCollectionMethod(details.collectionMethod)}
+                {rentalTransactionMethodLabel(details.collectionMethod)}
               </Descriptions.Item>
             )}
             <Descriptions.Item label="Cọc đã hoàn của nhóm">
@@ -327,14 +312,6 @@ export default function RentalDetailsDrawer({
                     <div>
                       <dt>Cọc đã chốt</dt>
                       <dd>{formatAmount(record.depositAmount)}</dd>
-                    </div>
-                    <div>
-                      <dt>Mã quyết toán</dt>
-                      <dd>
-                        <span className="rental-reference-value">
-                          {record.settlementId || "-"}
-                        </span>
-                      </dd>
                     </div>
                   </dl>
                 </article>

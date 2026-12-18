@@ -9,3 +9,19 @@ test("profile payload includes only changed fields and the complete snapshot", (
   assert.deepEqual(result, { ...snapshot, details: { gender: "FEMALE", address: null } });
   assert.equal(buildProfilePayload(initial, initial, snapshot), null);
 });
+
+test("hidden bank and tax-kind values are never sent by the simplified profile form", () => {
+  const snapshot = { expectedUpdatedAt: "employee", expectedUserUpdatedAt: "user", expectedProfileUpdatedAt: null, expectedProfileExists: true, expectedLegalProfileVersion: 4 };
+  const initial = {
+    temporaryAddress: "Old address",
+    bankName: "Synthetic Bank",
+    bankAccountNumber: "123456789",
+    taxIdentifierKind: "PERSONAL_ID",
+  };
+  const result = buildProfilePayload(
+    { temporaryAddress: "New address", bankName: undefined, bankAccountNumber: undefined, taxIdentifierKind: undefined },
+    initial,
+    snapshot,
+  );
+  assert.deepEqual(result.details, { temporaryAddress: "New address" });
+});

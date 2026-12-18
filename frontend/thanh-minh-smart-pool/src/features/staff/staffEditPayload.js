@@ -1,7 +1,7 @@
 export const detailFields = [
   "fullName", "phone", "address", "dateOfBirth", "cccdNumber",
-  "permanentAddress", "temporaryAddress", "bankName", "bankAccountNumber",
-  "taxIdentifierKind", "taxIdentifier", "gender", "personalEmail",
+  "permanentAddress", "temporaryAddress",
+  "taxIdentifier", "gender", "personalEmail",
 ];
 
 export function comparableValue(name, value) {

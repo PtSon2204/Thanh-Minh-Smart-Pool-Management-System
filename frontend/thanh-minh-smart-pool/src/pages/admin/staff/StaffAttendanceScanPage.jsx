@@ -355,12 +355,14 @@ export default function StaffAttendanceScanPage() {
             title="Bối cảnh máy chủ đã xác minh"
           >
             <Descriptions.Item label="Mục đích">
-              {preview.verified.purpose}
+              {preview.verified.purpose === "StaffAttendance"
+                ? "Chấm công nhân viên"
+                : "Chưa xác định"}
             </Descriptions.Item>
             <Descriptions.Item label="Ca">
               {assignment
                 ? assignmentSummary(assignment)
-                : `Mã ca ${preview.verified.shiftId}`}
+                : "Chưa có thông tin ca"}
             </Descriptions.Item>
             <Descriptions.Item label="Ngày làm">
               {formatDate(preview.verified.workDate)}

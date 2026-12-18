@@ -9,7 +9,7 @@ function StaffStatus({ status }) {
     ? "Đang làm việc"
     : status === "Inactive"
       ? "Không hoạt động"
-      : status || "Chưa xác định";
+      : "Chưa xác định";
 
   return (
     <span
@@ -25,7 +25,6 @@ function StaffRoleTag({ roleName }) {
   const role = roleName?.toUpperCase();
   const label =
     USER_ROLES.find((item) => item.value === role)?.label ||
-    roleName ||
     "Chưa có vai trò";
 
   return (
