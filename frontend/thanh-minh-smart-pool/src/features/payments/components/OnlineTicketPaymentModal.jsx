@@ -77,7 +77,7 @@ export default function OnlineTicketPaymentModal({
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = `smartpool-qr-${order.orderId.slice(0, 8)}.png`
+      link.download = 'smartpool-qr.png'
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch {
@@ -108,7 +108,7 @@ export default function OnlineTicketPaymentModal({
           <section className="online-payment-order" aria-label="Thông tin đơn hàng">
             <span className="online-payment-eyebrow"><span /> XÁC NHẬN THANH TOÁN</span>
             <h2>Thông tin đơn hàng</h2>
-            <div className="online-payment-order-code"><ShoppingOutlined /><span>Đơn hàng <strong>#{order.orderId.slice(0, 8).toUpperCase()}</strong></span></div>
+            <div className="online-payment-order-code"><ShoppingOutlined /><span>Đơn hàng</span></div>
             <div className="online-payment-items">
               {order.items?.map((item) => (
                 <div className="online-payment-item" key={item.ticketTypeId}>

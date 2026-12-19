@@ -24,7 +24,8 @@ const filters = [
 function getStatus(status) {
   if (status === 'PENDING') return { label: 'Chờ thanh toán', tone: 'pending' }
   if (status === 'COMPLETED') return { label: 'Hoàn tất', tone: 'complete' }
-  return { label: 'Đã hủy', tone: 'cancelled' }
+  if (status === 'CANCELLED') return { label: 'Đã hủy', tone: 'cancelled' }
+  return { label: 'Chưa xác định', tone: 'cancelled' }
 }
 
 function OrderProgress({ status }) {
@@ -50,8 +51,8 @@ function OrderCard({ order, onResume, onViewTickets, resuming }) {
       <div className="my-order-card-identity">
         <span className="my-order-icon"><FileTextOutlined /></span>
         <div>
-          <span className="my-order-eyebrow">ĐƠN HÀNG · {order.status}</span>
-          <h2>Đơn hàng #{order.orderId.slice(0, 8).toUpperCase()}</h2>
+          <span className="my-order-eyebrow">ĐƠN HÀNG · {state.label}</span>
+          <h2>Đơn hàng</h2>
           <div className="my-order-meta"><span><ClockCircleOutlined /> {dateTime(order.createdAt)}</span><span className="my-order-quantity">{quantity} vé</span></div>
         </div>
       </div>

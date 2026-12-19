@@ -15,6 +15,7 @@ import { formatDate, formatTime } from "./scheduleUtils";
 import { useReplaceSchedule } from "../hooks/useStaffs";
 import staffService from "../services/staffService";
 import TaskChanges from "../components/TaskChanges";
+import { taskStatusLabel } from "../staffStatusUi";
 
 function errorMessage(error) {
   const code = error?.response?.data?.code;
@@ -32,7 +33,6 @@ function errorMessage(error) {
   return (
     error?.response?.data?.message ||
     messages[code] ||
-    code ||
     "Không thể hoàn tất thao tác thay ca."
   );
 }
@@ -295,7 +295,7 @@ export default function StaffShiftReplacementModal({
               <ul>
                 {preview.duties.map((duty) => (
                   <li key={duty.id}>
-                    {formatDate(duty.workDate)} · {duty.status}
+                    {formatDate(duty.workDate)} · {taskStatusLabel(duty.status)}
                   </li>
                 ))}
               </ul>

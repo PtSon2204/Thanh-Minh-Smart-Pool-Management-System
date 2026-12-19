@@ -14,7 +14,7 @@ function formatDateTime(value) {
 export default function UserDetailsDrawer({ userId, onClose, onRevokeCoach }) {
   const detail = useUserDetail(userId)
   const user = detail.data
-  const role = USER_ROLES.find((item) => item.value === user?.role)?.label || user?.role || '—'
+  const role = USER_ROLES.find((item) => item.value === user?.role)?.label || 'Chưa có vai trò'
   const status = getUserStatusDisplay(user?.status)
 
   return <Drawer title="Chi tiết người dùng" open={Boolean(userId)} onClose={onClose} width={520}>
@@ -34,7 +34,6 @@ export default function UserDetailsDrawer({ userId, onClose, onRevokeCoach }) {
         </Space>
       </div>
       <Descriptions bordered column={1} size="small">
-        <Descriptions.Item label="Mã người dùng">{user.id}</Descriptions.Item>
         <Descriptions.Item label="Tên đăng nhập">{user.username || '—'}</Descriptions.Item>
         <Descriptions.Item label="Họ và tên">{user.fullName || '—'}</Descriptions.Item>
         <Descriptions.Item label="Email">{user.email || '—'}</Descriptions.Item>

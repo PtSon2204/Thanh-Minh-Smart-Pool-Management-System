@@ -3,6 +3,7 @@ import { ReloadOutlined } from "@ant-design/icons";
 import { useState } from "react";
 import { useRentalPaymentQueue } from "../hooks/useRentalPayments";
 import { requiresRentalPaymentReconciliation } from "../state/rentalPaymentState";
+import { rentalPaymentStatusLabel } from "../utils/rentalDisplay";
 
 const currencyFormatter = new Intl.NumberFormat("vi-VN", {
   style: "currency",
@@ -15,7 +16,7 @@ function queueStatus(payment) {
     return ["warning", "Cần đối soát"];
   if (payment.status === "PARTIAL") return ["processing", "Đã thu một phần"];
   if (payment.status === "PENDING") return ["processing", "Chờ thanh toán"];
-  return ["default", payment.status];
+  return ["default", rentalPaymentStatusLabel(payment.status)];
 }
 
 export default function RentalPaymentQueueDrawer({

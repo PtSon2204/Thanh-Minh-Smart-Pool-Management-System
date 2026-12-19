@@ -8,8 +8,10 @@ public sealed record WeeklyPatternDay(int DayOfWeek, IReadOnlyList<Guid> ShiftId
 public sealed record ContractShiftView(Guid Id, string Name, TimeOnly StartTime, TimeOnly EndTime, bool IsActive);
 public sealed record ContractTerms(string EmploymentType, DateOnly StartDate, DateOnly EndDate,
     IReadOnlyList<WeeklyPatternDay> WeeklyPattern);
-public sealed record ScheduleDetail(DateOnly WorkDate, Guid? ShiftId, string Code, string Message);
-public sealed record AffectedScheduleTask(Guid Id, DateOnly WorkDate, Guid? PreviousAssigneeId, string Status);
+public sealed record ScheduleDetail(DateOnly WorkDate, Guid? ShiftId, string Code, string Message,
+    string? ShiftName = null, string? ShiftTime = null);
+public sealed record AffectedScheduleTask(Guid Id, DateOnly WorkDate, Guid? PreviousAssigneeId, string Status,
+    string? TaskName = null, string? PreviousAssigneeName = null);
 public sealed record ScheduleResult(string? PreviewToken, int CreatedCount, int CancelledCount, int SkippedCount,
     int ConflictCount, IReadOnlyList<ScheduleDetail> Details, IReadOnlyList<AffectedScheduleTask> AffectedTasks,
     string Status, Guid? OperationId = null, int ProtectedCount = 0);
@@ -18,7 +20,8 @@ public sealed record WorkPatternRevisionView(Guid Id, ContractTerms Contract, Da
     long Version, Guid CreatedBy, DateTime CreatedAtUtc);
 public sealed record ScheduleExceptionView(Guid Id, string Kind, DateOnly WorkDate,
     IReadOnlyList<Guid> SourceAssignmentIds, Guid? DestinationShiftId, string Reason, long Version,
-    Guid? DestinationEmployeeId = null, string? DestinationEmployeeName = null);
+    Guid? DestinationEmployeeId = null, string? DestinationEmployeeName = null,
+    string? DestinationShiftName = null, string? DestinationShiftTime = null);
 public sealed record ScheduleDeliveryView(Guid Id, Guid OperationId, string Channel, string Status,
     int AttemptCount, DateTime CreatedAtUtc, string? LastErrorCode);
 public sealed record ContractRenewalView(ContractTerms? CurrentContract, DateOnly Today, bool IsExpired,

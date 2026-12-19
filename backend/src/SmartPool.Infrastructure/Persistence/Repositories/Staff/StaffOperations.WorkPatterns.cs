@@ -9,6 +9,7 @@ using SmartPool.Application.Common.Time;
 using SmartPool.Application.Features.ManageStaffs.Onboarding;
 using SmartPool.Application.Features.ManageStaffs.WorkPatterns;
 using SmartPool.Domain.Entities;
+using SmartPool.Infrastructure.Persistence.Repositories.WaterQuality;
 
 namespace SmartPool.Infrastructure.Persistence.Repositories.Staff;
 
@@ -17,6 +18,20 @@ public sealed partial class StaffOperations
     private sealed record ScheduleCandidate(DateOnly Date, Shift Shift);
     private sealed record SchedulePlan(ScheduleResult Result, List<EmployeeShift> Cancel,
         List<ScheduleCandidate> Create, List<PoolDutySchedule> Unassign);
+
+    private static string ShiftTimeRange(Shift shift) =>
+        $"{shift.StartTime:HH\\:mm}-{shift.EndTime:HH\\:mm}";
+
+    private static (string? Name, string? Time) ShiftDisplay(
+        IReadOnlyDictionary<Guid, Shift> shifts, Guid? shiftId)
+    {
+        if (!shiftId.HasValue || !shifts.TryGetValue(shiftId.Value, out var shift) ||
+            string.IsNullOrWhiteSpace(shift.Name)) return (null, null);
+        return (shift.Name, ShiftTimeRange(shift));
+    }
+
+    private static string EmployeeDisplayName(Employee employee) =>
+        StaffDisplayName(employee.User.UserProfile?.FullName, employee.User.Username);
 
     private static readonly JsonSerializerOptions ScheduleJson = new(JsonSerializerDefaults.Web);
     private static string ScheduleSerialize<T>(T value) => JsonSerializer.Serialize(value, ScheduleJson);
@@ -69,6 +84,7 @@ public sealed partial class StaffOperations
             await context.Database.ExecuteSqlInterpolatedAsync($"SELECT user_id FROM smart_pool.employees WHERE user_id = {request.EmployeeId} FOR UPDATE", cancellationToken);
         }
         var employee = await context.Employees.Include(item => item.User).ThenInclude(item => item.Role)
+            .Include(item => item.User).ThenInclude(item => item.UserProfile)
             .SingleOrDefaultAsync(item => item.UserId == request.EmployeeId, cancellationToken)
             ?? throw new StaffOnboardingException("EMPLOYEE_NOT_FOUND", 404);
         var isException = request.Action is WorkPatternAction.ExceptionPreview or WorkPatternAction.ExceptionConfirm;
@@ -226,11 +242,22 @@ public sealed partial class StaffOperations
             .Select(item => new { item.Id, Name = item.UserProfile != null && !string.IsNullOrWhiteSpace(item.UserProfile.FullName)
                 ? item.UserProfile.FullName : item.Username ?? "Nhân viên" })
             .ToDictionaryAsync(item => item.Id, item => item.Name, cancellationToken);
+        var exceptionShiftIds = state.Exceptions.Where(item => item.DestinationShiftId.HasValue)
+            .Select(item => item.DestinationShiftId!.Value).Distinct().ToArray();
+        var exceptionShifts = exceptionShiftIds.Length == 0
+            ? new Dictionary<Guid, Shift>()
+            : await context.Shifts.AsNoTracking().Where(item => exceptionShiftIds.Contains(item.Id))
+                .ToDictionaryAsync(item => item.Id, cancellationToken);
         return new(state.Contract, state.Version,
             state.Patterns.Select(item => new WorkPatternRevisionView(item.Id, ScheduleDeserialize<ContractTerms>(item.ContractJson!), item.EffectiveFrom!.Value, item.AppliedVersion!.Value, item.CreatedBy, item.CreatedAtUtc)).ToList(),
-            state.Exceptions.Select(item => new ScheduleExceptionView(item.Id, item.Kind, item.WorkDate!.Value,
-                ScheduleDeserialize<Guid[]>(item.SourceAssignmentIdsJson!), item.DestinationShiftId, item.Reason!, item.AppliedVersion!.Value,
-                item.DestinationEmployeeId, item.DestinationEmployeeId.HasValue ? replacementNames.GetValueOrDefault(item.DestinationEmployeeId.Value) : null)).ToList(), hours, deliveries,
+            state.Exceptions.Select(item =>
+            {
+                var shift = ShiftDisplay(exceptionShifts, item.DestinationShiftId);
+                return new ScheduleExceptionView(item.Id, item.Kind, item.WorkDate!.Value,
+                    ScheduleDeserialize<Guid[]>(item.SourceAssignmentIdsJson!), item.DestinationShiftId, item.Reason!, item.AppliedVersion!.Value,
+                    item.DestinationEmployeeId, item.DestinationEmployeeId.HasValue ? replacementNames.GetValueOrDefault(item.DestinationEmployeeId.Value) : null,
+                    shift.Name, shift.Time);
+            }).ToList(), hours, deliveries,
             await ContractShiftsAsync(state.Contract, cancellationToken),
             new(state.CurrentContract, state.Today, state.CurrentContract is not null && state.Today > state.CurrentContract.EndDate,
                 state.Patterns.Any(item => item.EffectiveFrom > state.Today), state.Employee.Status,
@@ -305,12 +332,14 @@ public sealed partial class StaffOperations
             {
                 if (suppressedShiftIds.Contains(shiftId))
                 {
-                    details.Add(new(date, shiftId, "exception_preserved", "Đã giữ ngoại lệ đã ghi nhận cho ca này."));
+                    var shiftInfo = ShiftDisplay(state.Shifts, shiftId);
+                    details.Add(new(date, shiftId, "exception_preserved", "Đã giữ ngoại lệ đã ghi nhận cho ca này.", shiftInfo.Name, shiftInfo.Time));
                     continue;
                 }
                 if (!state.Shifts.TryGetValue(shiftId, out var shift) || shift.IsActive != true)
                 {
-                    details.Add(new(date, shiftId, "shift_unavailable", "Mẫu ca không còn hoạt động."));
+                    var shiftInfo = ShiftDisplay(state.Shifts, shiftId);
+                    details.Add(new(date, shiftId, "shift_unavailable", "Mẫu ca không còn hoạt động.", shiftInfo.Name, shiftInfo.Time));
                     continue;
                 }
                 generated.Add(new(date, shift));
@@ -334,12 +363,12 @@ public sealed partial class StaffOperations
             var conflict = sameDayConflicts.FirstOrDefault(item => Overlaps(candidate.Date, candidate.Shift, item.WorkDate, item.Shift));
             if (conflict is not null)
             {
-                details.Add(new(candidate.Date, candidate.Shift.Id, "overlap", $"Ca bị trùng với lịch {conflict.WorkDate:yyyy-MM-dd}."));
+                details.Add(new(candidate.Date, candidate.Shift.Id, "overlap", $"Ca bị trùng với lịch {conflict.WorkDate:yyyy-MM-dd}.", candidate.Shift.Name, ShiftTimeRange(candidate.Shift)));
                 continue;
             }
             if (state.Assignments.Any(item => item.EmployeeId == request.EmployeeId && item.ShiftId == candidate.Shift.Id && item.WorkDate == candidate.Date))
             {
-                details.Add(new(candidate.Date, candidate.Shift.Id, "exact_tuple", "Phân công ca này đã tồn tại, kể cả lịch đã hủy."));
+                details.Add(new(candidate.Date, candidate.Shift.Id, "exact_tuple", "Phân công ca này đã tồn tại, kể cả lịch đã hủy.", candidate.Shift.Name, ShiftTimeRange(candidate.Shift)));
                 continue;
             }
             create.Add(candidate);
@@ -352,14 +381,18 @@ public sealed partial class StaffOperations
                     item.ShiftId == old.ShiftId && item.WaterQualityLogId is null))).ToList();
             unassign.AddRange(duties);
             foreach (var duty in duties)
-                details.Add(new(duty.DutyDate, duty.ShiftId, "duty_unassigned", "Ca trực đã được gỡ khỏi lịch và cần quản trị viên phân công lại."));
+            {
+                var shiftInfo = ShiftDisplay(state.Shifts, duty.ShiftId);
+                details.Add(new(duty.DutyDate, duty.ShiftId, "duty_unassigned", "Ca trực đã được gỡ khỏi lịch và cần quản trị viên phân công lại.", shiftInfo.Name, shiftInfo.Time));
+            }
         }
 
         var conflictCount = details.Count(item => item.Code is "overlap" or "exact_tuple" or "shift_unavailable");
         var skippedCount = details.Count(item => item.Code is "exception_preserved" or "duty_unassigned" or "excluded_today_or_past");
         var protectedCount = appendFrom.HasValue ? state.Assignments.Count(item => item.WorkDate >= today && item.WorkDate <= contract.EndDate) : 0;
         var result = new ScheduleResult(null, create.Count, cancel.Count, skippedCount, conflictCount, details,
-            unassign.Select(item => new AffectedScheduleTask(item.Id, item.DutyDate, request.EmployeeId, item.Status)).ToList(),
+            unassign.Select(item => new AffectedScheduleTask(item.Id, item.DutyDate, request.EmployeeId, item.Status,
+                WaterQualityOperations.TaskTypeLabel(item.TaskType), EmployeeDisplayName(state.Employee))).ToList(),
             appendFrom.HasValue ? conflictCount == 0 ? "completed" : "partial" :
                 conflictCount == 0 ? "completed" : create.Count + cancel.Count > 0 ? "partial" : "conflict",
             ProtectedCount: protectedCount);
@@ -485,9 +518,13 @@ public sealed partial class StaffOperations
              (item.TaskType is null && item.WaterQualityLogId is null && cancel.Any(source =>
                  source.WorkDate == item.DutyDate && source.ShiftId == item.ShiftId)))).ToList();
         foreach (var duty in unassign)
-            details.Add(new(duty.DutyDate, duty.ShiftId, "duty_unassigned", "Ca trực đã được gỡ khỏi lịch và cần quản trị viên phân công lại."));
+        {
+            var shiftInfo = ShiftDisplay(state.Shifts, duty.ShiftId);
+            details.Add(new(duty.DutyDate, duty.ShiftId, "duty_unassigned", "Ca trực đã được gỡ khỏi lịch và cần quản trị viên phân công lại.", shiftInfo.Name, shiftInfo.Time));
+        }
         return new(new ScheduleResult(null, create.Count, cancel.Count, unassign.Count, 0, details,
-            unassign.Select(item => new AffectedScheduleTask(item.Id, item.DutyDate, request.EmployeeId, item.Status)).ToList(), "completed"), cancel, create, unassign);
+            unassign.Select(item => new AffectedScheduleTask(item.Id, item.DutyDate, request.EmployeeId, item.Status,
+                WaterQualityOperations.TaskTypeLabel(item.TaskType), EmployeeDisplayName(state.Employee))).ToList(), "completed"), cancel, create, unassign);
     }
 
     private static SchedulePlan EmptyExceptionPlan(DateOnly date, string code, string message) =>
