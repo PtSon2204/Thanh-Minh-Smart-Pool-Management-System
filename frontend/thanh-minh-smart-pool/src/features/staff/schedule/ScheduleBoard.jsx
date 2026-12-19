@@ -104,7 +104,9 @@ function AssignmentTag({
                       : "Bổ sung nhân viên"
                   }
                   onClick={() => onRefill(assignment)}
-                />
+                >
+                  Bổ sung
+                </Button>
               </span>
             </Tooltip>
           )}

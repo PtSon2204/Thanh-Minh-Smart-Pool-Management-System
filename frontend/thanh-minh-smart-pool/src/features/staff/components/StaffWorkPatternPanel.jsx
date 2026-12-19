@@ -25,6 +25,10 @@ import { shiftLabel } from "../contracts/contractUi";
 import ContractTermsFields from "./ContractTermsFields";
 import ScheduleOperationResult from "./ScheduleOperationResult";
 
+// Temporarily hidden in the employee edit schedule tab.
+const SHOW_CONTRACT_HISTORY = false;
+const SHOW_DATED_EXCEPTIONS = false;
+
 function toContract(contract) {
   return contract
     ? {
@@ -570,8 +574,10 @@ export default function StaffWorkPatternPanel({ employeeId }) {
               )}
             </>
           )}
-          <Typography.Title level={5}>Lịch sử phiên bản</Typography.Title>
-          <Table
+          {SHOW_CONTRACT_HISTORY && (
+            <>
+              <Typography.Title level={5}>Lịch sử phiên bản</Typography.Title>
+              <Table
             rowKey="id"
             size="small"
             pagination={{ pageSize: 5 }}
@@ -595,9 +601,13 @@ export default function StaffWorkPatternPanel({ employeeId }) {
                   formatOnboardingDate(item.contract.endDate),
               },
             ]}
-          />
-          <Typography.Title level={5}>Ngoại lệ theo ngày</Typography.Title>
-          <Form layout="vertical" disabled={busy || uncertain}>
+              />
+            </>
+          )}
+          {SHOW_DATED_EXCEPTIONS && (
+            <>
+              <Typography.Title level={5}>Ngoại lệ theo ngày</Typography.Title>
+              <Form layout="vertical" disabled={busy || uncertain}>
             <Form.Item label="Loại ngoại lệ">
               <Select
                 value={kind}
@@ -762,6 +772,8 @@ export default function StaffWorkPatternPanel({ employeeId }) {
               },
             ]}
           />
+            </>
+          )}
         </>
       )}
     </div>
