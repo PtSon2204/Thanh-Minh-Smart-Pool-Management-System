@@ -107,15 +107,17 @@ function TransactionHistory({ transactions, collectionMethod }) {
                   <dt>Đã giữ</dt>
                   <dd>{formatAmount(transaction.retainedAmount)}</dd>
                 </div>
-                <div>
-                  <dt>Phương thức thu</dt>
-                  <dd>
-                    {rentalTransactionMethodLabel(
-                      transaction.collectionMethod ?? collectionMethod,
-                    )}
-                  </dd>
-                </div>
-                {transaction.refundAmount > 0 && (
+                {isCollection && (
+                  <div>
+                    <dt>Phương thức thu</dt>
+                    <dd>
+                      {rentalTransactionMethodLabel(
+                        transaction.collectionMethod ?? collectionMethod,
+                      )}
+                    </dd>
+                  </div>
+                )}
+                {isCollection && transaction.refundAmount > 0 && (
                   <div>
                     <dt>Phương thức hoàn</dt>
                     <dd>

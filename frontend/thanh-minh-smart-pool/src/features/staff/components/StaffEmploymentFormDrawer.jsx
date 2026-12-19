@@ -82,12 +82,6 @@ function StaffEmploymentEditForm({ form, data, mutation, onFinish, avatarSection
           }
         />
       )}
-      <Alert
-        type="warning"
-        showIcon
-        title="Lưu trực tiếp"
-        description="Thay đổi ảnh hưởng dữ liệu nhận diện và thanh toán hiện tại. Nhân viên không cần gửi lại hồ sơ."
-      />
       <section><h3 className="staff-form-section-heading">Thông tin tài khoản</h3>
         <Typography.Paragraph>Email công ty: {staff?.companyEmail || "Chưa có email công ty"}<br />Vai trò: {USER_ROLES.find((item) => item.value === staff?.roleName?.toUpperCase())?.label || staff?.roleName || "Chưa có vai trò"}<br />Ngày vào làm: {staff?.joinDate ? dayjs(staff.joinDate).format("DD/MM/YYYY") : "Chưa có thông tin"}</Typography.Paragraph>
       </section>
