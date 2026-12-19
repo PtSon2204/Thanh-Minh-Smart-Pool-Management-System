@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/thresholds/safety-monitoring"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{lifeguardToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+
+      pm.test('Same effective version', () => {
+        pm.expect(pm.response.json().version).to.eql(Number(pm.environment.get('thresholdVersionBefore')));
+      });
+    language: text/javascript
+order: 2000

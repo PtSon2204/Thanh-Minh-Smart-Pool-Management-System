@@ -1,0 +1,35 @@
+$kind: http-request
+url: "{{baseUrl}}/api/alerts?CameraId={{cameraId}}&Area={{cameraArea}}&Severity=WARNING&Status=PENDING&Page=1&PageSize=100"
+method: GET
+queryParams:
+  CameraId: "{{cameraId}}"
+  Area: "{{cameraArea}}"
+  Severity: WARNING
+  Status: PENDING
+  Page: "1"
+  PageSize: "100"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test("Paged response contract", () => {
+        pm.expect(data.items).to.be.an('array');
+        pm.expect(data.totalCount).to.be.a('number');
+        pm.expect(data.pageIndex).to.eql(1);
+      });
+      pm.test('Every row matches, and seeded read alert is present', () => {
+        pm.expect(data.items.map(x => x.id)).to.include(pm.environment.get('readAlertId'));
+        data.items.forEach(x => {
+          pm.expect(x.cameraId).to.eql(pm.environment.get('cameraId'));
+          pm.expect(x.location).to.eql(pm.environment.get('cameraArea'));
+          pm.expect(x.severity).to.eql('WARNING');
+          pm.expect(x.status).to.eql('PENDING');
+        });
+      });
+    language: text/javascript
+order: 4000

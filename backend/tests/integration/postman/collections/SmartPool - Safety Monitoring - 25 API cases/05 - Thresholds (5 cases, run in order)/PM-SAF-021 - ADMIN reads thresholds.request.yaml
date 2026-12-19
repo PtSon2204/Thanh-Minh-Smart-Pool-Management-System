@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/api/thresholds/safety-monitoring"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test('Effective thresholds contract', () => {
+        pm.expect(data.version).to.be.a('number');
+        pm.expect(data.recoveryRatio).to.be.below(data.warningRatio);
+        pm.expect(data.warningRatio).to.be.below(data.criticalRatio);
+      });
+      const payload = {};
+      ["confidenceThreshold", "warningRatio", "criticalRatio", "recoveryRatio", "criticalHoldSeconds", "recoveryHoldSeconds", "cooldownSeconds", "windowSeconds", "maxObservationGapSeconds", "minObservations"].forEach(key => payload[key] = data[key]);
+      pm.environment.set('thresholdPayload', JSON.stringify(payload));
+      pm.environment.set('thresholdVersionBefore', String(data.version));
+    language: text/javascript
+order: 1000

@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 // Resolve only the bundled artifact runtime through its existing junction.
-const artifactRequire = createRequire(path.join(root, 'tools/testing/artifact-runtime.cjs'));
+const artifactRequire = createRequire(path.join(root, 'backend/tests/support/safety-testing/artifact-runtime.cjs'));
 const { Workbook, SpreadsheetFile } = await import(pathToFileURL(artifactRequire.resolve('@oai/artifact-tool')).href);
 const data = JSON.parse(await fs.readFile(path.join(root, 'backend/tests/Safety.TestCatalog/audit/report-data.json'), 'utf8'));
 const gaps = JSON.parse(await fs.readFile(path.join(root, 'backend/tests/Safety.TestCatalog/audit/requirement-gaps.json'), 'utf8'));

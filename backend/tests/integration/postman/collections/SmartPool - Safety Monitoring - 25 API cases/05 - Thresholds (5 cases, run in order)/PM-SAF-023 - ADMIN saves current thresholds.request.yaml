@@ -1,0 +1,46 @@
+$kind: http-request
+description: Writes the CURRENT values back, preserving numeric thresholds but incrementing version/audit metadata. Does not prove hot reload of live AI.
+url: "{{baseUrl}}/api/thresholds/safety-monitoring"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{{thresholdPayload}}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      if (pm.environment.get('allowThresholdWrite') !== 'true') {
+        pm.execution.skipRequest();
+        throw new Error('Set allowThresholdWrite=true only on isolated test DB.');
+      }
+      if (!pm.environment.get('thresholdPayload')) throw new Error('Run PM-SAF-021 first.');
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+
+      const data = pm.response.json();
+      pm.test('Version incremented, values preserved', () => {
+        pm.expect(data.version).to.eql(Number(pm.environment.get('thresholdVersionBefore')) + 1);
+        pm.expect(data.origin).to.eql('DATABASE');
+        pm.expect(data.updatedBy).to.be.a('string').and.not.empty;
+        const payload = JSON.parse(pm.environment.get('thresholdPayload'));
+        Object.keys(payload).forEach(key => pm.expect(data[key]).to.eql(payload[key]));
+      });
+      pm.environment.set('thresholdVersionAfter', String(data.version));
+      pm.sendRequest({url: pm.environment.get('baseUrl') + '/api/thresholds/safety-monitoring',
+        header: {Authorization: 'Bearer ' + pm.environment.get('adminToken')}}, (err, res) => {
+        pm.test('Saved thresholds readable', () => {
+          pm.expect(err).to.equal(null); pm.expect(res.code).to.eql(200);
+          pm.expect(res.json().version).to.eql(data.version);
+          const payload = JSON.parse(pm.environment.get('thresholdPayload'));
+          Object.keys(payload).forEach(key => pm.expect(res.json()[key]).to.eql(payload[key]));
+        });
+      });
+    language: text/javascript
+order: 3000

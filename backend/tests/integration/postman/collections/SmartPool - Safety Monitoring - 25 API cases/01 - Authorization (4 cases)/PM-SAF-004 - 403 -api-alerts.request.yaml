@@ -1,0 +1,13 @@
+$kind: http-request
+name: PM-SAF-004 - 403 /api/alerts
+url: "{{baseUrl}}/api/alerts"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{salesToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("HTTP 403", () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 4000

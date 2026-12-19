@@ -5,7 +5,7 @@ $env:ConnectionStrings__DefaultConnection = 'Host=localhost;Port=55439;Database=
 $env:SMARTPOOL_SIMULATOR_TEST_URL = 'rtsp://127.0.0.1:18554/safetyreport1'
 $env:SMARTPOOL_SIMULATOR_TEST_SECOND_URL = 'rtsp://127.0.0.1:18554/safetyreport2'
 $env:SMARTPOOL_SIMULATOR_TEST_URLS = '["rtsp://127.0.0.1:18554/safetyreport1","rtsp://127.0.0.1:18554/safetyreport2","rtsp://127.0.0.1:18554/safetyreport3"]'
-$env:SMARTPOOL_LIVE_BROWSER_SCRIPT = Join-Path $repo 'tools/camera-simulator/test-live-playback.mjs'
+$env:SMARTPOOL_LIVE_BROWSER_SCRIPT = Join-Path $repo 'backend/tests/system/camera/test-live-playback.mjs'
 $env:SMARTPOOL_LIVE_PERF_SECONDS = '30'
 $logRoot = Join-Path $repo 'artifacts/safety-audit-2026-12-11/completion-regression'
 New-Item -ItemType Directory -Path $logRoot -Force | Out-Null

@@ -16,7 +16,7 @@ import cv2
 
 
 def main():
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[4]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--font", default="")
     parser.add_argument("--iterations", type=int, default=20)

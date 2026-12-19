@@ -98,7 +98,7 @@ def stamp_other():
 
 def scan_scope():
     paths=set()
-    for base in ['backend/src','backend/ai','frontend/thanh-minh-smart-pool/src','docs','tools/testing']:
+    for base in ['backend/src','backend/ai','frontend/thanh-minh-smart-pool/src','docs','backend/tests/support/safety-testing']:
         for p in (ROOT/base).rglob('*'):
             if not p.is_file() or p.suffix not in ['.cs','.py','.js','.jsx','.mjs','.md','.json']:continue
             if any(x in p.parts for x in ['node_modules','obj','bin','__pycache__']):continue

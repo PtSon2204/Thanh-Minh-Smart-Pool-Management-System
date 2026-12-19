@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import { CameraRiskFrameBuffer } from '../../frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraRiskFrameBuffer.js'
+import { CameraRiskFrameBuffer } from '../../../../frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraRiskFrameBuffer.js'
 const trace = JSON.parse(fs.readFileSync(process.argv[2] || 'backend/.test-runtime/box-continuity-trace.json'))
 const ids = JSON.parse(fs.readFileSync(process.argv[3] || 'backend/.test-runtime/fluid-server-diagnostics.json')).map(x => x.id)
 const percentile = (values, p) => [...values].sort((a,b) => a-b)[Math.floor((values.length - 1) * p)]

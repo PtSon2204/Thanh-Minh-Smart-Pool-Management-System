@@ -58,11 +58,11 @@ Native initialization is driven by each selected case's capabilities, including 
 For the explicitly configured simulator run:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/testing/safety-report-simulator.ps1 -Action Start -Port 18554
+powershell -NoProfile -ExecutionPolicy Bypass -File backend/tests/support/safety-testing/safety-report-simulator.ps1 -Action Start -Port 18554
 $env:SMARTPOOL_SIMULATOR_TEST_URL = 'rtsp://127.0.0.1:18554/safetyreport1'
 $env:SMARTPOOL_SIMULATOR_TEST_SECOND_URL = 'rtsp://127.0.0.1:18554/safetyreport2'
 $env:SMARTPOOL_SIMULATOR_TEST_URLS = '["rtsp://127.0.0.1:18554/safetyreport1","rtsp://127.0.0.1:18554/safetyreport2","rtsp://127.0.0.1:18554/safetyreport3"]'
-$env:SMARTPOOL_LIVE_BROWSER_SCRIPT = (Resolve-Path tools/camera-simulator/test-live-playback.mjs).Path
+$env:SMARTPOOL_LIVE_BROWSER_SCRIPT = (Resolve-Path backend/tests/system/camera/test-live-playback.mjs).Path
 $env:SMARTPOOL_LIVE_PERF_SECONDS = '30'
 ```
 
@@ -90,7 +90,7 @@ python backend/tests/Safety.TestCatalog/update_audit_docs.py
 python backend/tests/Safety.TestCatalog/package_audit.py
 ```
 
-Excel authoring requires the bundled `@oai/artifact-tool` runtime. This workstation resolves it through the existing `tools/testing/node_modules` junction to the bundled runtime dependencies; no repository dependencies or external package installation were used. The canonical builder is under Safety.TestCatalog so it is not hidden by the `/tools/testing/` ignore rule. The four workbooks are in `outputs/safety-audit-2026-12-11/`; each contains Test Cases, Setup and Run, Code and Mapping, Test Data lookup, Use-case index, Audit and Traceability and Evidence. Source values are split into readable lookup rows without discarding their contents. Formula counts exclude section bands. Signed Off By stays blank.
+Excel authoring requires the bundled `@oai/artifact-tool` runtime. This workstation resolves it through the existing `backend/tests/support/safety-testing/node_modules` junction to the bundled runtime dependencies; no repository dependencies or external package installation were used. The canonical builder is under Safety.TestCatalog so it is not hidden by the `/backend/tests/support/safety-testing/` ignore rule. The four workbooks are in `outputs/safety-audit-2026-12-11/`; each contains Test Cases, Setup and Run, Code and Mapping, Test Data lookup, Use-case index, Audit and Traceability and Evidence. Source values are split into readable lookup rows without discarding their contents. Formula counts exclude section bands. Signed Off By stays blank.
 
 `classify_audit.py` and `reconcile_lifecycle.py` are one-time current-audit transforms. The older initialize/stamp/split scripts and `--legacy` report branches are historical transformations, not refresh commands. Do not rerun them on the finalized source.
 

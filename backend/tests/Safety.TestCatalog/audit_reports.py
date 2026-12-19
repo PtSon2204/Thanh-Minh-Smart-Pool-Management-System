@@ -235,7 +235,7 @@ def generate():
     for case in cases:
         data = source_data(case, source, nodes)
         if case['id']=='CAM-ST-017-01':
-            data['declarations'].append(dict(name='Existing native browser smoke-test configuration',value='tools/camera-simulator/test-live-playback.mjs: three cameras; configured 20 FPS gate; SMARTPOOL_LIVE_PERF_SECONDS=30 for this audit. This is a technical regression configuration, not an approved business performance SLO.'))
+            data['declarations'].append(dict(name='Existing native browser smoke-test configuration',value='backend/tests/system/camera/test-live-playback.mjs: three cameras; configured 20 FPS gate; SMARTPOOL_LIVE_PERF_SECONDS=30 for this audit. This is a technical regression configuration, not an approved business performance SLO.'))
             data['expected'].append('The existing native playback harness returns success only when all three cameras have finite FPS >= 20, RTP frames are observed, short stalls preserve frames, long stalls hide stale frames and no browser errors occur. Measurements and any in-place collection retry are retained separately.')
         attempts = sorted(results[case['id']], key=lambda r:r['timestamp'])
         latest = attempts[-1]['status'] if attempts else 'Not Executed'

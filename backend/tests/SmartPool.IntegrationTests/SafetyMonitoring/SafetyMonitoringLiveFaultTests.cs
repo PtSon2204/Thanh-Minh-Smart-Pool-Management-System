@@ -180,7 +180,7 @@ public sealed partial class SafetyMonitoringTests
         services.RemoveAll<ICameraService>(); services.AddSingleton<ICameraService>(source);
         services.RemoveAll<ICameraFrameSource>(); services.AddSingleton<ICameraFrameSource>(source);
         services.PostConfigure<MonitoringOptions>(settings => {
-            settings.WorkerPath = Path.Combine(RepositoryRoot(), "tools/testing/ai-worker-fault-fixture.py");
+            settings.WorkerPath = Path.Combine(RepositoryRoot(), "backend/tests/support/safety-testing/ai-worker-fault-fixture.py");
             settings.ModelPath = Path.Combine(control, "config.json"); settings.WorkerTimeoutSeconds = 2;
             settings.MaxLiveCameras = 1; settings.LiveReconnectGraceSeconds = 3;
         });

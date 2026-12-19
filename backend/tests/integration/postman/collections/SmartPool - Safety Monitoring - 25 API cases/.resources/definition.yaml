@@ -1,0 +1,25 @@
+$kind: collection
+description: 25 numbered API cases plus 3 optional login helpers. Run folders 01-05 in order on an isolated local test database after fixture SQL. See README.md. No AI/model/SignalR/concurrency claims.
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      const base = pm.environment.get('baseUrl') || '';
+      if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) {
+        pm.execution.skipRequest();
+        throw new Error('This fixture collection requires a localhost/127.0.0.1 baseUrl, without a path or trailing slash.');
+      }
+      const match = pm.info.requestName.match(/^PM-SAF-(\d{3})/);
+      if (match) {
+        const n = Number(match[1]);
+        if (n >= 23 && pm.environment.get('allowThresholdWrite') !== 'true') {
+          pm.execution.skipRequest();
+          throw new Error('Threshold writes require allowThresholdWrite=true on isolated test DB.');
+        }
+        const key = n <= 2 ? null : n <= 4 ? 'salesToken' :
+          ((n >= 14 && n <= 20) || n === 22 || n === 24) ? 'lifeguardToken' : 'adminToken';
+        if (key && !(pm.environment.get(key) || '').trim()) {
+          pm.execution.skipRequest();
+          throw new Error('Missing bearer token. Run optional login helper or fill role token in selected environment.');
+        }
+      }
+    language: text/javascript

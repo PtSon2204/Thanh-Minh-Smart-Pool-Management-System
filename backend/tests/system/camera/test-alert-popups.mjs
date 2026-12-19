@@ -1,12 +1,12 @@
 // Browser regression test; API and SignalR are isolated fixtures, never production alerts.
-// node tools/camera-simulator/test-alert-popups.mjs
+// node backend/tests/system/camera/test-alert-popups.mjs
 // Optional: SMARTPOOL_PLAYWRIGHT_MODULE=/absolute/path/to/playwright-core/index.mjs
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const frontend = path.join(root, 'frontend/thanh-minh-smart-pool')
 const output = path.join(root, 'backend/.test-runtime/popup-burst')
 await fs.mkdir(output, { recursive: true })

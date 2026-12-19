@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{baseUrl}}/api/alerts/{{criticalAckId}}/acknowledge"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"expectedSeverity": "CRITICAL"}'
+auth:
+  type: bearer
+  credentials:
+    token: "{{lifeguardToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 409", () => pm.response.to.have.status(409));
+
+      pm.sendRequest({
+        url: pm.environment.get('baseUrl') + '/api/alerts/' + pm.environment.get('criticalAckId'),
+        method: 'GET', header: {Authorization: 'Bearer ' + pm.environment.get('lifeguardToken')}
+      }, (err, res) => {
+        pm.test('Read committed alert through REST', () => {
+          pm.expect(err).to.equal(null);
+          pm.expect(res.code).to.eql(200);
+          const saved = res.json();
+          pm.expect(saved.status).to.eql('ACKNOWLEDGED'); pm.expect(saved.incidentId).to.be.a('string').and.not.empty; pm.expect(saved.incidentId).to.eql(pm.environment.get('criticalIncidentId'));
+        });
+      });
+    language: text/javascript
+order: 7000

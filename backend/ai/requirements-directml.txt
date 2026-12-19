@@ -1,0 +1,8 @@
+# Windows GPU alternative to requirements.txt. Install in a separate virtualenv;
+# the CPU and DirectML distributions share the onnxruntime Python namespace.
+onnxruntime-directml==1.24.4
+ultralytics==8.4.153
+opencv-python==5.0.0.93
+numpy==2.3.5
+Pillow==12.3.0
+lap==0.5.14
