@@ -746,7 +746,7 @@ export default function StaffAttendancePage() {
                   </header>
                   <p>
                     Người thực hiện:{" "}
-                    {entry.performedByUsername || entry.performedByUserId} ·
+                    {entry.performedByUsername || "Chưa có thông tin"} ·
                     Cách ghi nhận: {sourceLabel(entry.method)}
                   </p>
                   <p>Lý do: {entry.reason || "Không có lý do được lưu"}</p>

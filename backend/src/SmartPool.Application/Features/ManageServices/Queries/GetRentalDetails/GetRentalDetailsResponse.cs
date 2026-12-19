@@ -35,11 +35,13 @@ public sealed class RentalTransactionDetails
     public Guid Id { get; set; }
     public string Kind { get; set; } = string.Empty;
     public Guid? ProductId { get; set; }
+    public string? ProductName { get; set; }
     public decimal FeeAmount { get; set; }
     public decimal DepositAmount { get; set; }
     public decimal RefundAmount { get; set; }
     public decimal RetainedAmount { get; set; }
     public Guid ConfirmedByUserId { get; set; }
+    public string? ConfirmedByUserName { get; set; }
     public DateTime ConfirmedAtUtc { get; set; }
     public string? Reason { get; set; }
 }

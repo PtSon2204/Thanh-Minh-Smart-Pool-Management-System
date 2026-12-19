@@ -30,6 +30,7 @@ import IncidentStatisticsPage from "../pages/admin/statistics/IncidentStatistics
 import RevenueStatisticsPage from "../pages/admin/statistics/RevenueStatisticsPage";
 import RentalStatisticsPage from "../pages/admin/statistics/RentalStatisticsPage";
 import StaffProfilesPage from "../pages/admin/staff/StaffProfilesPage";
+import StaffLeaveRequestsPage from "../pages/admin/staff/StaffLeaveRequestsPage";
 import ShiftManagementPage from "../pages/admin/staff/ShiftManagementPage";
 import StaffSchedulePage from "../pages/admin/staff/StaffSchedulePage";
 import OperationalTasksPage from "../pages/admin/staff/OperationalTasksPage";
@@ -199,6 +200,7 @@ const router = createBrowserRouter([{ element: <SessionBoundary />, children: [
                 ),
               },
               { path: "staff/shifts", element: <ShiftManagementPage /> },
+              { path: "staff/leave-requests", element: <StaffLeaveRequestsPage /> },
               { path: "notifications", element: <NotificationPage /> },
               {
                 path: "statistics/user-count",

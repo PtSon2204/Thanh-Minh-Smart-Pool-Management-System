@@ -115,7 +115,7 @@ export default function PaymentDetailModal({ paymentId, open, onCancel }) {
       width: 110,
       render: (st) => (
         <Tag color={st === 'ACTIVE' ? 'success' : 'default'}>
-          {st === 'ACTIVE' ? 'Hoạt động' : st}
+          {({ ACTIVE: 'Hoạt động', INACTIVE: 'Không hoạt động', USED: 'Đã sử dụng', CANCELLED: 'Đã hủy', EXPIRED: 'Hết hạn' })[st] || 'Chưa xác định'}
         </Tag>
       ),
     },
@@ -182,7 +182,7 @@ export default function PaymentDetailModal({ paymentId, open, onCancel }) {
                     <MoneyCollectOutlined style={{ color: '#16a34a' }} />
                   )}
                   <Text strong>
-                    {isTransfer ? 'Chuyển khoản' : data.paymentMethod === 'MANUAL' ? 'Nhân viên xác nhận' : data.paymentMethod === 'CASH' ? 'Tiền mặt' : data.paymentMethod}
+                    {isTransfer ? 'Chuyển khoản' : data.paymentMethod === 'MANUAL' ? 'Nhân viên xác nhận' : data.paymentMethod === 'CASH' ? 'Tiền mặt' : 'Chưa xác định'}
                   </Text>
                 </Space>
               </Descriptions.Item>

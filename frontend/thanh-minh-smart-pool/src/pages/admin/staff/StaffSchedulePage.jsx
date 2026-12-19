@@ -700,7 +700,7 @@ export default function StaffSchedulePage() {
             />
           )}
       </section>
-      {canRead && <LeaveRequests admin={isAdmin} assignments={visibleItems} employees={roster.data || []} sessionUserId={session?.id} />}
+      {canRead && !isAdmin && <LeaveRequests admin={false} assignments={visibleItems} employees={roster.data || []} sessionUserId={session?.id} />}
       {roster.isError && (
         <Alert
           className="staff-schedule-alert"
