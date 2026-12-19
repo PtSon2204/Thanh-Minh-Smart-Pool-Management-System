@@ -124,11 +124,39 @@ public sealed partial class ServiceOperations
         var transactions = await _context.RentalTransactions.AsNoTracking()
             .Where(item => item.OrderId == query.OrderId && (item.Kind == "Collection" || item.ProductId == query.ProductId))
             .OrderBy(item => item.ConfirmedAtUtc).ThenBy(item => item.Id)
-            .Select(item => new RentalTransactionDetails { Id = item.Id, Kind = item.Kind, ProductId = item.ProductId, FeeAmount = item.FeeAmount, DepositAmount = item.DepositAmount, RefundAmount = item.RefundAmount, RetainedAmount = item.RetainedAmount, RefundMethod = item.RefundMethod,
+            .Select(item => new
+            {
+                item.Id, item.Kind, item.ProductId, item.FeeAmount, item.DepositAmount, item.RefundAmount, item.RetainedAmount,
+                item.RefundMethod,
                 CollectionMethod = item.Kind == "Collection" ? _context.Payments.Where(payment => payment.Id == item.PaymentId).Select(payment => payment.PaymentMethod).FirstOrDefault() : null,
-                ConfirmedByUserId = item.ConfirmedByUserId, ConfirmedAtUtc = item.ConfirmedAtUtc, Reason = item.Reason })
+                item.ConfirmedByUserId, item.ConfirmedAtUtc, item.Reason
+            })
             .ToListAsync(cancellationToken);
-        var collection = transactions.SingleOrDefault(item => item.Kind == "Collection");
+        var confirmerIds = transactions.Select(item => item.ConfirmedByUserId).Distinct().ToArray();
+        var confirmerNames = confirmerIds.Length == 0
+            ? new Dictionary<Guid, string?>()
+            : await _context.Users.AsNoTracking()
+                .Where(user => confirmerIds.Contains(user.Id))
+                .Select(user => new
+                {
+                    user.Id,
+                    Name = user.UserProfile != null && !string.IsNullOrWhiteSpace(user.UserProfile.FullName)
+                        ? user.UserProfile.FullName : user.Username
+                })
+                .ToDictionaryAsync(user => user.Id, user => user.Name, cancellationToken);
+        var productName = rentals[0].ProductName;
+        var transactionDetails = transactions.Select(item => new RentalTransactionDetails
+        {
+            Id = item.Id, Kind = item.Kind, ProductId = item.ProductId,
+            ProductName = item.ProductId.HasValue ? productName : null,
+            FeeAmount = item.FeeAmount, DepositAmount = item.DepositAmount,
+            RefundAmount = item.RefundAmount, RetainedAmount = item.RetainedAmount,
+            RefundMethod = item.RefundMethod, CollectionMethod = item.CollectionMethod,
+            ConfirmedByUserId = item.ConfirmedByUserId,
+            ConfirmedByUserName = confirmerNames.GetValueOrDefault(item.ConfirmedByUserId),
+            ConfirmedAtUtc = item.ConfirmedAtUtc, Reason = item.Reason
+        }).ToList();
+        var collection = transactionDetails.SingleOrDefault(item => item.Kind == "Collection");
         return new GetRentalDetailsResponse
         {
             OrderId = query.OrderId,
@@ -152,7 +180,7 @@ public sealed partial class ServiceOperations
             DamagedQuantity = rentals.Count(rental => rental.Status == "Damaged"),
             LostQuantity = rentals.Count(rental => rental.Status == "Lost"),
             ResolvedQuantity = rentals.Count(rental => rental.Status is "Returned" or "Damaged" or "Lost"),
-            Transactions = transactions,
+            Transactions = transactionDetails,
             OutstandingRentalIds = outstanding,
             Rentals = rentals.Select(rental => new RentalRecordDetails
             {

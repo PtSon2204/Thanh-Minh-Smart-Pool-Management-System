@@ -33,8 +33,8 @@ export default function AccountRentalHistory({ accountId, audience, active = tru
     { title: "Thời gian thuê", dataIndex: "rentTime", key: "rentTime", render: showDate },
     { title: "Thời gian trả", dataIndex: "returnTime", key: "returnTime", render: showDate },
     { title: "Số lượng", key: "quantity", render: (_, row) => <span>{row.outstandingQuantity} còn · {row.returnedQuantity} trả · {row.damagedQuantity} hỏng · {row.lostQuantity} mất <small>(tổng {row.quantity})</small></span> },
-    { title: "Trạng thái thuê", dataIndex: "status", key: "status", render: (value) => <Tag color={statusColors[value]}>{statusLabels[value] || value || "—"}</Tag> },
-    { title: "Trạng thái đơn", dataIndex: "orderStatus", key: "orderStatus", render: (value) => <Tag>{statusLabels[value] || value || "—"}</Tag> },
+    { title: "Trạng thái thuê", dataIndex: "status", key: "status", render: (value) => <Tag color={statusColors[value]}>{statusLabels[value] || "Chưa xác định"}</Tag> },
+    { title: "Trạng thái đơn", dataIndex: "orderStatus", key: "orderStatus", render: (value) => <Tag>{statusLabels[value] || "Chưa xác định"}</Tag> },
     { title: "Phí thuê", dataIndex: "rentalFeeTotal", key: "rentalFeeTotal", render: showMoney },
     { title: "Tiền cọc", dataIndex: "depositAmount", key: "depositAmount", render: showMoney },
   ];

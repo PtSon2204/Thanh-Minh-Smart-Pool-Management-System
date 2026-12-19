@@ -78,17 +78,16 @@ const taskTypeLabel = (type) =>
     EquipmentChecklist: "Kiểm tra thiết bị",
     Cleaning: "Xử lý chất lượng nước",
   })[type] ||
-  type ||
-  "Công việc";
+  "Công việc khác";
 const taskStatus = (status) =>
   ({
     Scheduled: ["Đã lên lịch", "processing"],
     Unassigned: ["Chưa phân công", "warning"],
-    InProgress: ["Đang xử lý", "processing"],
-    Completed: ["Hoàn tất", "success"],
+    InProgress: ["Đang thực hiện", "processing"],
+    Completed: ["Hoàn thành", "success"],
     Cancelled: ["Đã hủy", "default"],
     Absent: ["Vắng mặt", "default"],
-  })[status] || [status, "default"];
+  })[status] || ["Chưa xác định", "default"];
 const terminal = (status) => status === "Completed" || status === "Cancelled";
 
 export default function OperationalTasksPage() {

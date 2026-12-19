@@ -5,10 +5,28 @@ import dayjs from "dayjs";
 import staffService from "../services/staffService";
 import { invalidateStaffScheduling } from "../hooks/useStaffs";
 import TaskChanges from "./TaskChanges";
+import {
+  leaveStatusColor,
+  leaveStatusLabel,
+} from "../staffStatusUi";
 
-const labels = { Pending: "Chờ duyệt", Approved: "Đã duyệt", Rejected: "Từ chối" };
-const colors = { Pending: "processing", Approved: "success", Rejected: "default" };
+const statusValues = ["Pending", "Approved", "Rejected"];
 const errorText = (error) => error?.response?.data?.message || error?.response?.data?.detail || "Không thể thực hiện. Vui lòng thử lại.";
+
+function shiftScopeText(row, assignments) {
+  const fromRequest = (row.shifts || []).map((shift) =>
+    shift.shiftName
+      ? `${shift.shiftName}${shift.startTime && shift.endTime ? ` (${shift.startTime.slice(0, 5)}–${shift.endTime.slice(0, 5)})` : ""}`
+      : "Chưa có thông tin ca",
+  );
+  if (fromRequest.length) return fromRequest.join(", ");
+  return (row.employeeShiftIds || []).map((id) => {
+    const shift = assignments.find((item) => item.id === id);
+    return shift
+      ? `${shift.shiftName} (${shift.startTime?.slice(0, 5)}–${shift.endTime?.slice(0, 5)})`
+      : "Chưa có thông tin ca";
+  }).join(", ");
+}
 
 export default function LeaveRequests({ admin, assignments = [], employees = [], sessionUserId }) {
   const client = useQueryClient();
@@ -33,11 +51,11 @@ export default function LeaveRequests({ admin, assignments = [], employees = [],
   const scheduled = assignments.filter((item) => item.status === "Scheduled" && !item.localId && item.employeeId === sessionUserId);
   const dates = [...new Set(scheduled.map((item) => item.workDate))].sort();
   const columns = [
-    ...(admin ? [{ title: "Nhân viên", key: "employee", render: (_, row) => row.employeeName || row.employeeId }] : []),
+    ...(admin ? [{ title: "Nhân viên", key: "employee", render: (_, row) => row.employeeName || "Chưa có thông tin" }] : []),
     { title: "Ngày", dataIndex: "requestedDate", render: (value) => dayjs(value).format("DD/MM/YYYY") },
-    { title: "Phạm vi", key: "scope", render: (_, row) => <>{row.scope === "Day" ? "Cả ngày" : "Một ca"}<br /><Typography.Text type="secondary">{(row.employeeShiftIds || []).map((id) => { const shift = assignments.find((item) => item.id === id); return shift ? `${shift.shiftName} (${shift.startTime?.slice(0, 5)}–${shift.endTime?.slice(0, 5)})` : id; }).join(", ")}</Typography.Text></> },
+    { title: "Phạm vi", key: "scope", render: (_, row) => <>{row.scope === "Day" ? "Cả ngày" : "Một ca"}<br /><Typography.Text type="secondary">{shiftScopeText(row, assignments)}</Typography.Text></> },
     { title: "Lý do", dataIndex: "reason" },
-    { title: "Trạng thái", dataIndex: "status", render: (value) => <Tag color={colors[value]}>{labels[value] || value}</Tag> },
+    { title: "Trạng thái", dataIndex: "status", render: (value) => <Tag color={leaveStatusColor(value)}>{leaveStatusLabel(value)}</Tag> },
     ...(admin ? [{ title: "Quyết định", key: "actions", render: (_, row) => row.status === "Pending" ? <Space wrap>
       <Popconfirm title="Duyệt yêu cầu này?" description="Ca liên quan sẽ được xử lý theo lịch hiện tại." onConfirm={() => decide.mutate({ id: row.id, decision: "Approve" })}><Button size="small" type="primary" disabled={decide.isPending}>Duyệt</Button></Popconfirm>
       <Popconfirm title="Từ chối yêu cầu này?" onConfirm={() => decide.mutate({ id: row.id, decision: "Reject" })}><Button size="small" disabled={decide.isPending}>Từ chối</Button></Popconfirm>
@@ -61,13 +79,13 @@ export default function LeaveRequests({ admin, assignments = [], employees = [],
       </Form>
     </>}
     {admin && <Space wrap style={{ marginBottom: 12 }}>
-      <Select allowClear placeholder="Tất cả trạng thái" aria-label="Lọc trạng thái yêu cầu" style={{ width: 170 }} value={status} onChange={(value) => { setStatus(value); setPageIndex(1); }} options={Object.entries(labels).map(([value, label]) => ({ value, label }))} />
+      <Select allowClear placeholder="Tất cả trạng thái" aria-label="Lọc trạng thái yêu cầu" style={{ width: 170 }} value={status} onChange={(value) => { setStatus(value); setPageIndex(1); }} options={statusValues.map((value) => ({ value, label: leaveStatusLabel(value) }))} />
       <DatePicker placeholder="Ngày yêu cầu" value={date ? dayjs(date) : null} onChange={(value) => { setDate(value?.format("YYYY-MM-DD")); setPageIndex(1); }} />
       <DatePicker.RangePicker value={dateRange} onChange={(value) => { setDateRange(value); setPageIndex(1); }} placeholder={["Từ ngày", "Đến ngày"]} />
       <Select allowClear showSearch optionFilterProp="label" placeholder="Nhân viên" style={{ width: 220 }} value={employeeId} onChange={(value) => { setEmployeeId(value); setPageIndex(1); }} options={employees.map((item) => ({ value: item.employeeId, label: item.name }))} />
     </Space>}
     {decide.isError && <Alert type="error" showIcon message={errorText(decide.error)} />}
-    {result && <><Alert type="success" showIcon message={`Yêu cầu: ${labels[result.status] || result.status}`} /><TaskChanges changes={result.taskChanges} /></>}
+    {result && <><Alert type="success" showIcon message={`Yêu cầu: ${leaveStatusLabel(result.status)}`} /><TaskChanges changes={result.taskChanges} /></>}
     {requests.isError ? <Alert type="error" showIcon message="Không tải được yêu cầu Nghỉ/Bận." description={errorText(requests.error)} action={<Button onClick={() => requests.refetch()}>Thử lại</Button>} /> :
       <Table rowKey="id" size="small" loading={requests.isLoading} columns={columns} dataSource={requests.data?.items || []} scroll={{ x: "max-content" }} pagination={{ current: pageIndex, pageSize: 10, total: requests.data?.totalCount || 0, onChange: setPageIndex, showSizeChanger: false }} locale={{ emptyText: "Không có yêu cầu." }} />}
   </section>;

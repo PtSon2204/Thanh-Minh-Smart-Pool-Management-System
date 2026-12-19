@@ -178,7 +178,7 @@ export default function InvoicePrintPage() {
               <tbody>
                 <tr>
                   <td className="info-label">Mã đơn hàng:</td>
-                  <td className="info-value">{data.orderCode || data.orderId}</td>
+                  <td className="info-value">{data.orderCode || 'Chưa có thông tin'}</td>
                 </tr>
                 <tr>
                   <td className="info-label">Thời gian TT:</td>

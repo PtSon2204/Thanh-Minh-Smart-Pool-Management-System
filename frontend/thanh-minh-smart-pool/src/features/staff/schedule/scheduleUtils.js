@@ -77,9 +77,7 @@ export function statusLabel(value) {
       Present: "Có mặt",
       Completed: "Hoàn thành",
       Cancelled: "Đã hủy",
-    }[value] ||
-    value ||
-    "Chưa xác định"
+    }[value] || "Chưa xác định"
   );
 }
 

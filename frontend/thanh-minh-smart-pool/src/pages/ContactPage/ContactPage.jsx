@@ -236,7 +236,6 @@ export default function ContactPage() {
                       <option value="dat-ve">Đặt vé bơi / Mua vé tháng</option>
                       <option value="hoc-boi">Đăng ký lớp học bơi</option>
                       <option value="gop-y">Góp ý chất lượng dịch vụ</option>
-                      <option value="su-co">Báo sự cố &amp; Hỗ trợ kỹ thuật</option>
                       <option value="khac">Chủ đề khác</option>
                     </select>
                   </div>

@@ -52,7 +52,7 @@ public sealed partial class StaffOperations
         context.StaffLeaveRequests.Add(requestEntity);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return ToLeaveRequestResponse(requestEntity, null);
+        return await WithShiftDetailsAsync(ToLeaveRequestResponse(requestEntity, null), cancellationToken);
     }
 
     public async Task<PagedResponse<StaffLeaveRequestResponse>> ListMyStaffLeaveRequestsAsync(
@@ -66,7 +66,7 @@ public sealed partial class StaffOperations
             .Skip((page.Page - 1) * page.PageSize).Take(page.PageSize).ToListAsync(cancellationToken);
         return new PagedResponse<StaffLeaveRequestResponse>
         {
-            Items = rows.Select(item => ToLeaveRequestResponse(item, null)).ToList(),
+            Items = await WithShiftDetailsAsync(rows.Select(item => ToLeaveRequestResponse(item, null)).ToList(), cancellationToken),
             TotalCount = total, PageIndex = page.Page, PageSize = page.PageSize
         };
     }
@@ -87,11 +87,16 @@ public sealed partial class StaffOperations
             .Skip((page.Page - 1) * page.PageSize).Take(page.PageSize)
             .Join(context.Employees.AsNoTracking().Include(employee => employee.User).ThenInclude(user => user.UserProfile),
                 leave => leave.EmployeeId, employee => employee.UserId,
-                (leave, employee) => new { Leave = leave, EmployeeName = employee.User.UserProfile == null ? null : employee.User.UserProfile.FullName })
+                (leave, employee) => new
+                {
+                    Leave = leave,
+                    EmployeeName = employee.User.UserProfile != null && !string.IsNullOrWhiteSpace(employee.User.UserProfile.FullName)
+                        ? employee.User.UserProfile.FullName : employee.User.Username
+                })
             .ToListAsync(cancellationToken);
         return new PagedResponse<StaffLeaveRequestResponse>
         {
-            Items = rows.Select(item => ToLeaveRequestResponse(item.Leave, item.EmployeeName)).ToList(),
+            Items = await WithShiftDetailsAsync(rows.Select(item => ToLeaveRequestResponse(item.Leave, item.EmployeeName)).ToList(), cancellationToken),
             TotalCount = total, PageIndex = page.Page, PageSize = page.PageSize
         };
     }
@@ -109,7 +114,7 @@ public sealed partial class StaffOperations
         if (item.Status == desiredStatus)
         {
             await transaction.CommitAsync(cancellationToken);
-            return ToLeaveRequestResponse(item, null);
+            return await WithShiftDetailsAsync(ToLeaveRequestResponse(item, null), cancellationToken);
         }
         if (item.Status != "Pending")
             throw new StaffConflictException("Yêu cầu đã được xử lý bằng một quyết định khác.");
@@ -148,8 +153,32 @@ public sealed partial class StaffOperations
         item.DecisionAtUtc = timeProvider.GetUtcNow().UtcDateTime;
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return ToLeaveRequestResponse(item, null) with { TaskChanges = taskChanges };
+        return await WithShiftDetailsAsync(ToLeaveRequestResponse(item, null) with { TaskChanges = taskChanges }, cancellationToken);
     }
+
+    private sealed record LeaveShiftInfo(string ShiftName, TimeOnly StartTime, TimeOnly EndTime, DateOnly WorkDate);
+
+    private async Task<List<StaffLeaveRequestResponse>> WithShiftDetailsAsync(
+        List<StaffLeaveRequestResponse> items, CancellationToken cancellationToken)
+    {
+        var ids = items.SelectMany(item => item.EmployeeShiftIds).Distinct().ToArray();
+        var shifts = ids.Length == 0
+            ? new Dictionary<Guid, LeaveShiftInfo>()
+            : await context.EmployeeShifts.AsNoTracking().Where(item => ids.Contains(item.Id))
+                .Select(item => new { item.Id, item.WorkDate, item.Shift.Name, item.Shift.StartTime, item.Shift.EndTime })
+                .ToDictionaryAsync(item => item.Id,
+                    item => new LeaveShiftInfo(item.Name, item.StartTime, item.EndTime, item.WorkDate), cancellationToken);
+        return items.Select(item => item with
+        {
+            Shifts = item.EmployeeShiftIds.Select(id => shifts.TryGetValue(id, out var shift)
+                ? new StaffLeaveShiftView(id, shift.ShiftName, shift.StartTime, shift.EndTime, shift.WorkDate)
+                : new StaffLeaveShiftView(id, null, null, null, null)).ToList()
+        }).ToList();
+    }
+
+    private async Task<StaffLeaveRequestResponse> WithShiftDetailsAsync(
+        StaffLeaveRequestResponse item, CancellationToken cancellationToken) =>
+        (await WithShiftDetailsAsync([item], cancellationToken))[0];
 
     private static StaffLeaveRequestResponse ToLeaveRequestResponse(StaffLeaveRequest item, string? employeeName) =>
         new(item.Id, item.EmployeeId, employeeName, item.Scope, item.RequestedDate,

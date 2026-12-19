@@ -35,7 +35,7 @@
 .my-order-meta span:first-child { display: inline-flex; align-items: center; gap: 6px; }
 .my-order-quantity { padding: 3px 9px; border: 1px solid #dce6e9; border-radius: 999px; color: #53707c; font-weight: 700; }
 .my-order-total { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 7px; }
-.my-order-total > strong { color: #17364c; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(22px, 3vw, 30px); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.my-order-total > strong { color: #17364c; font-family: var(--sans, 'Open Sans', system-ui, -apple-system, Roboto, sans-serif); font-size: clamp(22px, 3vw, 30px); font-weight: 800; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .my-order-status-tag { margin: 0; padding: 3px 11px; border: 1px solid currentColor; border-radius: 999px; background: #fff; font-size: 10px; font-weight: 800; letter-spacing: .06em; }
 .my-order-status-tag.pending { color: #db6710; }
 .my-order-status-tag.complete { color: #16805e; }

@@ -2,9 +2,7 @@ import { Alert, Descriptions, Typography } from "antd";
 import {
   contractDays,
   employmentTypes,
-  formatHours,
   shiftLabel,
-  weeklyHours,
 } from "../contracts/contractUi";
 import dayjs from "dayjs";
 import { formatOnboardingDate, vietnamToday } from "../staffUi";
@@ -37,10 +35,7 @@ export default function ContractTermsSummary({ contract, shifts = [] }) {
         <Descriptions.Item label="Loại hợp đồng">
           {employmentTypes.find(
             (item) => item.value === contract.employmentType,
-          )?.label || contract.employmentType}
-        </Descriptions.Item>
-        <Descriptions.Item label="Giờ dự kiến mỗi tuần">
-          {formatHours(weeklyHours(contract.weeklyPattern, shifts))}
+          )?.label || "Chưa có thông tin"}
         </Descriptions.Item>
         <Descriptions.Item label="Ngày bắt đầu">
           {formatOnboardingDate(contract.startDate)}
@@ -90,8 +85,8 @@ export default function ContractTermsSummary({ contract, shifts = [] }) {
         description={`Hợp đồng bao gồm cả ngày bắt đầu và ngày kết thúc. Nếu duyệt hoặc thay đổi hôm nay, chỉ sinh lịch từ ${dayjs(vietnamToday()).add(1, "day").format("DD/MM/YYYY")} trở đi (giờ Việt Nam), trong thời hạn hợp đồng. Không sinh bù cho hôm nay hoặc quá khứ.`}
       />
       <Typography.Paragraph type="secondary">
-        Nhân viên chỉ xem điều khoản này. Chỉnh sửa hồ sơ pháp lý không thay đổi
-        hợp đồng hoặc lịch tuần.
+        Chỉnh sửa lịch làm việc được thực hiện trong mục cập nhật hồ sơ nhân
+        viên.
       </Typography.Paragraph>
     </section>
   );
