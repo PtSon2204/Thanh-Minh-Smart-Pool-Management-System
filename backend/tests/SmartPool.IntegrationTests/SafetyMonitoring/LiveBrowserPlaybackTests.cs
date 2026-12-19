@@ -74,7 +74,7 @@ public sealed partial class SafetyMonitoringTests
                 await Task.Delay(250);
             }
 
-            var diagnostics = ids.Select(id => new { id, stream = cameras.GetStatus(id).State, captured = frames.Capture(id) != null, analysis = state.Get(id).State, monitoring.MaxLiveCameras, worker = app.Services.GetServices<IHostedService>().OfType<LiveMonitoringWorker>().Single().ExecuteTask?.Status.ToString() }).ToArray();
+            var diagnostics = ids.Select(id => new { id, stream = cameras.GetStatus(id).State, smoothPlayback = cameras.GetStatus(id).SmoothPlayback, captured = frames.Capture(id) != null, analysis = state.Get(id).State, monitoring.MaxLiveCameras, worker = app.Services.GetServices<IHostedService>().OfType<LiveMonitoringWorker>().Single().ExecuteTask?.Status.ToString() }).ToArray();
             await File.WriteAllTextAsync(Path.Combine(RepositoryRoot(), "backend/.test-runtime/fluid-server-diagnostics.json"), JsonSerializer.Serialize(diagnostics));
             Assert.Equal(ids.Count, observed.Count);
             var start = new ProcessStartInfo("node")

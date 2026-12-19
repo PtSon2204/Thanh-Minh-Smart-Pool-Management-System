@@ -11,7 +11,8 @@ using SmartPool.Infrastructure.SafetyMonitoring;
 
 namespace SmartPool.Infrastructure.Cameras;
 
-public sealed class CameraStreamService(CameraService cameras, IOptions<CameraOptions> options, CameraAnalysisState? analysis = null) : BackgroundService, ICameraStreamService
+public sealed class CameraStreamService(CameraService cameras, IOptions<CameraOptions> options,
+    CameraAnalysisState? analysis = null, ICameraFrameSource? decodedFrames = null) : BackgroundService, ICameraStreamService
 {
     private readonly SemaphoreSlim gate = new(1);
     private readonly PortRange ports = new(options.Value.WebRtc.PortRangeStart, options.Value.WebRtc.PortRangeEnd);
@@ -111,12 +112,17 @@ public sealed class CameraStreamService(CameraService cameras, IOptions<CameraOp
                     "packetization-mode=1;profile-level-id=42e01f;level-asymmetry-allowed=1"), MediaStreamStatusEnum.SendOnly));
                 if (peer.setRemoteDescription(new RTCSessionDescriptionInit { type = RTCSdpType.offer, sdp = offer.Sdp }) != SetDescriptionResultEnum.OK)
                     throw new CameraConnectionException("InvalidOffer", "Không thể kết nối đến camera");
-                var paired = offer.Analysis && (!offer.Smooth || !cameras.GetStatus(equipmentId).SmoothPlayback);
+                var passthrough = cameras.GetStatus(equipmentId).SmoothPlayback;
+                // RTP-capable viewers must not wait for AI, including H.265 cameras.
+                // Hosts without the shared decoder retain the existing paired fallback.
+                var paired = offer.Analysis && (!offer.Smooth || !passthrough && decodedFrames == null);
                 var sourceKey = (equipmentId, paired);
                 if (!sources.TryGetValue(sourceKey, out var source))
                 {
                     source = paired ? new CameraAnalysisVideoSource(analysis!, equipmentId, options.Value)
-                        : new CameraWebRtcSource(cameras, equipmentId, options.Value);
+                        : !passthrough && decodedFrames != null
+                            ? new CameraDecodedVideoSource(decodedFrames, equipmentId, options.Value)
+                            : new CameraWebRtcSource(cameras, equipmentId, options.Value);
                     sources.Add(sourceKey, source);
                 }
                 viewer = new Viewer(equipmentId, owner, source, peer, paired);

@@ -23,7 +23,7 @@ public sealed class CameraEquipmentTests
     [InlineData("CAM-ST-006-01", false)]
     [InlineData("CAM-ST-006-02", true)]
     [Trait("SafetyScope", "true")]
-    [Trait("UseCase", "SC-68")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task RealRtsp_ValidatesDecodedFramePersistsEncryptedConfigurationRejectsDuplicateAndReportsDisconnect(string testCaseId, bool hevc)
     {
@@ -122,7 +122,7 @@ public sealed class CameraEquipmentTests
     [InlineData("CAM-ST-008-01", false)]
     [InlineData("CAM-ST-008-02", true)]
     [Trait("SafetyScope", "true")]
-    [Trait("UseCase", "SC-68")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task RealRtsp_StoredConfigurationRestoresOneSharedConnection(string testCaseId, bool hevc)
     {

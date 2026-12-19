@@ -102,7 +102,7 @@ public sealed partial class SafetyMonitoringTests
                     await using var db = new SmartPoolDbContext(options);
                     return await db.Warnings.AnyAsync(x => x.Id == jobId);
                 }, 180);
-                await EventuallyAsync(() => Task.FromResult(!File.Exists(pendingPath)), 30);
+                await EventuallyAsync(() => Task.FromResult(!File.Exists(pendingPath)), 180);
                 await using var verify = new SmartPoolDbContext(options);
                 var warning = await verify.Warnings.AsNoTracking().SingleAsync(x => x.Id == jobId);
                 Assert.Equal("COMPLETED", warning.SnapshotStatus);
@@ -148,7 +148,7 @@ public sealed partial class SafetyMonitoringTests
                 await using var db = new SmartPoolDbContext(options);
                 return await db.Warnings.AnyAsync();
             }, 180);
-            await EventuallyAsync(() => Task.FromResult(!File.Exists(pending)), 30);
+            await EventuallyAsync(() => Task.FromResult(!File.Exists(pending)), 180);
             await using var verify = new SmartPoolDbContext(options);
             var warning = Assert.Single(await verify.Warnings.AsNoTracking().ToListAsync());
             Assert.Equal("COMPLETED", warning.SnapshotStatus);

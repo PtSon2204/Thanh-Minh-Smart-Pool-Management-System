@@ -46,7 +46,7 @@ public sealed partial class SafetyMonitoringTests
             ["SafetyMonitoring:Enabled"] = native.ToString(),
             ["SafetyMonitoring:PythonPath"] = snapshotPython ?? Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON"),
             ["SafetyMonitoring:WorkerPath"] = Path.Combine(RepositoryRoot(), "backend", "ai", "worker.py"),
-            ["SafetyMonitoring:ModelPath"] = Path.Combine(RepositoryRoot(), "model", "best.onnx"),
+            ["SafetyMonitoring:ModelPath"] = Path.Combine(RepositoryRoot(), "model", "V7_best.onnx"),
             ["SafetyMonitoring:FontPath"] = Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_FONT"),
             ["SafetyMonitoring:StoragePath"] = Path.Combine(RepositoryRoot(), "backend", ".test-runtime", "jobs", database),
             ["CameraSettings:FfmpegPath"] = Environment.GetEnvironmentVariable("SMARTPOOL_CAMERA_TEST_FFMPEG")
@@ -410,8 +410,8 @@ public sealed partial class SafetyMonitoringTests
                 await Task.Delay(1000);
                 warning = await db.Warnings.AsNoTracking().SingleOrDefaultAsync();
             }
-            while (DateTime.UtcNow < deadline && warning == null);
-            if (warning == null)
+            while (DateTime.UtcNow < deadline && warning?.ImageUrl?.StartsWith("https://res.cloudinary.com/", StringComparison.Ordinal) != true);
+            if (warning?.ImageUrl?.StartsWith("https://res.cloudinary.com/", StringComparison.Ordinal) != true)
             {
                 // Preserve the durable outbox state as evidence before failing.
                 var diagnostics = Path.Combine(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS") ?? Path.Combine(RepositoryRoot(), "backend", ".test-runtime"), "cloudinary-timeout.json");

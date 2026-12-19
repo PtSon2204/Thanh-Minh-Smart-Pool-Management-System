@@ -20,7 +20,7 @@ public sealed partial class SafetyMonitoringTests
             Enabled = true,
             PythonPath = Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON")!,
             WorkerPath = Path.Combine(RepositoryRoot(), "backend/ai/worker.py"),
-            ModelPath = Path.Combine(RepositoryRoot(), "model/best.onnx"),
+            ModelPath = Path.Combine(RepositoryRoot(), "model/V7_best.onnx"),
             FontPath = Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_FONT")!
         };
         var type = typeof(CameraAnalysisState).Assembly.GetType("SmartPool.Infrastructure.SafetyMonitoring.AiWorkerClient")!;

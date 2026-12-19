@@ -24,7 +24,7 @@ class WorkerSmokeTests(unittest.TestCase):
         image = cv2.resize(image, (1280, 720))
         ok, jpeg = cv2.imencode(".jpg", image)
         self.assertTrue(ok)
-        process = subprocess.Popen([sys.executable, "-u", str(ROOT / "backend/ai/worker.py"), str(ROOT / "model/best.onnx"),
+        process = subprocess.Popen([sys.executable, "-u", str(ROOT / "backend/ai/worker.py"), str(ROOT / "model/V7_best.onnx"),
                                    "C:/Windows/Fonts/arial.ttf"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         def receive():
             response = json.loads(process.stdout.readline())
@@ -35,7 +35,15 @@ class WorkerSmokeTests(unittest.TestCase):
             process.stdin.flush()
             return receive()
         try:
-            self.assertTrue(receive()["ready"])
+            ready = receive()
+            self.assertTrue(ready["ready"])
+            self.assertTrue(ready["providers"])
+            self.assertGreaterEqual(ready["inferenceThreads"], 1)
+            self.assertEqual(sys.executable.lower(), ready["pythonExecutable"].lower())
+            self.assertGreater(ready["modelInputSize"], 0)
+            if "DmlExecutionProvider" in os.environ.get("SAFETY_ORT_PROVIDER", ""):
+                self.assertIn("DmlExecutionProvider", ready["providers"])
+                self.assertEqual(int(os.environ.get("SAFETY_ORT_DML_DEVICE_ID", "0")), ready["directMlDeviceId"])
             for index in range(3):
                 payload = jpeg.tobytes()
                 detected = send({"op": "infer", "key": "binary-camera", "jpegLength": len(payload), "resetTracker": index == 0}, payload)
@@ -77,7 +85,7 @@ class WorkerSmokeTests(unittest.TestCase):
         image = cv2.imread(str(ROOT / "frontend/thanh-minh-smart-pool/src/assets/anh-be-boi.jpg"))
         self.assertIsNotNone(image)
         image = cv2.resize(image, (640, 360))
-        process = subprocess.Popen([sys.executable, "-u", str(ROOT / "backend/ai/worker.py"), str(ROOT / "model/best.onnx"),
+        process = subprocess.Popen([sys.executable, "-u", str(ROOT / "backend/ai/worker.py"), str(ROOT / "model/V7_best.onnx"),
                                    "C:/Windows/Fonts/arial.ttf"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         def receive():
             result = json.loads(process.stdout.readline())

@@ -99,9 +99,11 @@ public sealed partial class SafetyMonitoringTests
         Process? browser=null;Task<string>? stdout=null,stderr=null;
         using var http=new HttpClient {BaseAddress=new(app.Urls.Single())};http.DefaultRequestHeaders.Authorization=new("Bearer",await TokenAsync(app,"LIFEGUARD"));
         Guid? alertId=null;var end=critical?5:2;
+        RiskDecision[] startupRisks=[];TrackedDetection[] startupDetections=[];
         async Task Observe(double seconds,string? label){
             var detections=label==null?Array.Empty<TrackedDetection>():[new TrackedDetection("aisr-person",label,.99,[.1,.1,.3,.5])];
             var decisions=engine.Observe(seconds,detections);
+            startupRisks=decisions.ToArray();startupDetections=detections;
             foreach(var decision in decisions){using var scope=app.Services.CreateScope();alertId=(await scope.ServiceProvider.GetRequiredService<ISafetyMonitoringService>().RecordAsync(new(cameraId,decision,.99,DateTime.UtcNow,"https://example.test/controlled-tracking.jpg"),default)).Alert.Id;}
             history.Add(new {seconds,label,decisions,active=engine.ActiveTrackIds()});
             analysis.Set(cameraId,$"observation-{seconds}",DateTimeOffset.UtcNow,decisions,[0xff,0xd8,0xff,0xd9],detections,trackingSession:"controlled-track-session",activeRiskTrackIds:engine.ActiveTrackIds());
@@ -110,9 +112,11 @@ public sealed partial class SafetyMonitoringTests
             for(var t=0;t<=end;t++)await Observe(t,"drowning");
             Assert.Contains("aisr-person",engine.ActiveTrackIds());
             browser=StartAisrBrowser(app.Urls.Single(),await TokenAsync(app,"ADMIN"),apiUserIds["ADMIN"],"tracking",caseOutput);stdout=browser.StandardOutput.ReadToEndAsync();stderr=browser.StandardError.ReadToEndAsync();
-            // Keep the current risk metadata fresh while the real frontend starts.
+            // Continue the positive controlled observations while the browser
+            // starts. Empty startup risks would begin the missing-evidence
+            // fallback before the interruption under test has even started.
             for(var i=0;i<300&&!File.Exists(Path.Combine(caseOutput,"browser-ready.json"));i++){
-                analysis.Set(cameraId,"startup-current-"+i,DateTimeOffset.UtcNow,[],[0xff,0xd8,0xff,0xd9],trackingSession:"controlled-track-session",activeRiskTrackIds:engine.ActiveTrackIds());await Task.Delay(200);
+                analysis.Set(cameraId,"startup-current-"+i,DateTimeOffset.UtcNow,startupRisks,[0xff,0xd8,0xff,0xd9],startupDetections,trackingSession:"controlled-track-session",activeRiskTrackIds:engine.ActiveTrackIds());await Task.Delay(200);
             }
             Assert.True(File.Exists(Path.Combine(caseOutput,"browser-ready.json")));
             await Observe(end+1,null);await Observe(end+10,null);

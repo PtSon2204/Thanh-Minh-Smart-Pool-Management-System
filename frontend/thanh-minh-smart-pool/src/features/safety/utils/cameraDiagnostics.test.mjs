@@ -1,7 +1,7 @@
 import { safetyTest } from '../../../testing/safetyCase.mjs'
 const test = safetyTest(import.meta.url)
 import assert from 'node:assert/strict'
-import { cameraDiagnostics, cameraDiagnosticsEnabled, CAMERA_DIAGNOSTICS_GROUP } from './cameraDiagnostics.js'
+import { cameraDiagnostics, cameraDiagnosticsEnabled, CAMERA_DIAGNOSTICS_GROUP, DiagnosticRingBuffer } from './cameraDiagnostics.js'
 import { CameraRiskFrameBuffer } from './cameraRiskFrameBuffer.js'
 
 const origin = Date.parse('2026-11-12T12:00:00Z')
@@ -9,6 +9,8 @@ const frame = (id, timestamp, box, extra = {}) => ({ state: 'Connected', frameId
   rtpTimestamp: timestamp, trackingSession: 'session', processedAt: new Date(origin + id * 100).toISOString(),
   observedAt: new Date(origin).toISOString(), serverTime: new Date(origin).toISOString(),
   risks: box ? [{ trackId: 7, episode: 1, severity: 'WARNING', box }] : [], ...extra })
+
+
 
 test('diagnostics are disabled by default and record nothing', () => {
   assert.equal(cameraDiagnosticsEnabled, false, 'The module must be off unless VITE_CAMERA_DIAGNOSTICS=true')
@@ -59,6 +61,19 @@ test('sampleWithDiagnostics never mutates the buffer: production sampler is unch
 })
 
 test('the bounded ring buffer accepts and clears bounded events', () => {
+  const diagnostics = new DiagnosticRingBuffer(true)
+  assert.equal(diagnostics.shouldSampleFrame('camera', 0, 'visible'), true)
+  assert.equal(diagnostics.shouldSampleFrame('camera', 16, 'visible'), false)
+  assert.equal(diagnostics.shouldSampleFrame('camera', 32, 'metadata-stale'), true)
+  assert.equal(diagnostics.shouldSampleFrame('camera', 48, 'visible'), true)
+  assert.equal(diagnostics.shouldSampleFrame('camera', 547, 'visible'), false)
+  assert.equal(diagnostics.shouldSampleFrame('camera', 548, 'visible'), true)
+  assert.equal(diagnostics.shouldSampleFrame('other', 49, 'visible'), true)
+  for (let index = 0; index < 600; index++) diagnostics.record('camera', { at: index })
+  assert.equal(diagnostics.snapshot('camera').length, 512)
+  diagnostics.clear('camera')
+  assert.equal(diagnostics.shouldSampleFrame('camera', 549, 'visible'), true)
+  assert.deepEqual(diagnostics.snapshot('camera'), [])
   // Disabled by default: recording is a no-op, snapshot stays empty.
   cameraDiagnostics.record('camera-x', { at: 1 })
   cameraDiagnostics.clear('camera-x')

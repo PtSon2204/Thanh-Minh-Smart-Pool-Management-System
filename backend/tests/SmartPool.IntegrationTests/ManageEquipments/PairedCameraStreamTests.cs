@@ -161,7 +161,7 @@ public sealed partial class CameraStreamEquipmentTests
         while (root != null && !File.Exists(Path.Combine(root.FullName, "README.md")))
             root = root.Parent;
         Assert.NotNull(root);
-        var monitoring = Options.Create(new MonitoringOptions { Enabled = true, PythonPath = Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON")!, WorkerPath = Path.Combine(root.FullName, "backend", "ai", "worker.py"), ModelPath = Path.Combine(root.FullName, "model", "best.onnx") });
+        var monitoring = Options.Create(new MonitoringOptions { Enabled = true, PythonPath = Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON")!, WorkerPath = Path.Combine(root.FullName, "backend", "ai", "worker.py"), ModelPath = Path.Combine(root.FullName, "model", "V7_best.onnx") });
         Assert.True(monitoring.Value.Configured);
         var analysis = new CameraAnalysisState(cameras, monitoring);
         var analyzedPixels = cameras.GetFrame(redId)!;

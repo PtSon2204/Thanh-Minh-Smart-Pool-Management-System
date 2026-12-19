@@ -43,7 +43,7 @@ function CameraCard({ camera, onEnlarge, highlighted, onRetry }) {
           camera.status !== 'Active' ? <Alert type="warning" title="Camera hiện không khả dụng" /> :
             <>
               {camera.connectionStatus !== 'Connected' && <Alert type="warning" title="Đang chờ camera kết nối lại" action={<Button onClick={onRetry}>Tải lại trạng thái</Button>} />}
-              {visible ? <CameraVideoPlayer equipment={camera} analysis smooth={camera.smoothPlayback} sampleRisks={sampleRisks} sampleRisksWithDiagnostics={sampleRisksWithDiagnostics} getPlayoutDelay={getPlayoutDelay} /> : <div className="monitor-video-placeholder">Camera AI tạm dừng</div>}
+              {visible ? <CameraVideoPlayer equipment={camera} analysis smooth sampleRisks={sampleRisks} sampleRisksWithDiagnostics={sampleRisksWithDiagnostics} getPlayoutDelay={getPlayoutDelay} /> : <div className="monitor-video-placeholder">Camera AI tạm dừng</div>}
             </>}
       </div>
       <div className="camera-card-foot" />

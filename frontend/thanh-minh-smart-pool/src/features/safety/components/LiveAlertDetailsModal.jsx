@@ -1,4 +1,5 @@
-import { Alert, Button, Collapse, Descriptions, Image, Modal, Space, Spin, Tag } from 'antd'
+import SafetySnapshotImage from './SafetySnapshotImage'
+import { Alert, Button, Collapse, Descriptions, Modal, Space, Spin, Tag } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { CameraVideoPlayer } from '../../equipments/components/CameraViewModal'
 import { useCameraList } from '../hooks/useCameraList'
@@ -40,7 +41,7 @@ export default function LiveAlertDetailsModal({ alert, onClose }) {
         : cameras.isError ? <Alert type="error" title="Không tải được camera"
           action={<Button onClick={() => cameras.refetch()}>Thử lại</Button>} />
           : canPlay ? <div className="safety-live-detail-video">
-            <CameraVideoPlayer key={camera.id} equipment={camera} analysis smooth={camera.smoothPlayback} sampleRisks={sampleRisks} sampleRisksWithDiagnostics={sampleRisksWithDiagnostics} getPlayoutDelay={getPlayoutDelay} />
+            <CameraVideoPlayer key={camera.id} equipment={camera} analysis smooth sampleRisks={sampleRisks} sampleRisksWithDiagnostics={sampleRisksWithDiagnostics} getPlayoutDelay={getPlayoutDelay} />
           </div> : <Alert type="warning" title="Camera hiện không khả dụng để phát LIVE. Có thể xem ảnh cảnh báo bên dưới." />}
       <Descriptions title="Thông tin cảnh báo" size="small" column={1} items={[
         { key: 'camera', label: 'Camera', children: current.cameraName || camera?.name || 'Camera' },
@@ -49,7 +50,7 @@ export default function LiveAlertDetailsModal({ alert, onClose }) {
         { key: 'time', label: 'Thời điểm phát hiện', children: new Date(current.observedAt || current.createdAt).toLocaleString('vi-VN') },
       ]} />
       {current.imageUrl && <Collapse size="small" items={[{ key: 'snapshot', label: 'Ảnh tại thời điểm phát hiện',
-        children: <Image src={current.imageUrl} alt="Ảnh camera tại thời điểm cảnh báo" width="100%" /> }]} />}
+        children: <SafetySnapshotImage src={current.imageUrl} alt="Ảnh camera tại thời điểm cảnh báo" width="100%" /> }]} />}
     </Space>
   </Modal>
 }

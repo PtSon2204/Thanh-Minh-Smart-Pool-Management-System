@@ -34,6 +34,11 @@ export function useCameraRisks(cameraId, enabled) {
     cameraDiagnostics.record(cameraId, { source, at: Date.now(),
       rtpTimestamp: incoming.rtpTimestamp ?? null, frameId: incoming.frameId ?? null,
       trackingSession: incoming.trackingSession ?? null, riskCount: incoming.activeRiskTrackIds?.length ?? 0,
+      observedAt: incoming.observedAt ?? null, processedAt: incoming.processedAt ?? null,
+      serverTime: incoming.serverTime ?? null,
+      inferenceMilliseconds: incoming.inferenceMilliseconds ?? null,
+      renderMilliseconds: incoming.renderMilliseconds ?? null,
+      analysisMilliseconds: incoming.analysisMilliseconds ?? null,
       rejected: Boolean(reason), reason })
     return merged
   }, [cameraId, frames])
@@ -78,7 +83,8 @@ export function useCameraRisks(cameraId, enabled) {
   // reason so the repro procedure can classify a disappearance. Bounded.
   const sampleRisksWithDiagnostics = useCallback(timestamp => {
     const result = frames.sampleWithDiagnostics(timestamp)
-    if (cameraDiagnostics.shouldSampleFrame(cameraId, Date.now())) {
+    const renderState = JSON.stringify([result.reason, result.risks.map(risk => [risk.trackId, risk.episode, risk.severity])])
+    if (cameraDiagnostics.shouldSampleFrame(cameraId, Date.now(), renderState)) {
       cameraDiagnostics.record(cameraId, { source: 'render', at: Date.now(),
         rtpTimestamp: timestamp ?? null, riskCount: result.risks.length, reason: result.reason,
         metadataAgeMs: result.metadataAgeMs, metadataRtpTimestamp: result.metadataRtpTimestamp })

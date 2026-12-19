@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Button, Card, Col, Form, InputNumber, Popconfirm, Row, Spin, Typography, message,
@@ -23,11 +23,14 @@ const FIELDS = [
   { name: 'minObservations', label: 'Số quan sát tối thiểu', min: 2, step: 1, hint: 'Cần đủ mẫu trong cửa sổ trước khi phân loại.' },
 ]
 
+function editableThresholds(data) {
+  return Object.fromEntries(FIELDS.map(field => [field.name, data[field.name]]))
+}
+
 export default function ThresholdsPage() {
   const isAdmin = useAuthStore(state => state.session?.role?.toUpperCase() === 'ADMIN')
   const [form] = Form.useForm()
   const queryClient = useQueryClient()
-  const [saving, setSaving] = useState(false)
 
   const { data, isFetching, isLoading } = useQuery({
     queryKey: ['safety', 'thresholds'],
@@ -40,36 +43,22 @@ export default function ThresholdsPage() {
     onSuccess: (next) => {
       queryClient.setQueryData(['safety', 'thresholds'], next)
       message.success(`Đã lưu bộ ngưỡng (phiên bản ${next.version}). Thay đổi có hiệu lực ngay trên các camera đang phân tích.`)
-      setSaving(false)
     },
     onError: (err) => {
       message.error(err?.response?.data?.message || 'Không lưu được bộ ngưỡng.')
-      setSaving(false)
     },
   })
 
-  // Đổ dữ liệu lần đầu khi load xong (không đè khi người dùng đang chỉnh).
+  // Sync the editable fields with the loaded threshold version.
   useEffect(() => {
     if (data) {
-      form.setFieldsValue({
-        confidenceThreshold: data.confidenceThreshold,
-        warningRatio: data.warningRatio,
-        criticalRatio: data.criticalRatio,
-        recoveryRatio: data.recoveryRatio,
-        criticalHoldSeconds: data.criticalHoldSeconds,
-        recoveryHoldSeconds: data.recoveryHoldSeconds,
-        cooldownSeconds: data.cooldownSeconds,
-        windowSeconds: data.windowSeconds,
-        maxObservationGapSeconds: data.maxObservationGapSeconds,
-        minObservations: data.minObservations,
-      })
+      form.setFieldsValue(editableThresholds(data))
     }
   }, [data, form])
 
   const handleSave = async () => {
     try {
       const values = await form.validateFields()
-      setSaving(true)
       save.mutate(values)
     } catch {
       // antd validateFields throw khi sai — message lỗi đã hiện tại từng ô.
@@ -79,18 +68,7 @@ export default function ThresholdsPage() {
   const handleReset = () => {
     form.resetFields()
     if (data) {
-      form.setFieldsValue({
-        confidenceThreshold: data.confidenceThreshold,
-        warningRatio: data.warningRatio,
-        criticalRatio: data.criticalRatio,
-        recoveryRatio: data.recoveryRatio,
-        criticalHoldSeconds: data.criticalHoldSeconds,
-        recoveryHoldSeconds: data.recoveryHoldSeconds,
-        cooldownSeconds: data.cooldownSeconds,
-        windowSeconds: data.windowSeconds,
-        maxObservationGapSeconds: data.maxObservationGapSeconds,
-        minObservations: data.minObservations,
-      })
+      form.setFieldsValue(editableThresholds(data))
     }
   }
 
@@ -139,7 +117,7 @@ export default function ThresholdsPage() {
               cancelText="Hủy"
               disabled={!isAdmin}
             >
-              <Button type="primary" icon={<SaveOutlined />} loading={saving} disabled={!isAdmin}>
+              <Button type="primary" icon={<SaveOutlined />} loading={save.isPending} disabled={!isAdmin}>
                 Lưu thay đổi
               </Button>
             </Popconfirm>

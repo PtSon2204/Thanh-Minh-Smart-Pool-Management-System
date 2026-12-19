@@ -19,6 +19,31 @@ public sealed class SafetyMonitoringServiceTests
     private SafetyMonitoringService Service => new(store.Object, notifications.Object, Options.Create(new RiskOptions()),
         TimeProvider.System, NullLogger<SafetyMonitoringService>.Instance);
 
+    [Fact]
+    public async Task OlderWarningUpload_DoesNotReplaceCriticalPhotoOrPublishUpdate()
+    {
+        var old = LocalSnapshotUrl.For(warning.Id, Guid.NewGuid());
+        var critical = LocalSnapshotUrl.For(warning.Id, Guid.NewGuid());
+        warning.ImageUrl = critical;
+        await Service.ReplaceLocalSnapshotAsync(warning.Id, old, "https://example.test/warning.jpg", default);
+        Assert.Equal(critical, warning.ImageUrl);
+        Assert.Equal("CRITICAL", warning.SeverityLevel);
+        notifications.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task MatchingLocalPhoto_UploadUpdatesSameAlertAndLinkedIncident()
+    {
+        warning.ImageUrl = LocalSnapshotUrl.For(warning.Id, Guid.NewGuid());
+        warning.IncidentId = Guid.NewGuid();
+        var old = warning.ImageUrl;
+        var url = "https://example.test/critical.jpg";
+        await Service.ReplaceLocalSnapshotAsync(warning.Id, old, url, default);
+        Assert.Equal(url, warning.ImageUrl);
+        session.Verify(x => x.UpdateIncidentImageAsync(warning.IncidentId.Value, url, It.IsAny<CancellationToken>()), Times.Once);
+        notifications.Verify(x => x.SendToGroupAsync("safety-operators", "alert_updated", It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     public SafetyMonitoringServiceTests()
     {
         session.SetupGet(x => x.Current).Returns(warning);

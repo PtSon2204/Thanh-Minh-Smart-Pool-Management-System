@@ -51,6 +51,18 @@ public sealed class AlertLifecycleAuditTests
             .Returns(Task.CompletedTask);
     }
 
+    [Fact]
+    public async Task RecordRenderedLocalSnapshot_CreatesImageBackedAlertBeforeRemoteUpload()
+    {
+        var id = Guid.NewGuid();
+        var local = LocalSnapshotUrl.For(id, Guid.NewGuid());
+        var result = await Service.RecordAsync(Command(image: local) with { AlertId = id }, cancellation.Token);
+        Assert.Equal(id, result.Alert.Id);
+        Assert.Equal(local, result.Alert.ImageUrl);
+        Assert.Single(added);
+        Assert.Equal(new[] { "alert_created" }, events);
+    }
+
     [Theory]
     [Trait("Function", "SafetyMonitoringService.RecordAsync")]
     [Trait("SafetyScope", "true")]

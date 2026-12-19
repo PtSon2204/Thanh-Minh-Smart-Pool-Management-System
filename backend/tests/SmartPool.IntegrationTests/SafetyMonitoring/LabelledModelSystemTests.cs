@@ -33,7 +33,7 @@ public sealed partial class SafetyMonitoringTests
             await using var stream = File.OpenRead(file);
             Assert.Equal(fixture.GetProperty(name + "Sha256").GetString()!.ToUpperInvariant(),
                 Convert.ToHexString(await SHA256.HashDataAsync(stream)));
-            if (name == "model") Assert.Equal(Path.GetFullPath(Path.Combine(RepositoryRoot(), "model/best.onnx")), file);
+            if (name == "model") Assert.Equal(Path.GetFullPath(Path.Combine(RepositoryRoot(), "model/V7_best.onnx")), file);
         }
         var duration = fixture.GetProperty("testDurationSeconds").GetDouble();
         Assert.InRange(duration, 1, 300); // Bounded test configuration, not an approved latency SLO.
@@ -70,6 +70,12 @@ public sealed partial class SafetyMonitoringTests
             if (kind == "NORMAL") Assert.Empty(await db.Warnings.ToListAsync());
             else
             {
+                // Local image delivery precedes remote archival; wait for that phase separately.
+                await EventuallyAsync(async () =>
+                {
+                    await using var archive = new SmartPoolDbContext(options);
+                    return await archive.Warnings.AnyAsync(x => x.ImageUrl != null && x.ImageUrl.StartsWith("https://res.cloudinary.com/"));
+                }, 180);
                 var alert = Assert.Single(await db.Warnings.AsNoTracking().ToListAsync());
                 Assert.Equal("CRITICAL", alert.SeverityLevel);
                 Assert.NotNull(alert.RiskEpisode);

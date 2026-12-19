@@ -17,7 +17,9 @@ try{
  await context.addInitScript(({token,userId})=>sessionStorage.setItem('thanh-minh-auth-session',JSON.stringify({state:{session:{id:userId,role:'ADMIN',roles:['ADMIN'],username:'AI safety test operator',accessToken:token,expiresAtUtc:new Date(Date.now()+600000).toISOString()}},version:0})),{token,userId});
  page=await context.newPage();await page.goto(new URL('/admin/safety/list-camera',server.resolvedUrls.local[0]).href);
  if(cfg.mode==='tracking'){
-  await page.getByText('Camera A',{exact:true}).first().waitFor({timeout:30000});
+  // A hidden image-gated popup can contain the same name. Readiness here is
+  // specifically the camera card, not the independent alert popup.
+  await page.locator('.camera-card-title').getByText('Camera A',{exact:true}).waitFor({timeout:30000});
   await save('browser-ready.json',{utc:new Date().toISOString()});await stage('missing');
   const analysis=await fetch(`${apiBase}/api/cameras/${cameraId}/analysis`,{headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json());
   assert(analysis.activeRiskTrackIds.includes('aisr-person'));assert.equal(analysis.risks.length,0);

@@ -40,7 +40,8 @@ internal sealed class CameraWorker : IAsyncDisposable
     {
         if (continuousDecoder) Interlocked.Increment(ref continuousDecoders);//tăng biến nguyên tử
         liveFrames += receive;//đăng ký một phương thức nhận các khung hình được mã hóa từ camera
-        return new Subscription(() => {
+        return new Subscription(() =>
+        {
             liveFrames -= receive;//hủy đăng ký phương thức nhận
             if (continuousDecoder) Interlocked.Decrement(ref continuousDecoders);
         });
@@ -61,7 +62,7 @@ internal sealed class CameraWorker : IAsyncDisposable
             while (!stop.IsCancellationRequested)
             {
                 clock.NewSource();
-                        var frames = Channel.CreateBounded<(byte[] Data, string Format)>(new BoundedChannelOptions(DecoderQueueCapacity) { FullMode = BoundedChannelFullMode.DropOldest });
+                var frames = Channel.CreateBounded<(byte[] Data, string Format)>(new BoundedChannelOptions(DecoderQueueCapacity) { FullMode = BoundedChannelFullMode.DropOldest });
                 using var attempt = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
                 Task receiving = Task.CompletedTask;
                 Task decoding = Task.CompletedTask;

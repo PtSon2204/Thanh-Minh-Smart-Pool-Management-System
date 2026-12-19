@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { assertSnapshotMatches } from './snapshot-assertions.mjs';
 let input='';for await(const chunk of process.stdin)input+=chunk;
 const {root,apiBase,token,userId,output,fixture}=JSON.parse(input);
 process.env.VITE_API_BASE_URL=apiBase;process.env.VITE_SIGNALR_HUB_URL=apiBase;
@@ -35,6 +36,12 @@ try{
     if(metadata.state==='Connected'&&metadata.frameId){
       assert.equal(metadata.cameraId,id);frames.add(metadata.frameId);
       for(const detection of metadata.detections||[]){tracks.add(detection.trackId);assert.equal(detection.box.length,4);assert.ok(detection.box.every(x=>x>=0&&x<=1));}
+      if(fixture.label==='NORMAL'){
+        // Snapshot upload failure must not mask a false risk decision.
+        assert.equal((metadata.risks||[]).length,0,'False risk decision during the labelled normal interval');
+        assert.equal((metadata.displayRisks||[]).length,0,'False displayed danger during the labelled normal interval');
+        assert.equal((metadata.activeRiskTrackIds||[]).length,0,'False latched danger during the labelled normal interval');
+      }
       samples.push(metadata);
     }
     if(fixture.label==='DROWNING'&&!warningSeen){
@@ -71,7 +78,7 @@ try{
     }));
     await details.getByText('Ảnh tại thời điểm phát hiện',{exact:true}).click();
     const image=details.getByRole('img',{name:'Ảnh camera tại thời điểm cảnh báo',exact:true});
-    assert.equal(await image.getAttribute('src'),alerts[0].imageUrl);await image.evaluate(img=>img.decode());
+    await assertSnapshotMatches(image,alerts[0].imageUrl,apiBase,token);
     assert.ok(await image.evaluate(img=>img.naturalWidth>0&&img.naturalHeight>0));
     await page.screenshot({path:path.join(output,'critical-details.png')});
   }

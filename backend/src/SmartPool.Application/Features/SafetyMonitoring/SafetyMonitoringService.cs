@@ -120,18 +120,26 @@ public sealed class SafetyMonitoringService(IMonitoringRepository repository, IN
         };
     }
 
-    public async Task CompleteSnapshotAsync(Guid id, string url, CancellationToken ct)
+    public Task CompleteSnapshotAsync(Guid id, string url, CancellationToken ct)
+        => CompleteSnapshotCoreAsync(id, null, url, ct);
+
+    public Task ReplaceLocalSnapshotAsync(Guid id, string expectedUrl, string url, CancellationToken ct)
+        => CompleteSnapshotCoreAsync(id, expectedUrl, url, ct);
+
+    private async Task CompleteSnapshotCoreAsync(Guid id, string? expectedUrl, string url, CancellationToken ct)
     {
         RequireImage(url);
-        await repository.WithAlertAsync(id, async (session, token) =>
+        var changed = await repository.WithAlertAsync(id, async (session, token) =>
         {
             var warning = session.Current ?? throw new KeyNotFoundException();
+            // An older WARNING upload must never replace the newer CRITICAL image.
+            if (expectedUrl != null && warning.ImageUrl != expectedUrl) return false;
             MarkSnapshotCompleted(warning, url);
             if (warning.IncidentId is Guid incidentId)
                 await session.UpdateIncidentImageAsync(incidentId, url, token);
             return true;
         }, ct);
-        await PublishAsync(AlertUpdatedEvent, await repository.GetAsync(id, Guid.Empty, true, ct));
+        if (changed) await PublishAsync(AlertUpdatedEvent, await repository.GetAsync(id, Guid.Empty, true, ct));
     }
 
     public async Task CancelExpiredAsync(Guid id, DateTime expectedObservedAt, CancellationToken ct)
@@ -244,8 +252,8 @@ public sealed class SafetyMonitoringService(IMonitoringRepository repository, IN
         var hasValidImage = Uri.TryCreate(url, UriKind.Absolute, out var image)
             && image.Scheme == "https"
             && string.IsNullOrEmpty(image.UserInfo);
-        if (!hasValidImage)
-            throw new ArgumentException("Cảnh báo phải có ảnh đã upload thành công trước khi lưu.");
+        if (!hasValidImage && !LocalSnapshotUrl.IsValid(url))
+            throw new ArgumentException("Cảnh báo phải có ảnh hợp lệ trước khi lưu.");
     }
 
     private static string EpisodePrefix(RecordRiskCommand command) =>

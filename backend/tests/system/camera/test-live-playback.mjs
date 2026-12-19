@@ -22,8 +22,25 @@ try {
     sessionStorage.setItem('thanh-minh-auth-session', JSON.stringify({ state: { session: { id: userId, role: 'ADMIN', roles: ['ADMIN'], username: 'Camera performance test', accessToken: token, expiresAtUtc: new Date(Date.now() + 300000).toISOString() } }, version: 0 }))
     window.__peers = []
     window.__rtcTrace = []
+    window.__peerClosures = []
+    window.__mediaEvents = []
     const NativePeer = window.RTCPeerConnection
-    window.RTCPeerConnection = class extends NativePeer { constructor(...args) { super(...args); window.__peers.push(this) } }
+    window.RTCPeerConnection = class extends NativePeer {
+      constructor(...args) { super(...args); window.__peers.push(this) }
+      close() {
+        window.__peerClosures.push({ index: window.__peers.indexOf(this), time: performance.now(), stack: new Error().stack })
+        super.close()
+      }
+    }
+    for (const type of ['playing', 'waiting', 'stalled', 'emptied', 'error', 'pause', 'loadedmetadata']) {
+      document.addEventListener(type, event => {
+        if (!(event.target instanceof HTMLVideoElement)) return
+        const video = event.target
+        window.__mediaEvents.push({ type, time: performance.now(), name: video.getAttribute('aria-label'),
+          ready: video.readyState, trusted: event.isTrusted, error: video.error?.message })
+        if (window.__mediaEvents.length > 300) window.__mediaEvents.shift()
+      }, true)
+    }
     setInterval(async () => {
       for (const [index, peer] of window.__peers.entries()) {
         if (peer.connectionState === 'closed') continue
@@ -84,11 +101,17 @@ try {
   const page = await context.newPage()
   const errors = []
   const responses = []
+  const offers = []
+  page.on('request', request => {
+    if (request.method() !== 'POST' || !new URL(request.url()).pathname.endsWith('/camera/views')) return
+    const body = request.postDataJSON() || {}
+    offers.push({ endpoint: new URL(request.url()).pathname, analysis: body.analysis, smooth: body.smooth })
+  })
   page.on('pageerror', error => errors.push(error.message))
   page.on('response', async response => {
     const endpoint = new URL(response.url()).pathname
     if (!endpoint.startsWith('/api/') || !(/analysis|views/.test(endpoint))) return
-    try { const data = await response.json(); responses.push({ endpoint, status: response.status(), state: data.state, code: data.code, hasFrame: !!data.frameId }) } catch {}
+    try { const data = await response.json(); responses.push({ endpoint, status: response.status(), state: data.state, code: data.code, transcoding: data.transcoding, hasFrame: !!data.frameId }) } catch {}
   })
   await page.goto(new URL('/admin/safety/list-camera', vite.resolvedUrls.local[0]).href, { timeout: 60000 })
   await page.waitForFunction(() => [...document.querySelectorAll('video')].filter(v => v.readyState >= 2 && v.videoWidth > 0).length >= 3, null, { timeout: 30000 }).catch(async error => {
@@ -187,6 +210,10 @@ try {
     attempts.push(await collect())
   }
   const report = attempts.at(-1)
+  const transport = await page.evaluate(() => ({ body: document.body.innerText,
+    peers: window.__peers.map(peer => peer.connectionState), trace: window.__rtcTrace,
+    closures: window.__peerClosures, media: window.__mediaEvents }))
+  await fs.writeFile(path.join(root, 'backend/.test-runtime/fluid-transport-trace.json'), JSON.stringify({ offers, responses, transport }, null, 2))
   await fs.writeFile(path.join(root, 'backend/.test-runtime/fluid-browser-results.json'), JSON.stringify({ attempts, report }, null, 2))
   await page.screenshot({ path: path.join(root, 'backend/.test-runtime/fluid-three-cameras.png') })
   if (gate(report)) throw Error('Live playback regression; see fluid-browser-results.json')

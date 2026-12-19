@@ -64,11 +64,18 @@ const frame = (id, extra = {}) => ({ state: 'Connected', cameraId: 'CAM-1', fram
 test('a SignalR frame is recorded as accepted with its payload identity', async () => {
   const f = await fixture()
   f.invoke()
-  await f.push({ ...frame(1), processedAt: new Date(origin).toISOString() })
+  await f.push({ ...frame(1), processedAt: new Date(origin).toISOString(),
+    inferenceMilliseconds: 40, renderMilliseconds: 620, analysisMilliseconds: 700 })
   const events = f.diagnostics.get('cam-1').filter(e => e.source === 'signalr')
   assert.equal(events.length, 1)
   assert.equal(events[0].frameId, 1, 'the recorded event carries the pushed payload identity')
   assert.equal(events[0].rejected, false)
+  assert.equal(events[0].observedAt, new Date(origin).toISOString())
+  assert.equal(events[0].processedAt, new Date(origin).toISOString())
+  assert.equal(events[0].serverTime, new Date(origin).toISOString())
+  assert.equal(events[0].inferenceMilliseconds, 40)
+  assert.equal(events[0].renderMilliseconds, 620)
+  assert.equal(events[0].analysisMilliseconds, 700)
 })
 
 test('an old tracking session push is recorded as rejected with the reason', async () => {

@@ -150,7 +150,14 @@ try{
  await automaticallyCancelled(timed);checks.push('UI-02: matching risk retains popup past 10s; offline evidence expires the persisted alert after the 10s fallback without a human handler');
  }
  if(scenario==="full"||scenario==="co-view"){
- const old=await risk('old-modal','CRITICAL');await popup(guard).waitFor();await popup(admin).waitFor();
+ const old=await risk('old-modal','CRITICAL');
+ // Keep the declared live camera current while the modal connects. A single
+ // startup observation can expire before a second viewer mounts. These
+ // controlled updates have no RTP match, so they must still paint no box.
+ const renewal=setInterval(()=>void api('/test/edge/camera/present').catch(()=>{}),400);
+ try{
+ await api('/test/edge/camera/present');
+ await popup(guard).waitFor();await popup(admin).waitFor();
  // The alert card is shared through the operator group: opening one client's
  // modal must not remove the other client's card or create a duplicate alert.
  assert.equal(await popup(admin).count(),1);
@@ -161,11 +168,11 @@ try{
  // Smooth playback paints the blue source video into the canvas too; opaque
  // video pixels are expected. Detect the red/orange risk colours, not alpha.
  const pixels=await dialog(guard).locator('canvas').evaluateAll(canvases=>canvases.map(c=>{const ctx=c.getContext('2d');if(!ctx)return false;const data=ctx.getImageData(0,0,c.width,c.height).data;for(let i=0;i<data.length;i+=4)if(data[i]>180&&data[i+1]<170&&data[i+2]<120&&data[i+3]>0)return true;return false;}));assert.ok(pixels.length>0&&pixels.every(x=>!x));
- const renewal=setInterval(()=>void api('/test/edge/camera/present').catch(()=>{}),400);
- try{await guard.waitForTimeout(11000);assert.equal(await popup(admin).count(),1);}finally{clearInterval(renewal);}
+ await guard.waitForTimeout(11000);assert.equal(await popup(admin).count(),1);
  await dialog(guard).getByRole('button',{name:'Hủy',exact:true}).click();cancelIds.push(old.id);
  await popup(admin).waitFor({state:'detached'});await closeDialog(guard);
  checks.push('UI-03/UI-04: actual WebRTC video; pending Warning does not reconstruct overlay; operator card remains shared while another client views the modal');
+ }finally{clearInterval(renewal);}
  }
  if(scenario==="full"||scenario==="speech"){
  const ack=await risk('speech-once','CRITICAL');await popup(guard).waitFor();await openVideo(guard);await dialog(guard).getByRole('button',{name:'Xác nhận',exact:true}).click();ackIds.push(ack.id);

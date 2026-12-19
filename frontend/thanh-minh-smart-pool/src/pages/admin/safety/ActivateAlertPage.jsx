@@ -1,5 +1,6 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
-import { Input, Modal, message } from 'antd'
+import { useManualSafetyAlert } from '../../../features/safety/hooks/useManualSafetyAlert'
+import { useState, useCallback } from 'react'
+import { Input, Modal } from 'antd'
 import {
   AlertOutlined,
   EnvironmentOutlined,
@@ -11,10 +12,6 @@ import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '../../../features/auth/store/authStore'
 import profileService from '../../../features/profiles/services/profileService'
-import { useAlarmSound } from '../../../features/safety/hooks/useAlarmSound'
-import { useSafetyAlertSignalR } from '../../../features/safety/hooks/useSafetyAlertSignalR'
-import safetyAlertService from '../../../features/safety/services/safetyAlertService'
-import { isLocalSafetyAlertEcho, rememberLocalSafetyAlert } from '../../../features/safety/utils/localAlertEcho'
 import './ActivateAlertPage.css'
 
 const ZONES = [
@@ -39,106 +36,16 @@ export default function ActivateAlertPage() {
   })
   const employeeName = [profile?.fullName, session?.fullName, profile?.username, session?.username]
     .find(name => typeof name === 'string' && name.trim())?.trim() || 'Chưa có tên người dùng'
-  const { startAlarm, stopAlarm } = useAlarmSound()
+  const { activeAlert, loading, activate, stopAlert } = useManualSafetyAlert(employeeName)
 
   const [zone, setZone] = useState('Bể lớn')
   const [description, setDescription] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [activeAlert, setActiveAlert] = useState(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const stopTimerRef = useRef(null)
-
-  // Nhận cảnh báo từ SignalR (từ thiết bị khác gửi tới)
-  const handleIncomingAlert = useCallback(
-    (payload) => {
-      if (isLocalSafetyAlertEcho(payload)) {
-        return
-      }
-      setActiveAlert(payload)
-      startAlarm(payload.level || EMERGENCY_LEVEL.value)
-
-      // Tự động tắt sau 30 giây
-      if (stopTimerRef.current) clearTimeout(stopTimerRef.current)
-      stopTimerRef.current = setTimeout(() => {
-        stopAlarm()
-        setActiveAlert(null)
-      }, 30000)
-    },
-    [startAlarm, stopAlarm],
-  )
-
-  // Kết nối SignalR để nhận cảnh báo từ bất kỳ thiết bị nào
-  useSafetyAlertSignalR({ onAlert: handleIncomingAlert, enabled: true })
-
-  // Cleanup khi unmount
-  useEffect(() => {
-    return () => {
-      if (stopTimerRef.current) clearTimeout(stopTimerRef.current)
-      stopAlarm()
-    }
-  }, [stopAlarm])
-
-  // Tắt cảnh báo thủ công (không tự chuyển trang)
-  const handleStopAlarm = useCallback(() => {
-    stopAlarm()
-    setActiveAlert(null)
-    if (stopTimerRef.current) {
-      clearTimeout(stopTimerRef.current)
-      stopTimerRef.current = null
-    }
-  }, [stopAlarm])
-
-  // Mở modal xác nhận trước khi kích hoạt
-  const handleActivateClick = useCallback(() => {
-    setConfirmOpen(true)
-  }, [])
-
-  // Phát còi + overlay ngay lập tức và lưu sự cố vào lịch sử
-  const handleConfirmActivate = useCallback(async () => {
+  const handleActivateClick = useCallback(() => setConfirmOpen(true), [])
+  const handleConfirmActivate = useCallback(() => {
     setConfirmOpen(false)
-    setLoading(true)
-
-    const localId = crypto.randomUUID()
-    rememberLocalSafetyAlert(localId)
-
-    const localPayload = {
-      alertId: localId,
-      clientRequestId: localId,
-      zone,
-      level: EMERGENCY_LEVEL.value,
-      description: description.trim() || null,
-      triggeredByName: employeeName,
-      triggeredAt: new Date().toISOString(),
-    }
-
-    // Phát âm thanh ngay trong user gesture trước khi await để tránh trình duyệt chặn autoplay
-    setActiveAlert(localPayload)
-    startAlarm(EMERGENCY_LEVEL.value)
-
-    if (stopTimerRef.current) clearTimeout(stopTimerRef.current)
-    stopTimerRef.current = setTimeout(() => {
-      stopAlarm()
-      setActiveAlert(null)
-    }, 30000)
-
-    try {
-      await safetyAlertService.activate({
-        clientRequestId: localId,
-        zone,
-        level: EMERGENCY_LEVEL.value,
-        description: description.trim() || null,
-      })
-      message.success('Đã kích hoạt cảnh báo khẩn cấp và lưu vào lịch sử sự cố!')
-    } catch (err) {
-      console.warn('[SafetyAlert] activate backend error:', err)
-      message.warning(
-        err.response?.data?.message ||
-          'Cảnh báo khẩn cấp đang phát tại máy này (chưa thể lưu lên máy chủ).',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [zone, description, employeeName, startAlarm, stopAlarm])
+    void activate({ zone, description })
+  }, [activate, zone, description])
 
   return (
     <div className="alert-page">
@@ -165,7 +72,7 @@ export default function ActivateAlertPage() {
                 {dayjs(activeAlert.triggeredAt).format('HH:mm:ss')}
               </span>
             </div>
-            <button className="alert-stop-btn" onClick={handleStopAlarm}>
+            <button className="alert-stop-btn" onClick={stopAlert}>
               <StopOutlined /> Tắt cảnh báo
             </button>
           </div>
