@@ -192,13 +192,22 @@ export default function StaffDetailsDrawer({ open, onClose, staff }) {
       </Descriptions>
       {details && <Descriptions title="Thông tin pháp lý" bordered column={{ xs: 1, sm: 2 }} size="small">
         <Descriptions.Item label="Số CCCD">{show(details.cccdNumber)}</Descriptions.Item>
-        <Descriptions.Item label="Mã số thuế">{show(details.taxIdentifier)}</Descriptions.Item>
         <Descriptions.Item label="Địa chỉ thường trú">{show(details.permanentAddress)}</Descriptions.Item>
-        <Descriptions.Item label="Địa chỉ tạm trú">{show(details.temporaryAddress)}</Descriptions.Item>
-        {details.emergencyContactName && <Descriptions.Item label="Người liên hệ khẩn cấp">{details.emergencyContactName}</Descriptions.Item>}
-        {details.emergencyContactPhone && <Descriptions.Item label="Điện thoại khẩn cấp">{details.emergencyContactPhone}</Descriptions.Item>}
-        {details.emergencyContactRelationship && <Descriptions.Item label="Quan hệ">{details.emergencyContactRelationship}</Descriptions.Item>}
+        <Descriptions.Item label="Địa chỉ tạm trú" span={2}>{show(details.temporaryAddress)}</Descriptions.Item>
       </Descriptions>}
+      {details && (details.emergencyContactName || details.emergencyContactPhone || details.emergencyContactRelationship) && (
+        <Descriptions title="Liên hệ khẩn cấp" bordered column={{ xs: 1, sm: 2 }} size="small">
+          {[
+            ...(details.emergencyContactName ? [{ label: "Người liên hệ khẩn cấp", value: details.emergencyContactName }] : []),
+            ...(details.emergencyContactPhone ? [{ label: "Điện thoại khẩn cấp", value: details.emergencyContactPhone }] : []),
+            ...(details.emergencyContactRelationship ? [{ label: "Quan hệ", value: details.emergencyContactRelationship }] : []),
+          ].map((item, index, items) => (
+            <Descriptions.Item key={item.label} label={item.label} span={items.length % 2 === 1 && index === items.length - 1 ? 2 : undefined}>
+              {item.value}
+            </Descriptions.Item>
+          ))}
+        </Descriptions>
+      )}
       <Descriptions title="Thông tin tài khoản" bordered column={{ xs: 1, sm: 2 }} size="small">
         <Descriptions.Item label="Email công ty">{staff.companyEmail || "Chưa có email công ty"}</Descriptions.Item>
         <Descriptions.Item label="Vai trò">{role}</Descriptions.Item>

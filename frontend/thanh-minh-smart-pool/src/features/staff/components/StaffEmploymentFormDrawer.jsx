@@ -136,9 +136,6 @@ function StaffEmploymentEditForm({ form, data, mutation, onFinish, avatarSection
       <Form.Item label="Số CCCD" name="cccdNumber" rules={[{ validator: (_, value) => !changed("cccdNumber", value) || /^[0-9]{12}$/.test(value || "") ? Promise.resolve() : Promise.reject(new Error("Số CCCD phải gồm 12 chữ số.")) }]}>
         <Input inputMode="numeric" maxLength={12} />
       </Form.Item>
-      <Form.Item label="Mã số thuế" name="taxIdentifier">
-        <Input />
-      </Form.Item>
       <Form.Item label="Địa chỉ thường trú" name="permanentAddress" rules={[{ max: 500 }, { validator: (_, value) => !changed("permanentAddress", value) || value?.trim() ? Promise.resolve() : Promise.reject(new Error("Nhập địa chỉ thường trú.")) }]}>
         <Input />
       </Form.Item>
