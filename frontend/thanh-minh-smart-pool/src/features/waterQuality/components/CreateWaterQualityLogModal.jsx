@@ -250,12 +250,6 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
                         </Space>
                       </div>
                     )}
-                    {savedResult.generatedNextDayDutyDate && (
-                      <Text type="secondary" style={{ fontSize: 12 }}>
-                        Chỉ số vẫn trong ngưỡng an toàn → Đã tạo Lịch trực bể phòng ngừa ngày{' '}
-                        {dayjs(savedResult.generatedNextDayDutyDate).format('DD/MM/YYYY')} chờ Admin phân công.
-                      </Text>
-                    )}
                   </div>
                 }
               />
