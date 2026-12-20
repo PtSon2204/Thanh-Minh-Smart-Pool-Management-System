@@ -236,10 +236,7 @@ export default function CartDrawer() {
                   {item.ticketCategory === 'VE_LUOT' && (
                     <div style={{ margin: '6px 0', padding: '8px 10px', background: '#f0fdfa', borderRadius: '6px', border: '1px solid #ccfbf1' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
-                          <span style={{ fontSize: '12px', color: '#0f766e', fontWeight: 600 }}>Số lượt vào bể / vé</span>
-                          <span style={{ fontSize: '11px', color: '#64748b' }}>Tối đa {MAX_ENTRIES_PER_TICKET} lượt/vé</span>
-                        </div>
+                        <span style={{ fontSize: '12px', color: '#0f766e', fontWeight: 600 }}>Số lượt vào bể / vé</span>
                         <StrictCountInput
                           min={1}
                           max={MAX_ENTRIES_PER_TICKET}
@@ -252,7 +249,7 @@ export default function CartDrawer() {
                       </div>
                       <div style={{ fontSize: '11px', color: (item.requestedEntries || 1) > 1 ? '#0d9488' : '#d97706' }}>
                         {(item.requestedEntries || 1) > 1
-                          ? '✓ Hiệu lực 90 ngày (tối đa 3 tháng) kể từ lúc mua'
+                          ? '✓ Hiệu lực 90 ngày kể từ lúc mua'
                           : '⏱ Hiệu lực 24h kể từ lúc mua'}
                       </div>
                     </div>
