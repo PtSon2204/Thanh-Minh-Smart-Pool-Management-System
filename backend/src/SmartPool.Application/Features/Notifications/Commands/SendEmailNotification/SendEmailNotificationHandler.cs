@@ -104,11 +104,7 @@ public sealed class SendEmailNotificationHandler : IRequestHandler<SendEmailNoti
             ? "[Bể bơi Thanh Minh] Thông báo từ hệ thống"
             : request.Subject;
 
-        var brevoApiKey = _config["EmailSettings:BrevoApiKey"];
-        var smtpUser = _config["EmailSettings:Username"];
-        var hasBrevo = !string.IsNullOrWhiteSpace(brevoApiKey);
-        var hasSmtp = !string.IsNullOrWhiteSpace(smtpUser) && !smtpUser.Contains("placeholder", StringComparison.OrdinalIgnoreCase);
-        var isMock = !hasBrevo && !hasSmtp;
+        var isMock = EmailDeliveryConfig.IsMockMode(_config);
 
         int successCount = 0;
         int failCount = 0;

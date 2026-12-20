@@ -2,10 +2,12 @@ import './ContactPage.css'
 import { useState, useEffect } from 'react'
 import AmbientHeroBg from '../../components/shared/AmbientHeroBg'
 import { SUPPORT_CHANNELS } from '../../components/shared/supportChannels'
+import { notificationService } from '../../features/notifications/services/notificationService'
 
 export default function ContactPage() {
   const [form, setForm] = useState({ name: '', email: '', phone: '', subject: 'dat-ve', message: '' })
   const [errors, setErrors] = useState({})
+  const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
@@ -13,28 +15,44 @@ export default function ContactPage() {
     const errs = {}
     if (!form.name.trim()) errs.name = 'Vui lòng nhập họ và tên'
     if (!form.email.trim()) errs.email = 'Vui lòng nhập địa chỉ email'
-    else if (!/^[^@]+@[^@]+\.[^@]+$/.test(form.email)) errs.email = 'Email không hợp lệ'
+    else if (!/^[^@]+@[^@]+\.[^@]+$/.test(form.email.trim())) errs.email = 'Email không hợp lệ'
     if (!form.message.trim()) errs.message = 'Vui lòng nhập nội dung tin nhắn'
     return errs
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setSubmitError('')
     const errs = validate()
     if (Object.keys(errs).length > 0) {
       setErrors(errs)
       return
     }
-    setSubmitting(true)
-    setTimeout(() => {
+    try {
+      setSubmitting(true)
+      await notificationService.submitContact({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        subject: form.subject,
+        message: form.message.trim(),
+      })
       setSubmitted(true)
+    } catch (err) {
+      const apiMsg = err?.response?.data?.message
+      const msg = apiMsg || (err?.message === 'Network Error'
+        ? 'Không thể kết nối tới máy chủ API. Vui lòng kiểm tra Backend đã bật đúng cổng (https://localhost:7019) và thử lại.'
+        : err?.message)
+      setSubmitError(msg || 'Không thể gửi tin nhắn lúc này. Vui lòng thử lại sau.')
+    } finally {
       setSubmitting(false)
-    }, 1200)
+    }
   }
 
   const handleChange = (e) => {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
     setErrors(prev => ({ ...prev, [e.target.name]: '' }))
+    if (submitError) setSubmitError('')
   }
 
   useEffect(() => {
@@ -175,6 +193,7 @@ export default function ContactPage() {
                     style={{ marginTop: '20px' }}
                     onClick={() => {
                       setSubmitted(false)
+                      setSubmitError('')
                       setForm({ name: '', email: '', phone: '', subject: 'dat-ve', message: '' })
                     }}
                   >
@@ -253,6 +272,12 @@ export default function ContactPage() {
                     />
                     {errors.message && <p className="error-text">{errors.message}</p>}
                   </div>
+
+                  {submitError && (
+                    <p className="error-text" style={{ marginBottom: '12px' }} role="alert">
+                      {submitError}
+                    </p>
+                  )}
 
                   <button type="submit" className="submit-btn" disabled={submitting}>
                     {submitting ? (

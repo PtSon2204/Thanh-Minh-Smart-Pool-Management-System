@@ -18,7 +18,7 @@ let refreshPromise = null
 
 function isPublicAuthRequest(url = '') {
   return ['/api/auth/login', '/api/auth/google', '/api/auth/google/register', '/api/auth/refresh', '/api/auth/logout',
-    '/api/auth/register', '/api/auth/register/verify', '/api/auth/register/resend'].includes(url)
+    '/api/auth/register', '/api/auth/register/verify', '/api/auth/register/resend', '/api/v1/notifications/contact'].includes(url)
     || url.startsWith('/api/auth/password-reset/')
 }
 

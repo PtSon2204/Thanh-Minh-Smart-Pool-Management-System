@@ -47,4 +47,22 @@ export const notificationService = {
    */
   getEmailHistory: (limit = 50) =>
     apiClient.get(`${BASE}/email/history`, { params: { limit } }).then((res) => res.data),
+
+  /**
+   * Khách hàng gửi tin nhắn liên hệ từ trang Liên hệ (public)
+   */
+  submitContact: (data) =>
+    apiClient.post(`${BASE}/contact`, data).then((res) => res.data),
+
+  /**
+   * Admin lấy danh sách tin nhắn liên hệ của khách hàng
+   */
+  getCustomerContacts: (params = {}) =>
+    apiClient.get(`${BASE}/contacts`, { params }).then((res) => res.data),
+
+  /**
+   * Admin phản hồi tin nhắn liên hệ của khách hàng qua email
+   */
+  replyCustomerContact: (id, data) =>
+    apiClient.post(`${BASE}/contacts/${id}/reply`, data).then((res) => res.data),
 };

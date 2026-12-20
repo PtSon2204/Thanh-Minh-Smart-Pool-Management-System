@@ -1,3 +1,4 @@
+using SmartPool.Application.Features.Notifications.Queries.GetCustomerContacts;
 using SmartPool.Application.Features.Notifications.Queries.GetNotifications;
 using SmartPool.Domain.Entities;
 
@@ -10,4 +11,5 @@ public interface INotificationOperations
     Task AddRangeAsync(IEnumerable<Notification> notifications, CancellationToken cancellationToken);
     Task UpdateAsync(Notification notification, CancellationToken cancellationToken);
     Task<GetNotificationsResult> GetNotificationsAsync(GetNotificationsQuery query, CancellationToken cancellationToken);
+    Task<GetCustomerContactsResult> GetCustomerContactsAsync(GetCustomerContactsQuery query, CancellationToken cancellationToken);
 }
