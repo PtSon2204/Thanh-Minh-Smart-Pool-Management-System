@@ -21,6 +21,7 @@ public sealed class WaterQualityLogDto
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }
 
+    public List<string> EvidenceImageUrls { get; set; } = new();
     public List<WaterQualityChemicalDosage> ChemicalDosages { get; set; } = new();
 
     public bool ThreeDayTrendDetected { get; set; }

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -54,7 +55,9 @@ public sealed class SubmitCustomerContactHandler : IRequestHandler<SubmitCustome
         var nowUtc = DateTime.UtcNow;
         var cleanName = request.Name.Trim();
         var cleanEmail = request.Email.Trim();
-        var cleanPhone = request.Phone?.Trim() ?? string.Empty;
+        var cleanPhone = string.IsNullOrWhiteSpace(request.Phone)
+            ? string.Empty
+            : Regex.Replace(request.Phone.Trim(), @"\s+", "");
         var subjectCode = request.Subject?.Trim() ?? string.Empty;
         var subjectLabel = CustomerContactCodec.ResolveSubjectLabel(subjectCode);
         var cleanMessage = request.Message.Trim();
