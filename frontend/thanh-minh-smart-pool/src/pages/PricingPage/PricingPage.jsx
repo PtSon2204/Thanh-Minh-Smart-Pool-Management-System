@@ -8,6 +8,7 @@ import { useAuthStore } from '../../features/auth/store/authStore'
 import { canPurchaseOnlineTickets } from '../../features/auth/utils/sessionRoles'
 import { useCartStore } from '../../features/cart/store/cartStore'
 import poolAccessService from '../../features/tickets/services/poolAccessService'
+import { showPoolMaintenanceModal } from '../../features/tickets/utils/poolMaintenanceNotice'
 import apiClient from '../../services/apiClient'
 
 const categoryMeta = {
@@ -112,11 +113,7 @@ export default function PricingPage() {
     }
 
     if (liveStatus?.operationalStatus === 'Maintenance') {
-      message.error(
-        liveStatus?.statusReason
-          ? `Bể bơi đang tạm dừng bảo trì: ${liveStatus.statusReason}. Tạm ngưng đặt vé.`
-          : 'Bể bơi hiện đang tạm dừng hoạt động để bảo dưỡng an toàn. Vui lòng quay lại sau.'
-      )
+      showPoolMaintenanceModal(Modal)
       return
     }
 

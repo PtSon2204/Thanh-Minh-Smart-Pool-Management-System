@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import './HomePage.css'
 import { useQuery } from '@tanstack/react-query'
 import poolAccessService from '../../features/tickets/services/poolAccessService'
+import { POOL_MAINTENANCE_TITLE, POOL_MAINTENANCE_MESSAGE } from '../../features/tickets/utils/poolMaintenanceNotice'
 import AmbientHeroBg from '../../components/shared/AmbientHeroBg'
 
 // Import service images
@@ -89,7 +90,6 @@ export default function HomePage() {
   const currentSwimmers = liveStatus?.currentSwimmers ?? 0
   const isMaintenance = liveStatus?.operationalStatus === 'Maintenance'
   const isCrowded = liveStatus?.isCrowded ?? false
-  const statusReason = liveStatus?.statusReason
   const currentShiftName = liveStatus?.currentShiftName || 'Đang mở cửa'
 
   useEffect(() => {
@@ -149,11 +149,10 @@ export default function HomePage() {
                 </span>
                 <div className="hero-maintenance-body">
                   <div className="hero-maintenance-title">
-                    THÔNG BÁO: BỂ BƠI TẠM DỪNG HOẠT ĐỘNG ĐỂ BẢO TRÌ THIẾT BỊ AN TOÀN
+                    {POOL_MAINTENANCE_TITLE.toUpperCase()}
                   </div>
                   <div className="hero-maintenance-desc">
-                    {statusReason ||
-                      'Hệ thống đang tiến hành bảo dưỡng thiết bị an toàn kỹ thuật theo quy định. Quý khách vui lòng tạm hoãn đặt vé cho đến khi có thông báo mở cửa trở lại.'}
+                    {POOL_MAINTENANCE_MESSAGE}
                   </div>
                 </div>
               </div>
