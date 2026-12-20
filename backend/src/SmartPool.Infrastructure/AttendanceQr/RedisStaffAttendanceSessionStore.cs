@@ -63,7 +63,7 @@ public sealed class RedisStaffAttendanceSessionStore : IStaffAttendanceSessionSt
         var shift = await FindShiftAsync(request.ShiftId, cancellationToken);
         var actionEndsAt = EnsureActionWindow(request.Action, request.WorkDate, shift, now.UtcDateTime);
         if (!await HasEligibleAssignmentAsync(request.ShiftId, request.WorkDate, request.Action, cancellationToken))
-            throw new StaffAttendanceQrConflictException("Không có phân công hợp lệ cho mã QR này.");
+            throw new StaffAttendanceQrConflictException("Không có ca làm việc phù hợp để tạo mã QR này.");
         var sessionId = Guid.NewGuid();
         var sessionExpiresAt = StaffAttendanceQrTiming.CapSessionExpiry(now, actionEndsAt, settings);
         var tokenExpiresAt = StaffAttendanceQrTiming.CapTokenExpiry(now, sessionExpiresAt, actionEndsAt, settings);
@@ -73,7 +73,7 @@ public sealed class RedisStaffAttendanceSessionStore : IStaffAttendanceSessionSt
                 sessionExpiresAt.ToUnixTimeMilliseconds(), now.ToUnixTimeMilliseconds(), actionEndsAt.ToUnixTimeMilliseconds(),
                 (long)(sessionExpiresAt - now).TotalMilliseconds, tokenExpiresAt.ToUnixTimeMilliseconds(), (long)(tokenExpiresAt - now).TotalMilliseconds]).WaitAsync(cancellationToken);
         if (created == 0)
-            throw new StaffAttendanceQrConflictException("Không thể tạo phiên QR.");
+            throw new StaffAttendanceQrConflictException("Không thể tạo mã QR.");
         return new StaffAttendanceQrIssuedSession(sessionId, 1, token, tokenExpiresAt.UtcDateTime, sessionExpiresAt.UtcDateTime);
     }
 
@@ -89,12 +89,12 @@ public sealed class RedisStaffAttendanceSessionStore : IStaffAttendanceSessionSt
         var tokenExpiresAt = StaffAttendanceQrTiming.CapTokenExpiry(now, session.ExpiresAtUtc, actionEndsAt, settings);
         var lifetime = tokenExpiresAt - now;
         if (lifetime <= TimeSpan.Zero)
-            throw new StaffAttendanceQrConflictException("Phiên QR đã hết hạn.");
+            throw new StaffAttendanceQrConflictException("Mã QR đã hết hạn.");
         var token = StaffAttendanceQrToken.Create(sessionId);
         var generation = (long)await database.ScriptEvaluateAsync(RotateScript, [SessionKey(sessionId), TokenKey(sessionId, StaffAttendanceQrToken.Digest(token))],
             [now.ToUnixTimeMilliseconds(), expectedGeneration, settings.RotationIntervalSeconds * 1000L, tokenExpiresAt.ToUnixTimeMilliseconds(), (long)lifetime.TotalMilliseconds]).WaitAsync(cancellationToken);
         if (generation == 0)
-            throw new StaffAttendanceQrConflictException("Phiên QR đã dừng, hết hạn hoặc phiên bản không còn mới.");
+            throw new StaffAttendanceQrConflictException("Mã QR đã dừng hoặc đã hết hạn. Hãy tạo mã QR mới.");
         return new StaffAttendanceQrIssuedSession(sessionId, generation, token, tokenExpiresAt.UtcDateTime, session.ExpiresAtUtc.UtcDateTime);
     }
 
@@ -154,7 +154,7 @@ public sealed class RedisStaffAttendanceSessionStore : IStaffAttendanceSessionSt
         var actionEndsAt = action == StaffAttendanceQrAction.CheckIn ? new DateTimeOffset(end) : new DateTimeOffset(end.AddDays(settings.CheckoutWindowDays));
         var valid = action == StaffAttendanceQrAction.CheckIn ? StaffAttendanceQrTiming.CanIssueCheckIn(now, start, end, settings) : now >= end && now < actionEndsAt.UtcDateTime;
         if (!valid)
-            throw new StaffAttendanceQrConflictException("Hiện không trong thời gian chấm công QR cho ca này.");
+            throw new StaffAttendanceQrConflictException("Hiện không trong thời gian chấm công bằng QR cho ca này.");
         return actionEndsAt;
     }
 
@@ -164,7 +164,7 @@ public sealed class RedisStaffAttendanceSessionStore : IStaffAttendanceSessionSt
         if (values.Length != 6 || values.Any(value => value.IsNull) || values[5] != "0" || !Guid.TryParse(values[0], out var issuerId) ||
             !Guid.TryParse(values[1], out var shiftId) || !DateOnly.TryParseExact(values[2], "yyyyMMdd", out var workDate) ||
             !Enum.TryParse<StaffAttendanceQrAction>(values[3], out var action) || !long.TryParse(values[4], out var expiry))
-            throw new StaffAttendanceQrConflictException("Phiên QR không còn hoạt động.");
+            throw new StaffAttendanceQrConflictException("Mã QR không còn hoạt động. Hãy tạo mã QR mới.");
         return (issuerId, shiftId, workDate, action, DateTimeOffset.FromUnixTimeMilliseconds(expiry));
     }
 

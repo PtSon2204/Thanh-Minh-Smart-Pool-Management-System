@@ -171,6 +171,8 @@ public sealed partial class WaterQualityOperations : IWaterQualityOperations
                     dto.GeneratedNextDayDutyDate = linkedDuty.DutyDate;
                 }
             }
+
+            await ApplyEvidenceImagesAsync(dtos, cancellationToken);
         }
 
         return new PagedResponse<WaterQualityLogDto>
@@ -201,6 +203,7 @@ public sealed partial class WaterQualityOperations : IWaterQualityOperations
             cancellationToken);
 
         ApplyTrendDutyToDto(dto, analysis, linkedTrendDuty);
+        await ApplyEvidenceImagesAsync(new[] { dto }, cancellationToken);
         return dto;
     }
 
@@ -1178,5 +1181,107 @@ public sealed partial class WaterQualityOperations : IWaterQualityOperations
             CreatedAt = p.CreatedAt,
             UpdatedAt = p.UpdatedAt
         };
+    }
+
+    public async Task SaveWaterQualityEvidenceAsync(Guid waterQualityLogId, Guid? actorUserId,
+        IReadOnlyList<string> imageUrls, CancellationToken cancellationToken)
+    {
+        var normalizedUrls = WaterQualityEvidenceCodec.NormalizeUrls(imageUrls);
+        if (waterQualityLogId == Guid.Empty || normalizedUrls.Count == 0)
+        {
+            return;
+        }
+
+        var targetUserId = Guid.Empty;
+        if (actorUserId.HasValue && actorUserId.Value != Guid.Empty)
+        {
+            var exists = await _context.Users.AsNoTracking()
+                .AnyAsync(u => u.Id == actorUserId.Value, cancellationToken);
+            if (exists)
+            {
+                targetUserId = actorUserId.Value;
+            }
+        }
+
+        if (targetUserId == Guid.Empty)
+        {
+            targetUserId = await _context.Users.AsNoTracking()
+                .Select(u => u.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        if (targetUserId == Guid.Empty)
+        {
+            return;
+        }
+
+        var title = WaterQualityEvidenceCodec.BuildTitle(waterQualityLogId);
+        var content = WaterQualityEvidenceCodec.Serialize(waterQualityLogId, normalizedUrls);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        var existing = await _context.Notifications
+            .FirstOrDefaultAsync(n => n.Type == WaterQualityEvidenceCodec.EvidenceType && n.Title == title, cancellationToken);
+
+        if (existing is not null)
+        {
+            existing.Content = content;
+            existing.IsRead = true;
+        }
+        else
+        {
+            _context.Notifications.Add(new Notification
+            {
+                Id = Guid.NewGuid(),
+                UserId = targetUserId,
+                Title = title,
+                Content = content,
+                Type = WaterQualityEvidenceCodec.EvidenceType,
+                IsRead = true,
+                CreatedAt = now
+            });
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task ApplyEvidenceImagesAsync(IReadOnlyCollection<WaterQualityLogDto> dtos, CancellationToken cancellationToken)
+    {
+        if (dtos.Count == 0)
+        {
+            return;
+        }
+
+        var titles = dtos.Select(d => WaterQualityEvidenceCodec.BuildTitle(d.Id))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        var evidenceRows = await _context.Notifications.AsNoTracking()
+            .Where(n => n.Type == WaterQualityEvidenceCodec.EvidenceType && titles.Contains(n.Title))
+            .OrderByDescending(n => n.CreatedAt)
+            .Select(n => n.Content)
+            .ToListAsync(cancellationToken);
+
+        if (evidenceRows.Count == 0)
+        {
+            return;
+        }
+
+        var evidenceByLogId = new Dictionary<Guid, List<string>>();
+        foreach (var rawContent in evidenceRows)
+        {
+            if (WaterQualityEvidenceCodec.TryDeserialize(rawContent, out var logId, out var urls)
+                && !evidenceByLogId.ContainsKey(logId))
+            {
+                evidenceByLogId[logId] = urls;
+            }
+        }
+
+        foreach (var dto in dtos)
+        {
+            if (evidenceByLogId.TryGetValue(dto.Id, out var urls))
+            {
+                dto.EvidenceImageUrls = urls;
+            }
+        }
     }
 }

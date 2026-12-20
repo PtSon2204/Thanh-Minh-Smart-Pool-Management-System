@@ -1,4 +1,5 @@
 using FluentValidation;
+using SmartPool.Application.Features.ManageWaterQuality.Services;
 
 namespace SmartPool.Application.Features.ManageWaterQuality.Commands.CreateWaterQualityLog;
 
@@ -23,5 +24,14 @@ public sealed class CreateWaterQualityLogValidator : AbstractValidator<CreateWat
         RuleFor(x => x.Notes)
             .MaximumLength(500)
             .WithMessage("Ghi chú không được vượt quá 500 ký tự.");
+
+        RuleFor(x => x.EvidenceImageUrls)
+            .Must(urls => urls is null || urls.Count <= WaterQualityEvidenceCodec.MaxEvidenceImages)
+            .WithMessage($"Tối đa {WaterQualityEvidenceCodec.MaxEvidenceImages} ảnh chứng minh.");
+
+        RuleForEach(x => x.EvidenceImageUrls)
+            .Must(WaterQualityEvidenceCodec.IsValidHttpUrl)
+            .WithMessage("Đường dẫn ảnh chứng minh không hợp lệ.")
+            .When(x => x.EvidenceImageUrls is { Count: > 0 });
     }
 }

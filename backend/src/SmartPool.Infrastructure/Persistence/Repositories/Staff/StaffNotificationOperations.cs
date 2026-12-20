@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SmartPool.Application.Features.ManageWaterQuality.Services;
 using SmartPool.Application.Features.Notifications.Queries.GetNotifications;
 using SmartPool.Application.Features.Notifications.Services;
 
@@ -11,7 +12,8 @@ public sealed partial class StaffOperations
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
-        var query = context.Notifications.AsNoTracking().Where(item => item.UserId == userId);
+        var query = context.Notifications.AsNoTracking()
+            .Where(item => item.UserId == userId && item.Type != WaterQualityEvidenceCodec.EvidenceType);
         var total = await query.CountAsync(cancellationToken);
         var unread = await query.CountAsync(item => item.IsRead != true, cancellationToken);
         var items = await query.OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id)

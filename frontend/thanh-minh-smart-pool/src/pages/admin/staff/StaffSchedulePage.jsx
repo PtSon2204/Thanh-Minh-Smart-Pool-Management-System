@@ -28,7 +28,6 @@ import {
   invalidateStaffScheduling,
 } from "../../../features/staff/hooks/useStaffs";
 import staffService from "../../../features/staff/services/staffService";
-import LeaveRequests from "../../../features/staff/components/LeaveRequests";
 import TaskChanges from "../../../features/staff/components/TaskChanges";
 import { useActiveShifts } from "../../../features/staff/hooks/useShifts";
 import AssignmentModal from "../../../features/staff/schedule/AssignmentModal";
@@ -422,7 +421,7 @@ export default function StaffSchedulePage() {
         total = page.totalCount || 0; pageIndex += 1;
       } while (!found && (pageIndex - 1) * 100 < total);
       setPendingLeave(found);
-    } catch { setCancelError("Không thể kiểm tra đơn Nghỉ/Bận. Hãy kiểm tra danh sách đơn trước khi hủy ca."); }
+    } catch { setCancelError("Không thể kiểm tra đơn xin nghỉ. Hãy kiểm tra danh sách đơn trước khi hủy ca."); }
     finally { setCheckingLeave(false); }
   };
 
@@ -700,7 +699,6 @@ export default function StaffSchedulePage() {
             />
           )}
       </section>
-      {canRead && !isAdmin && <LeaveRequests admin={false} assignments={visibleItems} employees={roster.data || []} sessionUserId={session?.id} />}
       {roster.isError && (
         <Alert
           className="staff-schedule-alert"
@@ -749,8 +747,8 @@ export default function StaffSchedulePage() {
           }
         }}>
         <p>{cancelTarget?.employeeName} · {cancelTarget?.shiftName} · {cancelTarget && formatDate(cancelTarget.workDate)}</p>
-        {checkingLeave && <Spin size="small" tip="Đang kiểm tra đơn Nghỉ/Bận..." />}
-        {pendingLeave && <Alert type="warning" showIcon message="Ca này có đơn Nghỉ/Bận chờ duyệt." description="Hãy xử lý đơn thay vì hủy ca riêng. Nếu cần thay người, dùng Thay ca trước khi duyệt đơn." />}
+        {checkingLeave && <Spin size="small" tip="Đang kiểm tra đơn xin nghỉ..." />}
+        {pendingLeave && <Alert type="warning" showIcon message="Ca này có đơn xin nghỉ chờ duyệt." description="Hãy xử lý đơn thay vì hủy ca riêng. Nếu cần thay người, dùng Thay ca trước khi duyệt đơn." />}
         {cancelError && <Alert type="warning" showIcon message={cancelError} />}
         <label htmlFor="staff-cancellation-reason">Lý do hủy ca</label>
         <Input.TextArea id="staff-cancellation-reason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} maxLength={2000} showCount rows={3} />

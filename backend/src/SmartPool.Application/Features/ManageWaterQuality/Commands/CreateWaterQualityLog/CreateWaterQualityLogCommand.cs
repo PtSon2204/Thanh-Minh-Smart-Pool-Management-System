@@ -15,4 +15,5 @@ public sealed class CreateWaterQualityLogCommand : IRequest<WaterQualityLogDto>
     public long? ExpectedTaskRevision { get; set; }
     public Guid? ExpectedAssigneeId { get; set; }
     public string? Notes { get; set; }
+    public List<string>? EvidenceImageUrls { get; set; }
 }

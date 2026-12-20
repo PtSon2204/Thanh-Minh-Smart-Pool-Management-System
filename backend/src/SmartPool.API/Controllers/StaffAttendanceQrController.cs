@@ -104,7 +104,7 @@ public sealed class StaffAttendanceQrController : ControllerBase
             return Forbid();
         var resolution = await sessions.ResolveAsync(request.QrPayload, employeeId, cancellationToken);
         if (resolution is null)
-            return BadRequest(new { message = "Mã QR chấm công không hợp lệ hoặc đã hết hạn." });
+            return BadRequest(new { message = "Mã QR không hợp lệ hoặc đã hết hạn." });
         if (attendance is null)
             return Ok(new StaffAttendanceQrPreviewResponse("StaffAttendance", resolution.SessionId, resolution.ShiftId,
                 resolution.WorkDate, resolution.Action, resolution.TokenExpiresAtUtc, resolution.SessionExpiresAtUtc));

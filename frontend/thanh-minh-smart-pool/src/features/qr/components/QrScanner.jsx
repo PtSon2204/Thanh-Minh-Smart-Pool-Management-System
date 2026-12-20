@@ -64,10 +64,8 @@ function ActiveQrScanner({
       ];
 
       if (decodedPayloads.length === 0) return;// chưa đọc được gì
-      if (decodedPayloads.length > 1) { // thấy 2 QR cùng lúc
-        reject(
-          "Máy ảnh nhìn thấy nhiều mã QR. Chỉ giữ một mã trong khung hình rồi quét lại.",
-        );
+      if (decodedPayloads.length > 1) {
+        reject("Có nhiều mã QR trong khung hình. Chỉ giữ một mã rồi quét lại.");
         return;
       }
 
@@ -93,8 +91,7 @@ function ActiveQrScanner({
       releaseCamera();
       setCameraRequested(false);
       setScannerError(
-        error?.message ||
-          "Không thể mở máy ảnh. Hãy kiểm tra quyền máy ảnh và kết nối bảo mật.",
+        "Không thể mở máy ảnh. Hãy kiểm tra quyền truy cập máy ảnh và thử lại.",
       );
       onError?.(error);
     },
@@ -125,7 +122,7 @@ function ActiveQrScanner({
           title="Đã đọc mã QR"
           description={
             <>
-              <code>{acceptedPayload}</code>
+              <span>Đang kiểm tra thông tin ca làm việc.</span>
               <div>
                 <Button type="link" onClick={resetScanner}>
                   Quét lại

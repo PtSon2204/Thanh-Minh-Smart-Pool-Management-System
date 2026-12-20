@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SmartPool.Application.Features.ManageWaterQuality.Services;
 using SmartPool.Application.Features.Notifications.Queries.GetCustomerContacts;
 using SmartPool.Application.Features.Notifications.Queries.GetNotifications;
 using SmartPool.Application.Features.Notifications.Services;
@@ -38,7 +39,9 @@ public sealed class NotificationOperations(SmartPoolDbContext db) : INotificatio
         var page = Math.Max(request.Page, 1);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
 
-        var query = db.Notifications.AsNoTracking().AsQueryable();
+        var query = db.Notifications.AsNoTracking()
+            .Where(n => n.Type != WaterQualityEvidenceCodec.EvidenceType)
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(request.Type))
         {
@@ -54,7 +57,8 @@ public sealed class NotificationOperations(SmartPoolDbContext db) : INotificatio
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
-        var unreadCount = await db.Notifications.AsNoTracking().CountAsync(n => n.IsRead != true, cancellationToken);
+        var unreadCount = await db.Notifications.AsNoTracking()
+            .CountAsync(n => n.Type != WaterQualityEvidenceCodec.EvidenceType && n.IsRead != true, cancellationToken);
 
         var items = await query
             .OrderByDescending(n => n.CreatedAt)

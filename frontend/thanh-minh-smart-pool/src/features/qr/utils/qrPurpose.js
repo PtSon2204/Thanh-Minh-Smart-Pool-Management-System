@@ -15,15 +15,15 @@ function rejected(reason) {
 
 export function parseQrPayload(payload, expectedPurpose) {
   if (typeof payload !== "string" || payload.trim().length === 0) {
-    return rejected("Mã QR không có dữ liệu hợp lệ.");
+    return rejected("Không đọc được mã QR. Hãy thử lại.");
   }
 
   if (expectedPurpose === QR_PURPOSE.ticket) {
     if (payload.length > TICKET_QR_MAX_LENGTH) {
-      return rejected("Mã vé vượt quá độ dài cho phép.");
+      return rejected("Mã vé quá dài để quét. Hãy thử lại.");
     }
     if (payload.startsWith(RESERVED_STAFF_PREFIX)) {
-      return rejected("Mã QR này chỉ dùng để chấm công nhân viên.");
+      return rejected("Mã QR này dùng để chấm công nhân viên, không dùng để quét vé.");
     }
     return { accepted: true, payload };
   }
@@ -34,10 +34,10 @@ export function parseQrPayload(payload, expectedPurpose) {
       !payload.startsWith(STAFF_QR_PREFIX) ||
       payload.length === STAFF_QR_PREFIX.length
     ) {
-      return rejected("Mã QR này không phải mã chấm công hợp lệ.");
+      return rejected("Mã QR này không dùng để chấm công nhân viên.");
     }
     return { accepted: true, payload };
   }
 
-  return rejected("Chế độ quét QR không hợp lệ.");
+  return rejected("Không thể quét mã QR này. Hãy thử lại.");
 }
