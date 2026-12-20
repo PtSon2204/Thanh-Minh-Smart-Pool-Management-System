@@ -49,7 +49,7 @@ export default function TicketTypeDetailModal({ open, onClose, ticketType }) {
         </Descriptions.Item>
         <Descriptions.Item label="Thời hạn">
           {ticketCategory === 'VE_LUOT'
-            ? '24 giờ (khi mua 1 lượt) hoặc Không giới hạn thời gian (khi mua từ 2 lượt trở lên)'
+            ? '24 giờ (1 lượt) hoặc Tối đa 90 ngày / 3 tháng (từ 2 đến 60 lượt/vé)'
             : (TicketValidityLabel[ticketCategory] ?? '—')}
         </Descriptions.Item>
         <Descriptions.Item label="Ngày tạo">

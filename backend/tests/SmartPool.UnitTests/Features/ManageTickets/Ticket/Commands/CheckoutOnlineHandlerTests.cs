@@ -311,6 +311,76 @@ public class CheckoutOnlineHandlerTests
         Assert.Single(harness.CreatedPayments);
     }
 
+    [Fact(DisplayName = "UTCID15 (B) - Số lượng vé vượt quá 60 -> Báo lỗi tiếng Việt và không tạo đơn")]
+    public async Task QuantityAboveSixty_ThrowsAndDoesNotCreateOrder()
+    {
+        var harness = new Harness(firstTicketType: CreateSingleTicketType("Vé lượt", 20_000m));
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => harness.Checkout(harness.Command(quantity: 61)));
+
+        Assert.Contains("60 vé", error.Message);
+        Assert.Empty(harness.CreatedOrders);
+    }
+
+    [Theory(DisplayName = "UTCID16 (B) - Số lượt vào bể nhỏ hơn 1 hoặc lớn hơn 60 -> Báo lỗi và không tạo đơn")]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(61)]
+    [InlineData(999)]
+    public async Task RequestedEntriesOutOfRange_ThrowsAndDoesNotCreateOrder(int entries)
+    {
+        var harness = new Harness(firstTicketType: CreateSingleTicketType("Vé lượt", 20_000m));
+        var command = new CheckoutOnlineCommand
+        {
+            UserId = Guid.NewGuid(),
+            Items = [new CheckoutItemDto { TicketTypeId = harness.FirstTicketTypeId, Quantity = 1, RequestedEntries = entries }]
+        };
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => harness.Checkout(command));
+
+        Assert.Contains("1 đến 60 lượt", error.Message);
+        Assert.Empty(harness.CreatedOrders);
+    }
+
+    [Fact(DisplayName = "UTCID17 (A) - Tổng đơn vượt quá 500.000.000đ -> Báo lỗi rõ ràng, không tạo đơn")]
+    public async Task OrderTotalAboveLimit_ThrowsFriendlyMessage()
+    {
+        var harness = new Harness(firstTicketType: CreateSingleTicketType("Vé giá rất cao", 100_000_000m));
+        var command = new CheckoutOnlineCommand
+        {
+            UserId = Guid.NewGuid(),
+            Items = [new CheckoutItemDto { TicketTypeId = harness.FirstTicketTypeId, Quantity = 1, RequestedEntries = 6 }]
+        };
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => harness.Checkout(command));
+
+        Assert.Contains("vượt quá giới hạn thanh toán", error.Message);
+        Assert.Empty(harness.CreatedOrders);
+    }
+
+    [Fact(DisplayName = "UTCID18 (B) - Biên hợp lệ: 60 vé × 60 lượt (dưới 500tr) -> Tạo đơn thành công")]
+    public async Task BoundarySixtyTicketsSixtyEntries_SucceedsWithinAmountLimit()
+    {
+        var harness = new Harness(firstTicketType: CreateSingleTicketType("Vé lượt", 30_000m));
+        var command = new CheckoutOnlineCommand
+        {
+            UserId = Guid.NewGuid(),
+            Items = [new CheckoutItemDto { TicketTypeId = harness.FirstTicketTypeId, Quantity = 60, RequestedEntries = 60 }]
+        };
+
+        var response = await harness.Checkout(command);
+
+        Assert.True(response.Success);
+        Assert.Equal(108_000_000m, response.FinalAmount);
+        Assert.Single(harness.CreatedOrders);
+    }
+
+    private static TicketTypeEntity CreateSingleTicketType(string name, decimal price, bool active = true) => new()
+    {
+        Id = Guid.NewGuid(), Name = name, TicketCategory = TicketCategoryEnum.VE_LUOT.ToString(),
+        Price = price, IsActive = active
+    };
+
     private static TicketTypeEntity CreateTicketType(string name, decimal price, bool active = true) => new()
     {
         Id = Guid.NewGuid(), Name = name, TicketCategory = TicketCategoryEnum.VE_THANG.ToString(),

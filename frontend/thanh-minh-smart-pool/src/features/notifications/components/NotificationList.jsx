@@ -1,12 +1,40 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Table, Button, Space, Tag, Popconfirm, message } from 'antd';
-import { CheckOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CheckOutlined, ReloadOutlined, EyeOutlined, MessageOutlined } from '@ant-design/icons';
 import { notificationService } from '../services/notificationService';
 import { startSignalRConnection, onReceiveNotification } from '../../../services/signalrClient';
+import CustomerContactModal from './CustomerContactModal';
+import { useCustomerContactModal } from '../hooks/useCustomerContactModal';
+import { formatContactNotificationSummary } from '../utils/contactNotificationHelper';
 
 export default function NotificationList() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState([]);
+
+  const handleContactReplied = useCallback((updatedContact) => {
+    if (!updatedContact?.id) return;
+    setData((prev) =>
+      prev.map((item) =>
+        item.id === updatedContact.id
+          ? {
+              ...item,
+              type: 'CUSTOMER_CONTACT_REPLIED',
+              isRead: true,
+              contact: updatedContact,
+            }
+          : item
+      )
+    );
+  }, []);
+
+  const {
+    modalOpen: contactModalOpen,
+    selectedContact,
+    loadingDetail: loadingContactDetail,
+    openContactModal,
+    closeContactModal,
+    handleReplied: handleModalReplied,
+  } = useCustomerContactModal(handleContactReplied);
 
   useEffect(() => {
     let ignore = false;
@@ -34,6 +62,7 @@ export default function NotificationList() {
             type: newNotif.type || 'SYSTEM',
             isRead: false,
             createdAt: newNotif.createdAt || new Date().toISOString(),
+            contact: newNotif.contact || undefined,
           },
           ...prev,
         ];
@@ -69,29 +98,59 @@ export default function NotificationList() {
     }
   };
 
+  const typeMetaMap = {
+    CUSTOMER_CONTACT: { color: 'cyan', label: 'Liên hệ' },
+    CUSTOMER_CONTACT_REPLIED: { color: 'green', label: 'Đã phản hồi' },
+    WATER_QUALITY_ALERT: { color: 'red', label: 'Cảnh báo' },
+    INCIDENT: { color: 'red', label: 'Sự cố' },
+    STAFF_TASK: { color: 'orange', label: 'Công việc' },
+    WATER_QUALITY_TREND_DUTY: { color: 'orange', label: 'Công việc' },
+    MAINTENANCE_ALERT: { color: 'volcano', label: 'Bảo trì' },
+    TICKET_PURCHASED: { color: 'blue', label: 'Đơn hàng' },
+  };
+
   const columns = [
     {
-      title: 'Mã',
-      dataIndex: 'id',
-      key: 'id',
-      width: 90,
-      render: (id) => <span style={{ fontSize: 12 }}>{id?.slice(0, 8)}...</span>,
+      title: 'Thời gian',
+      dataIndex: 'createdAt',
+      key: 'createdAt',
+      width: 155,
+      render: (val) => (val ? new Date(val).toLocaleString('vi-VN') : '—'),
+    },
+    {
+      title: 'Loại',
+      dataIndex: 'type',
+      key: 'type',
+      width: 120,
+      render: (type) => {
+        const meta = typeMetaMap[type] || { color: 'default', label: 'Hệ thống' };
+        return <Tag color={meta.color}>{meta.label}</Tag>;
+      },
     },
     {
       title: 'Tiêu đề',
       dataIndex: 'title',
       key: 'title',
+      width: 240,
+      render: (title, record) => (
+        <span style={{ fontWeight: record.isRead ? 400 : 600 }}>{title}</span>
+      ),
     },
     {
       title: 'Nội dung',
       dataIndex: 'content',
       key: 'content',
+      render: (_, record) => (
+        <div style={{ whiteSpace: 'pre-line', lineHeight: 1.5 }}>
+          {formatContactNotificationSummary(record)}
+        </div>
+      ),
     },
     {
       title: 'Trạng thái',
       dataIndex: 'isRead',
       key: 'isRead',
-      width: 120,
+      width: 110,
       render: (isRead) => (
         <Tag color={isRead ? 'default' : 'processing'}>
           {isRead ? 'Đã đọc' : 'Chưa đọc'}
@@ -101,23 +160,50 @@ export default function NotificationList() {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 160,
-      render: (_, record) => (
-        <Space size="middle">
-          {!record.isRead && (
-            <Popconfirm
-              title="Đánh dấu đã đọc thông báo này?"
-              onConfirm={() => handleMarkAsRead(record.id)}
-              okText="Đồng ý"
-              cancelText="Hủy"
-            >
-              <Button type="link" icon={<CheckOutlined />}>
-                Đánh dấu đã đọc
+      width: 220,
+      render: (_, record) => {
+        const typeUpper = String(record.type || '').toUpperCase();
+        return (
+          <Space size="small" wrap>
+            {typeUpper === 'CUSTOMER_CONTACT' && (
+              <Button
+                type="primary"
+                size="small"
+                icon={<MessageOutlined />}
+                onClick={() => openContactModal(record)}
+              >
+                Xem &amp; Phản hồi
               </Button>
-            </Popconfirm>
-          )}
-        </Space>
-      ),
+            )}
+            {typeUpper === 'CUSTOMER_CONTACT_REPLIED' && (
+              <Button
+                size="small"
+                icon={<EyeOutlined />}
+                onClick={() => openContactModal(record)}
+              >
+                Xem phản hồi
+              </Button>
+            )}
+            {!record.isRead && (
+              <Popconfirm
+                title="Đánh dấu đã đọc thông báo này?"
+                onConfirm={() => handleMarkAsRead(record.id)}
+                okText="Đồng ý"
+                cancelText="Hủy"
+              >
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<CheckOutlined />}
+                  style={{ paddingInline: 4 }}
+                >
+                  Đánh dấu đã đọc
+                </Button>
+              </Popconfirm>
+            )}
+          </Space>
+        );
+      },
     },
   ];
 
@@ -135,6 +221,13 @@ export default function NotificationList() {
         dataSource={data}
         loading={loading}
         pagination={{ pageSize: 10 }}
+      />
+      <CustomerContactModal
+        open={contactModalOpen}
+        contact={selectedContact}
+        loadingDetail={loadingContactDetail}
+        onClose={closeContactModal}
+        onReplied={handleModalReplied}
       />
     </div>
   );

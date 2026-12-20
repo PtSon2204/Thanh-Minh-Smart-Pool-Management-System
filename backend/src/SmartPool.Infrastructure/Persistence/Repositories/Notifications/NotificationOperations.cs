@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using SmartPool.Application.Features.Notifications.Queries.GetCustomerContacts;
 using SmartPool.Application.Features.Notifications.Queries.GetNotifications;
+using SmartPool.Application.Features.Notifications.Services;
 using SmartPool.Application.Interfaces.Repositories;
 using SmartPool.Domain.Entities;
 using SmartPool.Infrastructure.Persistence.DbContext;
@@ -71,6 +73,14 @@ public sealed class NotificationOperations(SmartPoolDbContext db) : INotificatio
             })
             .ToListAsync(cancellationToken);
 
+        foreach (var item in items)
+        {
+            if (CustomerContactCodec.IsCustomerContactType(item.Type))
+            {
+                item.Content = CustomerContactCodec.FormatDisplayContent(item.Content);
+            }
+        }
+
         return new GetNotificationsResult
         {
             Items = items,
@@ -78,6 +88,46 @@ public sealed class NotificationOperations(SmartPoolDbContext db) : INotificatio
             Page = page,
             PageSize = pageSize,
             UnreadCount = unreadCount,
+        };
+    }
+
+    public async Task<GetCustomerContactsResult> GetCustomerContactsAsync(
+        GetCustomerContactsQuery request,
+        CancellationToken cancellationToken)
+    {
+        var page = Math.Max(request.Page, 1);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+
+        var baseQuery = db.Notifications.AsNoTracking()
+            .Where(n => n.Type == CustomerContactCodec.PendingType
+                        || n.Type == CustomerContactCodec.RepliedType);
+
+        var pendingCount = await baseQuery.CountAsync(n => n.Type == CustomerContactCodec.PendingType, cancellationToken);
+        var repliedCount = await baseQuery.CountAsync(n => n.Type == CustomerContactCodec.RepliedType, cancellationToken);
+
+        var filtered = request.Status?.Trim().ToLowerInvariant() switch
+        {
+            "pending" => baseQuery.Where(n => n.Type == CustomerContactCodec.PendingType),
+            "replied" => baseQuery.Where(n => n.Type == CustomerContactCodec.RepliedType),
+            _ => baseQuery
+        };
+
+        var totalCount = await filtered.CountAsync(cancellationToken);
+        var rows = await filtered
+            .OrderByDescending(n => n.CreatedAt)
+            .ThenByDescending(n => n.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return new GetCustomerContactsResult
+        {
+            Items = rows.Select(CustomerContactCodec.ToDto).ToList(),
+            TotalCount = totalCount,
+            PendingCount = pendingCount,
+            RepliedCount = repliedCount,
+            Page = page,
+            PageSize = pageSize
         };
     }
 }

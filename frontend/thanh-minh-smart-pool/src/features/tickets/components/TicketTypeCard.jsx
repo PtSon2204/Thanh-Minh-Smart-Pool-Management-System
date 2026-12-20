@@ -124,7 +124,7 @@ export default function TicketTypeCard({ ticketType, onEdit, onView, onToggleLoc
         <span>
           Hiệu lực: {
             ticketCategory === 'VE_LUOT'
-              ? '24h kể từ lúc mua (1 lượt) hoặc không giới hạn thời gian (khi khách mua nhiều lượt)'
+              ? '24h kể từ lúc mua (1 lượt) hoặc tối đa 90 ngày / 3 tháng (nhiều lượt, tối đa 60 lượt/vé)'
               : (TicketValidityLabel[ticketCategory] ?? '—')
           }
         </span>

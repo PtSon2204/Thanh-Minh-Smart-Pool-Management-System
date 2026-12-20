@@ -33,14 +33,14 @@ namespace SmartPool.Application.Features.ManageTickets.TicketType.Commands.Creat
                 .GreaterThan(0).WithMessage("Giá vé phải lớn hơn 0.");
 
             RuleFor(x => x.TotalEntries)
-                .InclusiveBetween(1, 500)
+                .InclusiveBetween(1, TicketValidityPolicy.MaxEntriesPerTicket)
                 .When(x => x.TicketCategory == TicketCategoryEnum.VE_LUOT && x.TotalEntries.HasValue)
-                .WithMessage("Số lượt vào bể phải từ 1 đến 500 lượt.");
+                .WithMessage($"Số lượt vào bể phải từ 1 đến {TicketValidityPolicy.MaxEntriesPerTicket} lượt.");
 
             RuleFor(x => x.DurationDays)
                 .Must((command, days) => !days.HasValue || days == TicketValidityPolicy.GetDurationDays(command.TicketCategory, command.TotalEntries))
                 .When(x => Enum.IsDefined(x.TicketCategory))
-                .WithMessage("Vé tháng có hiệu lực 30 ngày; vé 1 lượt có hiệu lực 24 giờ; vé nhiều lượt không giới hạn thời gian. Không được tùy chỉnh thời hạn.");
+                .WithMessage($"Vé tháng có hiệu lực {TicketValidityPolicy.MonthlyDurationDays} ngày; vé 1 lượt có hiệu lực 24 giờ; vé nhiều lượt có hiệu lực tối đa {TicketValidityPolicy.MultiEntryDurationDays} ngày (3 tháng). Không được tùy chỉnh thời hạn.");
         }
     }
 }
