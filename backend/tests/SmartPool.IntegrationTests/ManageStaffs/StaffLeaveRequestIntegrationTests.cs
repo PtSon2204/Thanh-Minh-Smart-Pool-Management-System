@@ -128,7 +128,7 @@ public sealed class StaffLeaveRequestIntegrationTests
     [Fact]
     public async Task B3_approval_racing_submission_preserves_a_committed_result_or_invalidates_the_old_assignment()
     {
-        var now = new DateTimeOffset(2094, 11, 6, 22, 0, 0, TimeSpan.Zero);
+        var now = new DateTimeOffset(2094, 11, 6, 22, 45, 0, TimeSpan.Zero);
         await using var f = await StaffWorkPatternTestFixture.CreateAsync(now);
         await using var submitter = await StaffWorkPatternTestFixture.CreateAsync(now);
         await MakeLifeguard(f, f.EmployeeId);
