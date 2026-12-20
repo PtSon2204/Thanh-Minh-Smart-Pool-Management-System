@@ -44,6 +44,17 @@ function assignmentSummary(assignment) {
   return `${assignment.shiftName || "Ca làm việc"} · ${formatTime(assignment.startTime)} - ${formatTime(assignment.endTime)}${overnight}`;
 }
 
+function scanStatusLabel(value) {
+  return (
+    {
+      Scheduled: "Chưa vào ca",
+      Present: "Đã vào ca",
+      Completed: "Đã ra ca",
+      Cancelled: "Đã hủy",
+    }[value] || statusLabel(value)
+  );
+}
+
 export default function StaffAttendanceScanPage() {
   const session = useAuthStore((state) => state.session);
   const role = session?.role?.toUpperCase();
@@ -122,9 +133,9 @@ export default function StaffAttendanceScanPage() {
           setPhase("readOnly");
           setNotice({
             type: "error",
-            title: "Bối cảnh QR không hợp lệ",
+            title: "Mã QR không hợp lệ",
             description:
-              "Máy chủ không xác nhận đúng mục đích chấm công. Không gửi yêu cầu.",
+              "Mã QR này không dùng để chấm công nhân viên. Hãy quét mã QR khác.",
           });
           return;
         }
@@ -135,9 +146,8 @@ export default function StaffAttendanceScanPage() {
         setPhase("readOnly");
         setNotice({
           type: "error",
-          title: "Không thể xác minh mã QR",
-          description:
-            "Máy chủ không xác minh được mã. Không gửi yêu cầu chấm công.",
+          title: "Không thể kiểm tra mã QR",
+          description: "Không thể kiểm tra mã QR này. Hãy thử quét lại.",
         });
       }
     },
@@ -152,8 +162,7 @@ export default function StaffAttendanceScanPage() {
       setNotice({
         type: "warning",
         title: "Mã QR đã hết hạn",
-        description:
-          "Không gửi yêu cầu từ mã hoặc phiên đã hết hạn. Hãy quét mã mới.",
+        description: "Mã QR này đã hết hạn. Hãy quét mã QR mới.",
       });
       return;
     }
@@ -176,18 +185,20 @@ export default function StaffAttendanceScanPage() {
         setPhase("complete");
         setNotice({
           type: "success",
-          title: "Lịch cá nhân đã phản ánh thao tác chấm công",
-          description:
-            "Trạng thái hiển thị là dữ liệu lịch cá nhân vừa tải lại.",
+          title:
+            preview.verified.action === "CheckIn"
+              ? "Đã vào ca thành công"
+              : "Đã ra ca thành công",
+          description: "Lịch làm việc của bạn đã được cập nhật.",
         });
         return;
       }
       setPhase("readOnly");
       setNotice({
         type: "warning",
-        title: "Không thể xác nhận trạng thái sau yêu cầu",
+        title: "Chưa thể xác nhận kết quả chấm công",
         description:
-          "Lịch cá nhân không phản ánh đúng trạng thái sau thao tác. Màn hình bị khóa để an toàn.",
+          "Vui lòng kiểm tra lịch làm việc của bạn trước khi quét lại.",
       });
     } catch {
       setPhase("reconciling");
@@ -205,9 +216,9 @@ export default function StaffAttendanceScanPage() {
         setPhase("complete");
         setNotice({
           type: "success",
-          title: "Lịch cá nhân đã có thao tác này",
+          title: "Thao tác chấm công đã được ghi nhận",
           description:
-            "Không thể gán kết quả đó cho yêu cầu vừa gửi. Không gửi lại tự động.",
+            "Không cần quét lại. Vui lòng kiểm tra lịch làm việc của bạn.",
         });
         return;
       }
@@ -220,18 +231,18 @@ export default function StaffAttendanceScanPage() {
         setPhase("ready");
         setNotice({
           type: "warning",
-          title: "Kết quả gửi yêu cầu chưa xác định",
+          title: "Chưa rõ kết quả chấm công",
           description:
-            "Lịch cá nhân vẫn ở trạng thái trước thao tác. Chỉ bấm xác nhận lại nếu muốn gửi một yêu cầu mới.",
+            "Vui lòng kiểm tra lịch làm việc của bạn trước khi xác nhận lại.",
         });
         return;
       }
       setPhase("readOnly");
       setNotice({
         type: "warning",
-        title: "Không thể đối soát an toàn",
+        title: "Không thể kiểm tra kết quả chấm công",
         description:
-          "Không thể xác nhận trạng thái lịch cá nhân. Màn hình giữ ở chế độ chỉ đọc.",
+          "Vui lòng tải lại trang và kiểm tra lịch làm việc của bạn.",
       });
     }
   }, [canConfirm, locked, ownSchedule, phase, preview, readExactOwnSchedule]);
@@ -273,8 +284,8 @@ export default function StaffAttendanceScanPage() {
         <Alert
           type="info"
           showIcon
-          title="Lịch làm việc của tôi"
-          description="Lịch luôn hiển thị khi máy ảnh không khả dụng. QR không tự xác nhận có mặt thực tế."
+          title="Lịch làm việc của bạn"
+          description="Lịch làm việc vẫn hiển thị khi không mở được máy ảnh. Mã QR không tự xác nhận bạn có mặt tại bể bơi."
         />
         {ownSchedule.isLoading && (
           <div className="admin-management-state">
@@ -290,7 +301,7 @@ export default function StaffAttendanceScanPage() {
           !ownSchedule.isError &&
           assignments.length === 0 && (
             <Empty
-              description={`Chưa có phân công cá nhân cho ${formatDate(ownScheduleDate)}.`}
+              description={`Chưa có ca làm việc nào cho ngày ${formatDate(ownScheduleDate)}.`}
             />
           )}
         {!ownSchedule.isLoading &&
@@ -300,7 +311,7 @@ export default function StaffAttendanceScanPage() {
               <header className="staff-week-shift-heading">
                 <strong>{item.shiftName || "Ca làm việc"}</strong>
                 <Tag color={statusColor(item.status)}>
-                  {statusLabel(item.status)}
+                  {scanStatusLabel(item.status)}
                 </Tag>
               </header>
               <span>
@@ -316,8 +327,8 @@ export default function StaffAttendanceScanPage() {
       >
         <h2>Quét mã QR</h2>
         <p>
-          Máy chủ xác minh ca, ngày và thao tác. Ứng dụng chỉ gửi mã QR; không
-          gửi mã nhân viên, phân công, thời gian hoặc thao tác.
+          Quét mã QR để vào ca hoặc ra ca. Hệ thống sẽ kiểm tra ca làm việc của
+          bạn trước khi xác nhận.
         </p>
         {phase === "idle" && (
           <Button
@@ -343,7 +354,7 @@ export default function StaffAttendanceScanPage() {
         )}
         {phase === "previewing" && (
           <div className="admin-management-state">
-            <Spin tip="Đang xác minh mã QR với máy chủ" />
+            <Spin tip="Đang kiểm tra mã QR" />
           </div>
         )}
         {preview && (
@@ -352,9 +363,9 @@ export default function StaffAttendanceScanPage() {
             size="small"
             bordered
             column={{ xs: 1, sm: 2 }}
-            title="Bối cảnh máy chủ đã xác minh"
+            title="Thông tin chấm công"
           >
-            <Descriptions.Item label="Mục đích">
+            <Descriptions.Item label="Loại chấm công">
               {preview.verified.purpose === "StaffAttendance"
                 ? "Chấm công nhân viên"
                 : "Chưa xác định"}
@@ -364,22 +375,22 @@ export default function StaffAttendanceScanPage() {
                 ? assignmentSummary(assignment)
                 : "Chưa có thông tin ca"}
             </Descriptions.Item>
-            <Descriptions.Item label="Ngày làm">
+            <Descriptions.Item label="Ngày làm việc">
               {formatDate(preview.verified.workDate)}
             </Descriptions.Item>
             <Descriptions.Item label="Thao tác">
               {preview.verified.action === "CheckIn" ? "Vào ca" : "Ra ca"}
             </Descriptions.Item>
-            <Descriptions.Item label="Token hết hạn">
+            <Descriptions.Item label="Mã QR hết hạn lúc">
               {formatServerTime(preview.verified.tokenExpiresAtUtc)}
             </Descriptions.Item>
-            <Descriptions.Item label="Phiên hết hạn">
+            <Descriptions.Item label="Lượt quét hết hạn lúc">
               {formatServerTime(preview.verified.sessionExpiresAtUtc)}
             </Descriptions.Item>
           </Descriptions>
         )}
         {phase === "ready" && ownSchedule.isFetching && (
-          <Spin tip="Đang khớp ca với lịch cá nhân" />
+          <Spin tip="Đang kiểm tra ca làm việc" />
         )}
         {preview &&
           !ownSchedule.isLoading &&
@@ -389,8 +400,8 @@ export default function StaffAttendanceScanPage() {
               className="staff-schedule-alert"
               type="warning"
               showIcon
-              title="Không có phân công cá nhân khớp mã QR"
-              description="Không gửi yêu cầu chấm công. Lịch cá nhân không có ca đúng với ngày và mã ca do máy chủ xác minh."
+              title="Không tìm thấy ca làm việc phù hợp"
+              description="Mã QR này không khớp với ca làm việc của bạn trong ngày. Vui lòng kiểm tra lại lịch làm việc."
             />
           )}
         {preview &&
@@ -401,8 +412,8 @@ export default function StaffAttendanceScanPage() {
               className="staff-schedule-alert"
               type="warning"
               showIcon
-              title="Trạng thái ca không cho phép chấm công"
-              description="Lịch cá nhân khác với trạng thái cần thiết. Không gửi yêu cầu chấm công."
+              title="Ca làm việc không thể chấm công"
+              description="Ca này đã được chấm công hoặc không còn phù hợp để chấm công."
             />
           )}
         {shouldShowExpiredQrNotice(phase, preview, tokenIsValid) && (
@@ -411,7 +422,7 @@ export default function StaffAttendanceScanPage() {
             type="warning"
             showIcon
             title="Mã QR đã hết hạn"
-            description="Không gửi yêu cầu từ mã hoặc phiên đã hết hạn. Hãy quét mã mới."
+            description="Mã QR này đã hết hạn. Hãy quét mã QR mới."
           />
         )}
         {notice && (

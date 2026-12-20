@@ -22,6 +22,7 @@ public sealed partial class StaffOperations
         if (request.Scope == "Shift")
         {
             var shift = await context.EmployeeShifts.FromSqlInterpolated($"SELECT * FROM smart_pool.employee_shifts WHERE id = {request.EmployeeShiftId} AND employee_id = {request.EmployeeId} FOR SHARE")
+                .Include(item => item.Shift)
                 .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new KeyNotFoundException("Không tìm thấy ca làm việc thuộc nhân viên đang đăng nhập.");
             if (shift.Status != "Scheduled")
@@ -33,10 +34,16 @@ public sealed partial class StaffOperations
         {
             requestedDate = request.Date!.Value;
             shifts = await context.EmployeeShifts.FromSqlInterpolated($"SELECT * FROM smart_pool.employee_shifts WHERE employee_id = {request.EmployeeId} AND work_date = {requestedDate} AND status = 'Scheduled' ORDER BY id FOR SHARE")
+                .Include(item => item.Shift)
                 .ToListAsync(cancellationToken);
             if (shifts.Count == 0)
                 throw new StaffConflictException("Ngày đã chọn không có ca đang được lên lịch.");
         }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        if (shifts.Any(item => item.CheckInTime != null ||
+            StaffAttendanceTiming.Interval(item.WorkDate, item.Shift).Start <= now))
+            throw new StaffConflictException("Chỉ có thể xin nghỉ ca chưa bắt đầu.");
 
         var requestEntity = new StaffLeaveRequest
         {

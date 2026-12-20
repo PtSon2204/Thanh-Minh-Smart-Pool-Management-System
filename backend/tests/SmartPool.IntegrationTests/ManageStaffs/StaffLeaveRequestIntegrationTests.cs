@@ -47,6 +47,20 @@ public sealed class StaffLeaveRequestIntegrationTests
         }
     }
     [Fact]
+    public async Task Submission_rejects_started_shift_and_accepts_future_shift()
+    {
+        await using var f = await StaffWorkPatternTestFixture.CreateAsync(new DateTimeOffset(2026, 11, 6, 8, 0, 0, TimeSpan.Zero));
+        var started = await f.AddAssignmentAsync(f.Today, f.MorningShiftId);
+        var error = await Assert.ThrowsAsync<StaffConflictException>(() => f.Operations.SubmitStaffLeaveRequestAsync(
+            new SubmitStaffLeaveRequestCommand { EmployeeId = f.EmployeeId, Scope = "Shift", EmployeeShiftId = started.Id, Reason = "Started" }, default));
+        Assert.Contains("chưa bắt đầu", error.Message);
+        var future = await f.AddAssignmentAsync(f.Today.AddDays(1), f.MorningShiftId);
+        var response = await f.Operations.SubmitStaffLeaveRequestAsync(
+            new SubmitStaffLeaveRequestCommand { EmployeeId = f.EmployeeId, Scope = "Shift", EmployeeShiftId = future.Id, Reason = "Future" }, default);
+        Assert.Equal("Pending", response.Status);
+    }
+
+    [Fact]
     public async Task InvalidLeaveDecisionIsRejectedBeforeMutation()
     {
         await using var f = await StaffWorkPatternTestFixture.CreateAsync();
@@ -114,7 +128,7 @@ public sealed class StaffLeaveRequestIntegrationTests
     [Fact]
     public async Task B3_approval_racing_submission_preserves_a_committed_result_or_invalidates_the_old_assignment()
     {
-        var now = new DateTimeOffset(2094, 11, 6, 23, 0, 0, TimeSpan.Zero);
+        var now = new DateTimeOffset(2094, 11, 6, 22, 0, 0, TimeSpan.Zero);
         await using var f = await StaffWorkPatternTestFixture.CreateAsync(now);
         await using var submitter = await StaffWorkPatternTestFixture.CreateAsync(now);
         await MakeLifeguard(f, f.EmployeeId);
@@ -146,7 +160,7 @@ public sealed class StaffLeaveRequestIntegrationTests
         }
         else
         {
-            Assert.True(submissionError is UnauthorizedAccessException or InvalidOperationException);
+            Assert.True(submissionError is UnauthorizedAccessException or InvalidOperationException, submissionError.ToString());
             Assert.Equal("Unassigned", saved.Status);
             Assert.Null(saved.AssignedEmployeeId);
             Assert.False(await f.Context.WaterQualityLogs.AnyAsync(x => x.Id == log.Id));

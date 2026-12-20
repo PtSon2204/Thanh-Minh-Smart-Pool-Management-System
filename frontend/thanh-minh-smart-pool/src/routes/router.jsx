@@ -165,6 +165,7 @@ const router = createBrowserRouter([{ element: <SessionBoundary />, children: [
         children: [
           { path: "doi-mat-khau", element: <ChangePasswordPage /> },
           { path: "staff/schedule", element: <StaffSchedulePage /> },
+          { path: "staff/leave-requests", element: <StaffLeaveRequestsPage /> },
           {
             element: <ProtectedRoute allowedRoles={["ADMIN", "LIFEGUARD"]} />,
             children: [
@@ -200,7 +201,6 @@ const router = createBrowserRouter([{ element: <SessionBoundary />, children: [
                 ),
               },
               { path: "staff/shifts", element: <ShiftManagementPage /> },
-              { path: "staff/leave-requests", element: <StaffLeaveRequestsPage /> },
               { path: "notifications", element: <NotificationPage /> },
               {
                 path: "statistics/user-count",
