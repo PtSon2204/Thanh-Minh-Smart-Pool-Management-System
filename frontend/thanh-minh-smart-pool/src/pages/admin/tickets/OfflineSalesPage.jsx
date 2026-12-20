@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { Button, Row, Col, Typography, Card, InputNumber, Modal, Spin, Result, Divider, List, Input, Form, Space, message, Tag, Select, Pagination, Segmented, Empty } from 'antd'
+import { Button, Row, Col, Typography, Card, Modal, Spin, Result, Divider, List, Input, Form, Space, message, Tag, Select, Pagination, Segmented, Empty } from 'antd'
+import StrictCountInput from '../../../features/tickets/components/StrictCountInput'
 import { ShoppingCartOutlined, PrinterOutlined, CheckCircleFilled, DeleteOutlined, PhoneOutlined, BankOutlined, DollarOutlined, CloseCircleOutlined, CheckCircleOutlined, SearchOutlined } from '@ant-design/icons'
 import { QRCodeSVG } from 'qrcode.react'
 import { useTicketTypes } from "../../../features/tickets/hooks/useTicketTypes"
@@ -117,21 +118,21 @@ export default function OfflineSalesPage() {
     setCart((prev) => {
       const existing = prev.find(item => item.ticketType.id === tt.id)
       if (existing) {
-        return prev.map(item => item.ticketType.id === tt.id ? { ...item, quantity: item.quantity + 1 } : item)
+        return prev.map(item => item.ticketType.id === tt.id ? { ...item, quantity: Math.min(60, item.quantity + 1) } : item)
       }
       return [...prev, { ticketType: tt, quantity: 1, requestedEntries: 1 }]
     })
   }
 
   const updateQuantity = (id, q) => {
-    if (q < 1) return
-    setCart(prev => prev.map(item => item.ticketType.id === id ? { ...item, quantity: q } : item))
+    const valid = Math.min(60, Math.max(1, parseInt(q, 10) || 1))
+    setCart(prev => prev.map(item => item.ticketType.id === id ? { ...item, quantity: valid } : item))
   }
 
   const updateRequestedEntries = (id, entries) => {
     const valid = entries === '' || entries === null || entries === undefined
       ? 1
-      : Math.max(1, parseInt(entries, 10) || 1)
+      : Math.min(60, Math.max(1, parseInt(entries, 10) || 1))
     setCart(prev => prev.map(item => item.ticketType.id === id ? { ...item, requestedEntries: valid } : item))
   }
 
@@ -198,8 +199,29 @@ export default function OfflineSalesPage() {
     return false
   }
 
+  const validateCartItems = () => {
+    const invalidItem = cart.find(item =>
+      !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 60 ||
+      (item.ticketType.ticketCategory === 'VE_LUOT' &&
+        (!Number.isInteger(item.requestedEntries || 1) || (item.requestedEntries || 1) < 1 || (item.requestedEntries || 1) > 60))
+    )
+    if (invalidItem) {
+      message.error('Số lượng vé và số lượt vào bể phải là số nguyên từ 1 đến 60.')
+      return false
+    }
+    if (totalAmount <= 0) {
+      message.error('Tổng tiền đơn hàng phải lớn hơn 0 đ.')
+      return false
+    }
+    if (totalAmount > 500_000_000) {
+      message.error('Tổng giá trị đơn hàng vượt quá giới hạn thanh toán cho phép (500.000.000 đ).')
+      return false
+    }
+    return true
+  }
+
   const handleOpenPaymentMethod = () => {
-    if (!canCheckout || !validateAppliedVoucher()) return
+    if (!canCheckout || !validateCartItems() || !validateAppliedVoucher()) return
     setPaymentMethodVisible(true)
   }
 
@@ -217,7 +239,7 @@ export default function OfflineSalesPage() {
   }).join(', ')
 
   const handlePayCash = () => {
-    if (isSellingCash || !validateAppliedVoucher()) return;
+    if (isSellingCash || !validateCartItems() || !validateAppliedVoucher()) return;
     const payload = { 
       items: getItemsPayload(),
       customerPhone: requiresRegistration ? customerPhone.trim() : null,
@@ -251,7 +273,7 @@ export default function OfflineSalesPage() {
   }
 
   const handlePayTransfer = () => {
-    if (isCreatingOrder || !validateAppliedVoucher()) return;
+    if (isCreatingOrder || !validateCartItems() || !validateAppliedVoucher()) return;
     const payload = { 
       items: getItemsPayload(),
       customerPhone: requiresRegistration ? customerPhone.trim() : null,
@@ -519,17 +541,18 @@ export default function OfflineSalesPage() {
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc', padding: '6px 10px', borderRadius: 8 }}>
                         {isVeLuot ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ fontSize: 12, color: '#0f766e', fontWeight: 600 }}>Số lượt:</span>
-                            <InputNumber 
-                              min={1} 
-                              max={999} 
-                              value={entries} 
-                              onChange={v => updateRequestedEntries(item.ticketType.id, v || 1)} 
+                            <span style={{ fontSize: 12, color: '#0f766e', fontWeight: 600 }}>Lượt/vé:</span>
+                            <StrictCountInput
+                              min={1}
+                              max={60}
+                              value={entries}
+                              onChange={v => updateRequestedEntries(item.ticketType.id, v)}
                               size="small"
-                              style={{ width: 68 }}
+                              style={{ width: 64 }}
+                              ariaLabel="Số lượt vào bể trên mỗi vé"
                             />
                             <span style={{ fontSize: 11, color: entries > 1 ? '#0d9488' : '#8c8c8c' }}>
-                              {entries > 1 ? '✓ Nhiều lượt' : '• 24h'}
+                              {entries > 1 ? '✓ Hạn 90 ngày' : '• 24h'}
                             </span>
                           </div>
                         ) : (
@@ -540,13 +563,14 @@ export default function OfflineSalesPage() {
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                           <span style={{ fontSize: 12, color: '#475569', fontWeight: 600 }}>Số vé:</span>
-                          <InputNumber 
-                            min={1} 
-                            max={20} 
-                            value={item.quantity} 
-                            onChange={v => updateQuantity(item.ticketType.id, v || 1)} 
+                          <StrictCountInput
+                            min={1}
+                            max={60}
+                            value={item.quantity}
+                            onChange={v => updateQuantity(item.ticketType.id, v)}
                             size="small"
-                            style={{ width: 60 }}
+                            style={{ width: 58 }}
+                            ariaLabel="Số lượng vé"
                           />
                         </div>
                       </div>

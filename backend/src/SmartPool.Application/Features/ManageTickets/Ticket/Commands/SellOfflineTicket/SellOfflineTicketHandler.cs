@@ -46,6 +46,8 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.SellOffli
         {
             if (request.Items == null || !request.Items.Any())
                 throw new ArgumentException("Giỏ hàng rỗng.");
+            if (request.Items.Any(item => item.Quantity <= 0))
+                throw new ArgumentException("Số lượng vé phải lớn hơn 0.");
 
             Guid? customerUserId = null;
             AccountInfo? accountInfo = null;
@@ -99,10 +101,11 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.SellOffli
                     throw new InvalidOperationException($"Loại vé {ticketType.Name} đang bị khóa.");
 
                 ticketTypesCache[item.TicketTypeId] = ticketType;
-                int entries = (item.RequestedEntries.HasValue && item.RequestedEntries.Value > 0) ? item.RequestedEntries.Value : 1;
                 bool isVeLuot = ticketType.TicketCategory == TicketCategoryEnum.VE_LUOT.ToString();
+                TicketValidityPolicy.ValidatePurchaseQuantityAndEntries(item.Quantity, item.RequestedEntries, isVeLuot);
+                int entries = isVeLuot ? (item.RequestedEntries ?? 1) : 1;
                 int priceMultiplier = isVeLuot ? entries : 1;
-                totalAmount += ticketType.Price * priceMultiplier * item.Quantity;
+                totalAmount = TicketValidityPolicy.AddToOrderTotal(totalAmount, ticketType.Price, priceMultiplier, item.Quantity);
             }
 
             // 3. Validate và áp dụng Voucher (nếu có)

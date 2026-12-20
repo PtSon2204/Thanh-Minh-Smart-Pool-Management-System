@@ -1,4 +1,5 @@
 using FluentValidation;
+using SmartPool.Application.Common.Helpers;
 
 namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.CheckoutOnline
 {
@@ -12,10 +13,14 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.CheckoutO
             RuleForEach(x => x.Items).ChildRules(item =>
             {
                 item.RuleFor(i => i.TicketTypeId).NotEmpty().WithMessage("TicketTypeId không hợp lệ.");
-                item.RuleFor(i => i.Quantity).GreaterThan(0).WithMessage("Số lượng phải lớn hơn 0.");
+                item.RuleFor(i => i.Quantity)
+                    .InclusiveBetween(1, TicketValidityPolicy.MaxQuantityPerItem)
+                    .WithMessage($"Số lượng mỗi loại vé phải từ 1 đến {TicketValidityPolicy.MaxQuantityPerItem} vé.");
                 item.When(i => i.RequestedEntries.HasValue, () =>
                 {
-                    item.RuleFor(i => i.RequestedEntries!.Value).GreaterThan(0).WithMessage("Số lượt phải lớn hơn 0.");
+                    item.RuleFor(i => i.RequestedEntries!.Value)
+                        .InclusiveBetween(1, TicketValidityPolicy.MaxEntriesPerTicket)
+                        .WithMessage($"Số lượt vào bể mỗi vé phải từ 1 đến {TicketValidityPolicy.MaxEntriesPerTicket} lượt.");
                 });
             });
         }

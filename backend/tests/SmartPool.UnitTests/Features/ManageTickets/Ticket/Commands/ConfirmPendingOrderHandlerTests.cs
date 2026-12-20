@@ -153,6 +153,24 @@ public sealed class ConfirmPendingOrderHandlerTests
         h.TicketOrderOperations.Verify(o => o.ConfirmOrderAndAddTicketsAsync(h.Order, h.PendingPayment, It.IsAny<PaymentEntity>(), It.IsAny<IEnumerable<TicketEntity>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact(DisplayName = "UTCID08B (N) - Vé lượt nhiều lượt -> Hạn sử dụng tối đa 90 ngày (3 tháng)")]
+    public async Task UTCID08B_MultiEntryTicket_SetsExpiryDateToNinetyDays()
+    {
+        var userId = Guid.NewGuid();
+        var ticketType = new TicketTypeEntity { Id = Guid.NewGuid(), TicketCategory = nameof(TicketCategoryEnum.VE_LUOT) };
+        var detail = new OrderDetailEntity { Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), ItemId = ticketType.Id, Quantity = 1, CustomEntries = 10 };
+        var h = new Harness(userId: userId, details: [detail], ticketTypes: [ticketType]);
+        detail.OrderId = h.Order.Id;
+        h.Payments.Add(h.PendingPayment);
+
+        var result = await h.Handle(h.Command(amount: 100, bankReference: "BANK-MULTI"));
+
+        Assert.True(result.Success);
+        var issued = Assert.Single(h.AddedTickets);
+        Assert.Equal(10, issued.RemainingEntries);
+        Assert.Equal(Now.AddDays(90), issued.ExpiryDate);
+    }
+
     [Fact(DisplayName = "UTCID09 (N) - Đơn đã hoàn tất nhưng nhận thêm tiền -> Ghi nhận đối soát, không phát hành thêm vé")]
     public async Task UTCID09_CompletedOrder_RecordsLateReceiptWithoutIssuingTickets()
     {

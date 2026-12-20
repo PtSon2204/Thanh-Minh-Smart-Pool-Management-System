@@ -100,3 +100,31 @@ test('PF-CAR-01 - Giỏ hàng được khôi phục từ sessionStorage sau khi 
   const reloaded = await import(`./cartStore.js?reload=${Date.now()}-${Math.random()}`)
   assert.deepEqual(reloaded.useCartStore.getState().items, [{ ...ticketA, quantity: 2 }])
 })
+
+test('PF-CAR-02 - Giới hạn số lượt/vé và số lượng vé tối đa 60', () => {
+  const veLuot = { id: 'ticket-luot', name: 'Vé lượt', price: 20000, ticketCategory: 'VE_LUOT' }
+  const { addToCart, updateRequestedEntries, updateQuantity } = useCartStore.getState()
+
+  addToCart({ ...veLuot, quantity: 99, requestedEntries: 999 })
+  assert.equal(useCartStore.getState().items[0].quantity, 60)
+  assert.equal(useCartStore.getState().items[0].requestedEntries, 60)
+
+  updateRequestedEntries(veLuot.id, 12121212121212)
+  assert.equal(useCartStore.getState().items[0].requestedEntries, 60)
+
+  updateQuantity(veLuot.id, 5)
+  assert.equal(useCartStore.getState().items[0].quantity, 60)
+})
+
+test('PF-CAR-03 - Khôi phục giỏ hàng cũ trong sessionStorage tự động kẹp về tối đa 60', async () => {
+  storage.set('thanh-minh-cart', JSON.stringify({
+    state: {
+      items: [{ id: 'stale', name: 'Vé test', price: 3000, ticketCategory: 'VE_LUOT', quantity: 999, requestedEntries: 12121212121212 }]
+    },
+    version: 0,
+  }))
+
+  const reloaded = await import(`./cartStore.js?reload-stale=${Date.now()}-${Math.random()}`)
+  assert.equal(reloaded.useCartStore.getState().items[0].quantity, 60)
+  assert.equal(reloaded.useCartStore.getState().items[0].requestedEntries, 60)
+})
