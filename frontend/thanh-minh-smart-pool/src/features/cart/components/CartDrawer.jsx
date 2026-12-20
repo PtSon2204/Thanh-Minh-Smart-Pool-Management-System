@@ -10,6 +10,11 @@ import { getVoucherDiscount, getVoucherError, VoucherStatus } from '../../vouche
 import useOnlineTicketPayment from '../../payments/hooks/useOnlineTicketPayment'
 import OnlineTicketPaymentModal from '../../payments/components/OnlineTicketPaymentModal'
 import { poolAccessService } from '../../tickets/services/poolAccessService'
+import {
+  POOL_MAINTENANCE_TITLE,
+  POOL_MAINTENANCE_MESSAGE,
+  showPoolMaintenanceModal,
+} from '../../tickets/utils/poolMaintenanceNotice'
 import StrictCountInput from '../../tickets/components/StrictCountInput'
 import './CartDrawer.css'
 
@@ -115,11 +120,7 @@ export default function CartDrawer() {
     }
 
     if (liveStatus?.operationalStatus === 'Maintenance') {
-      message.error(
-        liveStatus?.statusReason
-          ? `Bể bơi đang tạm dừng bảo trì: ${liveStatus.statusReason}. Tạm ngưng thanh toán vé.`
-          : 'Bể bơi hiện đang tạm dừng hoạt động để bảo dưỡng an toàn. Vui lòng quay lại sau.'
-      )
+      showPoolMaintenanceModal(Modal)
       return
     }
 
@@ -213,10 +214,10 @@ export default function CartDrawer() {
       >
         {liveStatus?.operationalStatus === 'Maintenance' && (
           <Alert
-            type="error"
+            type="warning"
             showIcon
-            message="Bể bơi đang tạm dừng hoạt động"
-            description={liveStatus.statusReason || 'Hệ thống tạm ngưng thanh toán vé cho đến khi hoàn tất xử lý kỹ thuật/bảo trì.'}
+            title={POOL_MAINTENANCE_TITLE}
+            description={POOL_MAINTENANCE_MESSAGE}
             style={{ margin: '12px', borderRadius: '8px' }}
           />
         )}
