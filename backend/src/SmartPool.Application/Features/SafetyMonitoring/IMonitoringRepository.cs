@@ -24,4 +24,5 @@ public interface IMonitoringWriteSession
     void AddWarning(Warning warning);
     void AddIncident(Incident incident);
     Task UpdateIncidentImageAsync(Guid incidentId, string imageUrl, CancellationToken ct);
+    Task ReplaceIncidentSnapshotReferencesAsync(string expectedUrl, string imageUrl, CancellationToken ct);
 }

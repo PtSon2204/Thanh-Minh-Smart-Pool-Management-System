@@ -125,9 +125,15 @@ public sealed partial class LiveMonitoringWorker(IServiceScopeFactory scopes, IC
         var diagnosticFrames = 0;
         double diagnosticInference = 0, diagnosticAnalysis = 0, diagnosticAge = 0, diagnosticMaxAge = 0;
         var workerSession = Guid.NewGuid().ToString("N");
+        var frameInterval = TimeSpan.FromSeconds(1.0 / Math.Clamp(options.Value.MaxLiveAnalysisFps, 1, 30));
+        long nextAnalysis = 0;
         logger.LogInformation("Live AI worker ready: {WorkerSession}. Tracking and risk episodes start a new session.", workerSession);
         while (!stoppingToken.IsCancellationRequested)
         {
+            var delay = TimeSpan.FromSeconds((nextAnalysis - Stopwatch.GetTimestamp()) / (double)Stopwatch.Frequency);
+            if (delay > TimeSpan.Zero) await Task.Delay(delay, stoppingToken);
+            // No catch-up burst after slow inference; select the freshest JPEG below.
+            nextAnalysis = Stopwatch.GetTimestamp() + (long)(frameInterval.TotalSeconds * Stopwatch.Frequency);
             var analysisStart = Stopwatch.GetTimestamp();
             var status = cameras.GetStatus(cameraId);
             var captured = frames.Capture(cameraId);
@@ -138,7 +144,7 @@ public sealed partial class LiveMonitoringWorker(IServiceScopeFactory scopes, IC
             var resetTracker = status.AnalysisSession != null && sourceSession != status.AnalysisSession;
             if (resetTracker)
             {
-                // Một lượt video simulator = một RTSP session; không mang track/window qua lượt mới.
+                // Reset only after a real RTSP reconnect, not a continuous file loop.
                 sourceSession = status.AnalysisSession;
                 logger.LogInformation("Camera {CameraId} simulator session changed to {CameraSession}; resetting its tracking and risk window.", cameraId, status.AnalysisSession);
                 engine = new RiskDecisionEngine(risk.Value);

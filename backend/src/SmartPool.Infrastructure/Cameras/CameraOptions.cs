@@ -10,6 +10,8 @@ public sealed class CameraOptions
     public int SimulatorReconnectDelayMilliseconds { get; set; } = 250;
     public int AnalysisMaxWidth { get; set; } = 1280;
     public int AnalysisMaxHeight { get; set; } = 720;
+    // Bounded decoder parallelism for 1080p H.265; JPEG output stays single-threaded.
+    public int AnalysisDecoderThreads { get; set; } = 2;
     // FFmpeg JPEG qscale: giá trị thấp cho ảnh chất lượng cao hơn.
     public int AnalysisJpegQscale { get; set; } = 2;
     public int MaxConnections { get; set; } = 16;

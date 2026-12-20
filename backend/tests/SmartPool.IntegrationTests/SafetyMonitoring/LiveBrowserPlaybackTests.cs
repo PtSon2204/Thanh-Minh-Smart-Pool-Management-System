@@ -22,11 +22,23 @@ public sealed partial class SafetyMonitoringTests
     [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "CAM-ST-017-01")]
     public async Task SimulatorBrowserPlayback_ThreeRealCameras_ReportsFrameCadenceAndHandlesShortStalls()
+        => await RunSimulatorBrowserPlaybackAsync(3);
+
+    [LiveBrowserPlaybackFact(4, DisplayName = "CAM-ST-017-02 | SimulatorBrowserPlayback_FourRealCameras_ReportsFrameCadenceAndHandlesShortStalls")]
+    [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "System")]
+    [Trait("TestCaseId", "CAM-ST-017-02")]
+    public async Task SimulatorBrowserPlayback_FourRealCameras_ReportsFrameCadenceAndHandlesShortStalls()
+        => await RunSimulatorBrowserPlaybackAsync(4);
+
+    private async Task RunSimulatorBrowserPlaybackAsync(int cameraCount)
     {
         var script = Environment.GetEnvironmentVariable("SMARTPOOL_LIVE_BROWSER_SCRIPT");
         Assert.True(File.Exists(script), "Set SMARTPOOL_LIVE_BROWSER_SCRIPT to the opt-in browser runner.");
-        var urls = JsonSerializer.Deserialize<string[]>(Environment.GetEnvironmentVariable("SMARTPOOL_SIMULATOR_TEST_URLS") ?? "[]")!;
-        Assert.Equal(3, urls.Length);
+        var sourceVariable = cameraCount == 4 ? "SMARTPOOL_SIMULATOR_FOUR_TEST_URLS" : "SMARTPOOL_SIMULATOR_TEST_URLS";
+        var urls = JsonSerializer.Deserialize<string[]>(Environment.GetEnvironmentVariable(sourceVariable) ?? "[]")!;
+        Assert.Equal(cameraCount, urls.Length);
         Assert.All(urls, url => Assert.True(new Uri(url).IsLoopback && new Uri(url).Scheme == "rtsp"));
         var first = new Uri(urls[0]);
         Assert.All(urls, url => Assert.Equal(first.Port, new Uri(url).Port));
@@ -53,7 +65,7 @@ public sealed partial class SafetyMonitoringTests
             // An operator discovers the available cameras before choosing a
             // live view; exercise the real name/location search interface.
             using var byLocation = JsonDocument.Parse(await client.GetStringAsync("/api/cameras?search=Isolated%20performance%20test&pageSize=10"));
-            Assert.Equal(3, byLocation.RootElement.GetProperty("totalCount").GetInt32());
+            Assert.Equal(cameraCount, byLocation.RootElement.GetProperty("totalCount").GetInt32());
             Assert.Equal(ids.OrderBy(x => x), byLocation.RootElement.GetProperty("items").EnumerateArray()
                 .Select(x => x.GetProperty("id").GetGuid()).OrderBy(x => x));
             using var byName = JsonDocument.Parse(await client.GetStringAsync("/api/cameras?search=Performance%20Camera%202&pageSize=10"));
@@ -89,7 +101,7 @@ public sealed partial class SafetyMonitoringTests
             using var process = Process.Start(start)!;
             var output = process.StandardOutput.ReadToEndAsync();
             var error = process.StandardError.ReadToEndAsync();
-            await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), token, userId = apiUserIds["ADMIN"], root = RepositoryRoot() }));
+            await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { apiBase = app.Urls.Single(), token, userId = apiUserIds["ADMIN"], root = RepositoryRoot(), cameraCount }));
             process.StandardInput.Close();
             try
             {
@@ -120,12 +132,12 @@ public sealed partial class SafetyMonitoringTests
 
 public sealed class LiveBrowserPlaybackFactAttribute : FactAttribute
 {
-    public LiveBrowserPlaybackFactAttribute()
+    public LiveBrowserPlaybackFactAttribute(int cameraCount = 3)
     {
         if (!File.Exists(Environment.GetEnvironmentVariable("SMARTPOOL_LIVE_BROWSER_SCRIPT")) ||
-            string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SMARTPOOL_SIMULATOR_TEST_URLS")) ||
+            string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(cameraCount == 4 ? "SMARTPOOL_SIMULATOR_FOUR_TEST_URLS" : "SMARTPOOL_SIMULATOR_TEST_URLS")) ||
             string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SMARTPOOL_SIMULATOR_TEST_URL")) ||
             !File.Exists(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON")))
-            Skip = "Opt-in: requires the browser runner, three loopback simulator URLs and native AI tools.";
+            Skip = $"Opt-in: requires the browser runner, {cameraCount} loopback simulator URLs and native AI tools.";
     }
 }

@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 let input = ''
 for await (const chunk of process.stdin) input += chunk
-const { apiBase, token, userId, root } = JSON.parse(input)
+const { apiBase, token, userId, root, cameraCount = 3 } = JSON.parse(input)
 const frontend = path.join(root, 'frontend/thanh-minh-smart-pool')
 process.env.VITE_API_BASE_URL = apiBase
 process.env.VITE_SIGNALR_HUB_URL = apiBase
@@ -114,7 +114,7 @@ try {
     try { const data = await response.json(); responses.push({ endpoint, status: response.status(), state: data.state, code: data.code, transcoding: data.transcoding, hasFrame: !!data.frameId }) } catch {}
   })
   await page.goto(new URL('/admin/safety/list-camera', vite.resolvedUrls.local[0]).href, { timeout: 60000 })
-  await page.waitForFunction(() => [...document.querySelectorAll('video')].filter(v => v.readyState >= 2 && v.videoWidth > 0).length >= 3, null, { timeout: 30000 }).catch(async error => {
+  await page.waitForFunction(count => [...document.querySelectorAll('video')].filter(v => v.readyState >= 2 && v.videoWidth > 0).length >= count, cameraCount, { timeout: 30000 }).catch(async error => {
     await page.screenshot({ path: path.join(root, 'backend/.test-runtime/fluid-browser-failure.png') })
     const details = await page.evaluate(() => ({ body: document.body.innerText,
       videos: [...document.querySelectorAll('video')].map(v => ({ name: v.getAttribute('aria-label'), ready: v.readyState, width: v.videoWidth, quality: v.getVideoPlaybackQuality() })),
@@ -125,15 +125,16 @@ try {
   await page.evaluate(() => {
     window.__longTasks.length = 0
     window.__cadence = {}
+    window.__cadenceWindowStart = performance.now()
     window.__rtpFrames = {}
     window.__overlayTrace = {}
     for (const video of document.querySelectorAll('video')) {
       const label = video.getAttribute('aria-label')
-      const intervals = window.__cadence[label] = []
+      window.__cadence[label] = []
       const overlay = window.__overlayTrace[label] = []
       let previous
       const tick = (now, metadata) => {
-        if (previous) intervals.push(now - previous)
+        if (previous >= window.__cadenceWindowStart) window.__cadence[label].push(now - previous)
         if (Number.isInteger(metadata.rtpTimestamp)) window.__rtpFrames[label] = (window.__rtpFrames[label] || 0) + 1
         const canvas = video.parentElement.querySelector('canvas')
         overlay.push({ time: now, rtpTimestamp: metadata.rtpTimestamp, boxRtpTimestamp: canvas?.__boxRtpTimestamp,
@@ -152,7 +153,7 @@ try {
         const peer = window.__peers.find(p => p.getReceivers().some(r => r.track?.id === track?.id))
         let stats = {}
         if (peer) (await peer.getStats()).forEach(item => { if (item.type === 'inbound-rtp' && item.kind === 'video') stats = { decoded: item.framesDecoded, dropped: item.framesDropped, jitterBufferDelay: item.jitterBufferDelay, emitted: item.jitterBufferEmittedCount, packetsLost: item.packetsLost } })
-        result.push({ name: video.getAttribute('aria-label'), ready: video.readyState, hidden: video.classList.contains('camera-video-hidden'), stats })
+        result.push({ name: video.getAttribute('aria-label'), peerIndex: window.__peers.indexOf(peer), ready: video.readyState, hidden: video.classList.contains('camera-video-hidden'), stats })
       }
       return { time: performance.now(), videos: result }
     })
@@ -168,12 +169,17 @@ try {
       boxDraws: [...document.querySelectorAll('canvas')].map(c => Number(c.dataset.boxDraws || 0)), longTasks: window.__longTasks }))
     const elapsed = (after.time - before.time) / 1000
     const videos = after.videos.map((video, i) => {
-      const old = before.videos.find(v => v.name === video.name)?.stats || {}
+      const oldVideo = before.videos.find(v => v.name === video.name)
+      const old = oldVideo?.stats || {}
+      const connectionChangedDuringSample = oldVideo?.peerIndex !== video.peerIndex
+      const counterReset = video.stats.decoded < old.decoded || video.stats.dropped < old.dropped
+      const comparable = !connectionChangedDuringSample && !counterReset
       const timings = [...(extra.cadence[video.name] || [])].sort((a, b) => a - b)
-      return { ...video, fps: Number(((video.stats.decoded - old.decoded) / elapsed).toFixed(1)),
+      return { ...video, connectionChangedDuringSample, counterReset,
+        fps: comparable ? Number(((video.stats.decoded - old.decoded) / elapsed).toFixed(1)) : null,
         presentedFps: Number((timings.length / elapsed).toFixed(1)), p95FrameGapMs: Number((timings[Math.floor(timings.length * .95)] || 0).toFixed(1)),
-        maxFrameGapMs: Number((timings.at(-1) || 0).toFixed(1)), droppedDuringSample: video.stats.dropped - old.dropped,
-        meanJitterBufferMs: Number(((video.stats.jitterBufferDelay - old.jitterBufferDelay) / (video.stats.emitted - old.emitted) * 1000).toFixed(1)) }
+        maxFrameGapMs: Number((timings.at(-1) || 0).toFixed(1)), droppedDuringSample: comparable ? video.stats.dropped - old.dropped : null,
+        meanJitterBufferMs: comparable ? Number(((video.stats.jitterBufferDelay - old.jitterBufferDelay) / (video.stats.emitted - old.emitted) * 1000).toFixed(1)) : null }
     })
     const first = page.locator('video').first()
     await first.dispatchEvent('waiting')
@@ -190,21 +196,15 @@ try {
   // Cold-start decode/jitter under full-suite load can dip a single camera below the
   // 20 fps gate; one in-place retry on the same live page lets the pipeline reach
   // steady state before the gate is judged. The gate thresholds are unchanged.
-  const gate = result => result.errors.length || result.videos.length < 3 || result.videos.some(v => !Number.isFinite(v.fps) || v.fps < 20 || !result.rtpFrames[v.name]) || !result.shortStallPreservesFrame || !result.longStallHidesStaleFrame
+  const gate = result => result.errors.length || result.videos.length !== cameraCount || result.videos.some(v => !Number.isFinite(v.fps) || v.fps < 20 || !result.rtpFrames[v.name]) || !result.shortStallPreservesFrame || !result.longStallHidesStaleFrame
   const attempts = [await collect()]
   if (gate(attempts[0])) {
     await page.evaluate(() => {
       window.__longTasks.length = 0
+      window.__cadenceWindowStart = performance.now()
       for (const video of document.querySelectorAll('video')) {
         window.__cadence[video.getAttribute('aria-label')] = []
         window.__rtpFrames[video.getAttribute('aria-label')] = 0
-        let previous
-        const tick = (now, metadata) => {
-          if (previous) window.__cadence[video.getAttribute('aria-label')].push(now - previous)
-          if (Number.isInteger(metadata.rtpTimestamp)) window.__rtpFrames[video.getAttribute('aria-label')]++
-          previous = now; video.requestVideoFrameCallback(tick)
-        }
-        video.requestVideoFrameCallback(tick)
       }
     })
     attempts.push(await collect())

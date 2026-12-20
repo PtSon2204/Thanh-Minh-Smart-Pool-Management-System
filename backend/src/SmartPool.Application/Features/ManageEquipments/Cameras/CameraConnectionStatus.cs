@@ -4,4 +4,5 @@ public sealed record CameraConnectionStatus(string State, DateTimeOffset? LastFr
 {
     public string? AnalysisSession { get; init; }
     public bool SmoothPlayback { get; init; }
+    public string? H264ProfileLevelId { get; init; }
 }

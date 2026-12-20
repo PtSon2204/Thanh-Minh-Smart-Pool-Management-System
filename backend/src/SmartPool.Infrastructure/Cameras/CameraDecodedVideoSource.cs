@@ -26,6 +26,8 @@ internal sealed class CameraDecodedVideoSource : IWebRtcVideoSource
     private async Task RunAsync(ICameraFrameSource frames, Guid id, CameraOptions options)
     {
         Process? encoder = null;
+        CameraProcessOutput? stdout = null, stderr = null;
+        CameraProcessInput? stdin = null;
         Task reading = Task.CompletedTask, errors = Task.CompletedTask;
         var pending = new ConcurrentQueue<(DateTimeOffset EnqueuedAt, uint Timestamp)>();
         string? lastFrame = null;
@@ -34,8 +36,11 @@ internal sealed class CameraDecodedVideoSource : IWebRtcVideoSource
         {
             encoder = Process.Start(CreateEncoderStartInfo(options))
                 ?? throw new IOException("Camera video encoder unavailable.");
-            errors = DrainAsync(encoder.StandardError.BaseStream, stop.Token);
-            reading = H264AccessUnits.ReadAsync(encoder.StandardOutput.BaseStream, bytes =>
+            stdin = new CameraProcessInput(encoder.StandardInput.BaseStream, stop.Token);
+            stdout = new CameraProcessOutput(encoder.StandardOutput.BaseStream, stop.Token);
+            stderr = new CameraProcessOutput(encoder.StandardError.BaseStream, stop.Token);
+            errors = DrainAsync(stderr.Stream, stop.Token);
+            reading = H264AccessUnits.ReadAsync(stdout.Stream, bytes =>
             {
                 if (!pending.TryDequeue(out var source))
                     throw new IOException("Camera video encoder lost frame alignment.");
@@ -60,14 +65,14 @@ internal sealed class CameraDecodedVideoSource : IWebRtcVideoSource
                 // and sample the latest JPEG again after the encoder catches up.
                 if (pending.Count >= MaximumPendingFrames)
                 {
-                    await Task.Delay(5, stop.Token);
+                    await Task.Delay(10, stop.Token);
                     continue;
                 }
                 var frame = frames.Capture(id);
                 if (frame == null || frame.FrameId == lastFrame || frame.RtpTimestamp == null
                     || DateTimeOffset.UtcNow - frame.CapturedAt > MaximumFrameAge)
                 {
-                    await Task.Delay(5, stop.Token);
+                    await Task.Delay(10, stop.Token);
                     continue;
                 }
                 // Do not drop encoded P-frames: restart a failed source at a new
@@ -76,8 +81,7 @@ internal sealed class CameraDecodedVideoSource : IWebRtcVideoSource
                 pending.Enqueue((DateTimeOffset.UtcNow, frame.RtpTimestamp.Value));
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
                 timeout.CancelAfter(WriteTimeout);
-                await encoder.StandardInput.BaseStream.WriteAsync(frame.Jpeg, timeout.Token);
-                await encoder.StandardInput.BaseStream.FlushAsync(timeout.Token);
+                await stdin.WriteAsync(frame.Jpeg, timeout.Token);
             }
         }
         catch (Exception exception)
@@ -98,6 +102,9 @@ internal sealed class CameraDecodedVideoSource : IWebRtcVideoSource
                     await Task.WhenAll(reading, errors).WaitAsync(TimeSpan.FromSeconds(2));
                 }
                 catch (Exception) { }
+                if (stdout != null) await stdout.DisposeAsync();
+                if (stderr != null) await stderr.DisposeAsync();
+                if (stdin != null) await stdin.DisposeAsync();
                 encoder.Dispose();
             }
         }
@@ -115,7 +122,7 @@ internal sealed class CameraDecodedVideoSource : IWebRtcVideoSource
             "-f", "mjpeg", "-raw_packet_size", "256", "-framerate", "25", "-i", "pipe:0", "-an",
             "-vf", "scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
             "-fps_mode", "passthrough", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
-            "-profile:v", "baseline", "-pix_fmt", "yuv420p", "-threads", "2", "-bf", "0", "-crf", "18",
+            "-profile:v", "baseline", "-pix_fmt", "yuv420p", "-threads", "1", "-bf", "0", "-crf", "18",
             "-maxrate", "4000k", "-bufsize", "1000k", "-x264-params", "aud=1:repeat-headers=1:keyint=12:min-keyint=1:scenecut=0",
             "-flush_packets", "1", "-f", "h264", "pipe:1" }) start.ArgumentList.Add(arg);
         return start;

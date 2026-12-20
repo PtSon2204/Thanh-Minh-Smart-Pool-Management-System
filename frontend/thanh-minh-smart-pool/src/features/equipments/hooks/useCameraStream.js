@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import equipmentService from '../services/equipmentService'
 import apiClient from '../../../services/apiClient'
 import { getAccessToken } from '../../auth/store/authStore'
+import { prepareCameraOffer } from '../utils/cameraReceiveCapabilities'
 
 const ICE_GATHERING_TIMEOUT_MS = 10000
 const CONNECTION_DEADLINE_MS = 20000
@@ -138,7 +139,7 @@ export function useCameraStream({ videoRef, reconnectRef, equipmentId, attempt, 
         if (!window.RTCPeerConnection) { fail(connection, 'Trình duyệt này không hỗ trợ WebRTC.', false); return }
         const config = await equipmentService.getCameraViewConfiguration(equipmentId, connection.abort.signal)
         if (!current()) return
-        // Simulator đổi RTSP session ở mỗi lượt; retry nhanh, có giới hạn, cho riêng nguồn test.
+        // Retry nhanh, có giới hạn khi nguồn simulator gặp lỗi kết nối.
         retryDelays = config.fastReconnect ? [250, 500, 750, 1000, 1000, 1000, 1000] : [1000, 2000, 4000]
         const peer = new RTCPeerConnection({ iceServers: config.iceServers || [] })
         connection.peer = peer
@@ -163,7 +164,7 @@ export function useCameraStream({ videoRef, reconnectRef, equipmentId, attempt, 
           if (current() && ['failed', 'disconnected', 'closed'].includes(peer.connectionState))
             fail(connection, 'Không thể kết nối đến camera')
         }
-        await peer.setLocalDescription(await peer.createOffer())
+        await peer.setLocalDescription(await prepareCameraOffer(await peer.createOffer()))
         await waitForIce(peer, connection.abort.signal)
         if (!current()) return
         let view

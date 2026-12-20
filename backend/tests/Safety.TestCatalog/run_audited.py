@@ -81,7 +81,7 @@ def main():
         list_only=args.list_tests)
     fingerprint = hashlib.sha256()
     source_hashes = []
-    for directory in ('backend/src', 'backend/tests', 'backend/ai', 'frontend/thanh-minh-smart-pool/src'):
+    for directory in ('backend/src', 'backend/tests', 'backend/ai', 'frontend/thanh-minh-smart-pool/src', 'frontend/thanh-minh-smart-pool/tests'):
         for parent, directories, files in os.walk(ROOT/directory):
             directories[:] = sorted(d for d in directories if d not in ('bin', 'obj', 'node_modules', 'App_Data', '__pycache__'))
             for filename in sorted(files):

@@ -108,11 +108,24 @@ Vite chạy tại `http://localhost:5173`. Cấu hình `VITE_API_BASE_URL` và `
 
 ## Kiểm thử và build
 
+Vị trí code kiểm thử (chỉ tách riêng test thuộc luồng giám sát an toàn; test các luồng khác giữ nguyên vị trí):
+
+- `backend/tests/SmartPool.UnitTests` và `backend/tests/SmartPool.IntegrationTests`: kiểm thử backend .NET.
+- `backend/tests/ai/unit`: kiểm thử logic tracking; `backend/tests/ai/integration`: kiểm thử worker với model thật; `backend/tests/ai/fixtures`: dữ liệu đầu vào cố định cho test.
+- `frontend/thanh-minh-smart-pool/tests/unit`: kiểm thử giám sát an toàn, gồm safety, danh sách camera, vòng đời trình phát camera và kết nối SignalR; `tests/support`: tiện ích hỗ trợ các test này. Test các chức năng khác vẫn nằm trong `src` như trước.
+- `frontend/thanh-minh-smart-pool/tests/manual/camera-clock-test.html`: trang kiểm tra thủ công độ trễ camera. Khi Vite đang chạy, mở `/tests/manual/camera-clock-test.html`. Trang kiểm tra QR giữ nguyên ở `/qr-fallback-capability-check.html`.
+
 Backend:
 
 ```sh
 dotnet build backend/SmartPoolManagementSystem.sln
 dotnet test backend/SmartPoolManagementSystem.sln
+```
+
+AI (chạy từ thư mục gốc, dùng môi trường Python đã cài thư viện AI; integration cần model V7 và OpenCV):
+
+```sh
+python -B -m unittest discover -s backend/tests/ai -p "test_*.py" -v
 ```
 
 Frontend:

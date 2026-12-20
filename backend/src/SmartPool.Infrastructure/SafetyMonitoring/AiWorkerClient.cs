@@ -54,8 +54,14 @@ internal sealed class AiWorkerClient : IAsyncDisposable
     public async Task<JsonDocument> InferAsync(Guid cameraId, byte[] jpeg, bool resetTracker, CancellationToken ct, DateTimeOffset? observedAt = null)
     {
         if (jpeg.Length is < 4 or > 4 * 1024 * 1024) throw new IOException("Invalid AI frame size.");
-        await WriteRequestAsync(new { op = "infer", key = cameraId.ToString(), resetTracker,
-            observedAt = observedAt?.ToUnixTimeMilliseconds() / 1000.0, jpegLength = jpeg.Length }, ct);
+        await WriteRequestAsync(new
+        {
+            op = "infer",
+            key = cameraId.ToString(),
+            resetTracker,
+            observedAt = observedAt?.ToUnixTimeMilliseconds() / 1000.0,
+            jpegLength = jpeg.Length
+        }, ct);
         await process.StandardInput.BaseStream.WriteAsync(jpeg, ct);
         await process.StandardInput.BaseStream.FlushAsync(ct);
         return await ReadAsync(ct);
@@ -81,11 +87,11 @@ internal sealed class AiWorkerClient : IAsyncDisposable
     private async Task WriteRequestAsync(object request, CancellationToken ct)
     {
         await process.StandardInput.BaseStream.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(request, Json), ct);
-        await process.StandardInput.BaseStream.WriteAsync(new byte[] { 10 }, ct);
+        await process.StandardInput.BaseStream.WriteAsync(new byte[] { 10 }, ct);//ký tự xuống dòng để phân tách các request JSON.
         await process.StandardInput.BaseStream.FlushAsync(ct);
     }
     public static TrackedDetection[] Detections(JsonDocument result) =>
-        result.RootElement.GetProperty("detections").Deserialize<TrackedDetection[]>(Json) ?? [];
+        result.RootElement.GetProperty("detections").Deserialize<TrackedDetection[]>(Json) ?? [];//chuyển về đối tượng TrackedDetection[]; nếu không có detections thì trả về mảng rỗng.
 
     private async Task<JsonDocument> ReadAsync(CancellationToken ct)
     {

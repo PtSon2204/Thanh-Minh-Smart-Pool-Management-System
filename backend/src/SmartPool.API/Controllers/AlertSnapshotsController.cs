@@ -15,13 +15,23 @@ public sealed class AlertSnapshotsController(ISender sender, MonitoringFiles fil
     [HttpGet("{assetId:guid}")]
     public async Task<IActionResult> Get(Guid id, Guid assetId, CancellationToken ct)
     {
-        try { await sender.Send(new GetAlertQuery(id), ct); }
+        AlertDto alert;
+        try { alert = await sender.Send(new GetAlertQuery(id), ct); }
         catch (KeyNotFoundException) { return NotFound(); }
         var owner = files.PathFor($"{assetId:N}-owner.txt");
         var image = files.PathFor($"{assetId:N}.jpg");
-        if (!System.IO.File.Exists(owner) || !System.IO.File.Exists(image)
-            || await System.IO.File.ReadAllTextAsync(owner, ct) != id.ToString("D")) return NotFound();
         Response.Headers.CacheControl = "private, no-store";
-        return PhysicalFile(image, "image/jpeg");
+        IActionResult ArchivedOrMissing() => LocalSnapshotUrl.IsArchivedAsset(alert.ImageUrl, assetId)
+            ? Redirect(alert.ImageUrl!) : NotFound();
+        try
+        {
+            if (!System.IO.File.Exists(owner)) return ArchivedOrMissing();
+            if (await System.IO.File.ReadAllTextAsync(owner, ct) != id.ToString("D")) return NotFound();
+            // Keep the open handle alive through the response even if cleanup unlinks
+            // the file. A deferred PhysicalFile open would race with that deletion.
+            return File(new FileStream(image, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete), "image/jpeg");
+        }
+        catch (FileNotFoundException) { return ArchivedOrMissing(); }
+        catch (DirectoryNotFoundException) { return ArchivedOrMissing(); }
     }
 }

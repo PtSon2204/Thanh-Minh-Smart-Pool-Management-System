@@ -125,7 +125,7 @@ for directory in ('backend/src/SmartPool.Application/Features/SafetyMonitoring',
         if p.is_file() and p.suffix in ('.cs','.js','.jsx','.mjs','.py'))
 for path in (ROOT/'backend/tests/Safety.TestCatalog').glob('*'):
     if path.suffix in ('.cs','.py','.mjs','.json','.csproj') and path.name!='scope-inventory.json': files.add(path.relative_to(ROOT).as_posix())
-files.update(['backend/tests/run-safety-tests.ps1','backend/ai/worker.py','backend/ai/test_tracking.py',
+files.update(['backend/tests/run-safety-tests.ps1','backend/ai/worker.py','backend/tests/ai/unit/test_tracking.py',
     'backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/ControlledObservationBoundary.cs',
     'backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/Browser/safety-real-model.mjs',
     'backend/tests/Safety.TestCatalog/build-workbooks.mjs', 'backend/src/SmartPool.API/Controllers/AlertsController.cs',
@@ -134,8 +134,8 @@ files.update(['backend/tests/run-safety-tests.ps1','backend/ai/worker.py','backe
     'backend/src/SmartPool.Infrastructure/Persistence/Repositories/SafetyMonitoring/SafetyIncidentReader.cs',
     'backend/tests/SmartPool.IntegrationTests/IntegrationTestDatabase.cs',
     'backend/tests/SmartPool.IntegrationTests/IntegrationTestSettings.cs',
-    'frontend/thanh-minh-smart-pool/src/testing/safetyCase.mjs',
-    'backend/ai/fixtures/two_swimmers_detections.json',
+    'frontend/thanh-minh-smart-pool/tests/support/safetyCase.mjs',
+    'backend/tests/ai/fixtures/two_swimmers_detections.json',
     'backend/src/SmartPool.Domain/Entities/Warning.cs', 'backend/src/SmartPool.Domain/Entities/Incident.cs'])
 inventory=[]
 for file in sorted(files):

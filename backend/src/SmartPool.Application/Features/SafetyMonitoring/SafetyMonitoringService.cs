@@ -132,6 +132,8 @@ public sealed class SafetyMonitoringService(IMonitoringRepository repository, IN
         var changed = await repository.WithAlertAsync(id, async (session, token) =>
         {
             var warning = session.Current ?? throw new KeyNotFoundException();
+            if (expectedUrl != null)
+                await session.ReplaceIncidentSnapshotReferencesAsync(expectedUrl, url, token);
             // An older WARNING upload must never replace the newer CRITICAL image.
             if (expectedUrl != null && warning.ImageUrl != expectedUrl) return false;
             MarkSnapshotCompleted(warning, url);

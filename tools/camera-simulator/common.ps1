@@ -23,6 +23,14 @@ function Read-SimulatorConfig([string]$Path) {
         $names[$camera.streamName] = $true
         if ($camera.fps -isnot [ValueType] -or $camera.fps -lt 1 -or $camera.fps -gt 60 -or [int]$camera.fps -ne $camera.fps) { throw 'FPS phai la so nguyen tu 1 den 60.' }
         if ($camera.loop -isnot [bool] -or $camera.enabled -isnot [bool]) { throw 'loop/enabled phai la boolean.' }
+        if ($null -ne $camera.PSObject.Properties['copyVideo'] -and $camera.copyVideo -isnot [bool]) { throw 'copyVideo phai la boolean neu duoc khai bao.' }
+        if ($null -ne $camera.PSObject.Properties['codec'] -and $camera.codec -cnotin @('h264', 'hevc')) { throw 'codec phai la h264 hoac hevc.' }
+        foreach ($dimension in @('width', 'height')) {
+            if ($null -ne $camera.PSObject.Properties[$dimension]) {
+                $value = $camera.$dimension
+                if ($value -isnot [ValueType] -or $value -is [bool] -or $value -lt 2 -or $value -gt 4096 -or $value % 2 -ne 0) { throw "$dimension phai la so nguyen chan tu 2 den 4096." }
+            }
+        }
     }
     [pscustomobject]@{ Path = $resolved; Directory = Split-Path -Parent $resolved; Config = $config }
 }

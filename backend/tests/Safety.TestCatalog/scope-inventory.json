@@ -1,13 +1,13 @@
 [
   {
-    "file": "backend/ai/fixtures/two_swimmers_detections.json",
+    "file": "backend/tests/ai/fixtures/two_swimmers_detections.json",
     "sha256": "410511f3f96943b666b827d8657371b173b3ef96e958c8a1f8b588a64afedf49",
     "lines": 4420,
     "functions": [],
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "backend/ai/test_tracking.py",
+    "file": "backend/tests/ai/unit/test_tracking.py",
     "sha256": "f9444e2ec9e42017e6a0e31ba5aa9236bcb0aa3e7b043788ce5a37b6d740fb23",
     "lines": 176,
     "functions": [],
@@ -1675,7 +1675,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/equipments/hooks/cameraPlayerLifecycle.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/equipments/hooks/cameraPlayerLifecycle.test.mjs",
     "sha256": "722d91a4c73976d1437651bdcbff6f81327608e11a02d3ab6f09223e8a65190b",
     "lines": 110,
     "functions": [],
@@ -1759,7 +1759,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useCameraRisks.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/hooks/useCameraRisks.test.mjs",
     "sha256": "c7fb5634ef82af5549f8e41f03b3c2cca4e7bf9babde4ad2da58def3f2602e5c",
     "lines": 118,
     "functions": [],
@@ -1787,7 +1787,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/hooks/useLiveAlertActions.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/hooks/useLiveAlertActions.test.mjs",
     "sha256": "b1d11e6b213c91182c0e842ae93a9f40244d23b7ac612eedd96d10d4681811b9",
     "lines": 72,
     "functions": [],
@@ -1822,7 +1822,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/services/cameraAnalysisStream.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/services/cameraAnalysisStream.test.mjs",
     "sha256": "bb11280c4a5beb0fa4d2025cd571ffa35dbbf62832dc74fd5a9542acb5e427e5",
     "lines": 151,
     "functions": [],
@@ -1850,7 +1850,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/alertActionWindow.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/alertActionWindow.test.mjs",
     "sha256": "326de99e886176a98bc35a60b9c3f145981f59a3e1eef099296489a0970438e3",
     "lines": 28,
     "functions": [],
@@ -1864,7 +1864,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/alertState.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/alertState.test.mjs",
     "sha256": "ea3b22784b4e4a4415b2a46dd0aa37bcac812897546781439dd41570f1b705b5",
     "lines": 57,
     "functions": [],
@@ -1878,7 +1878,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/backendCameraDiagnostics.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/backendCameraDiagnostics.test.mjs",
     "sha256": "21eb0e51fd44fe60df1f431c34d7ee36ccf7ccd45231560cca0f3b02fb2a32f6",
     "lines": 62,
     "functions": [],
@@ -1892,7 +1892,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraAnalysisState.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/cameraAnalysisState.test.mjs",
     "sha256": "be50d93131beac34f9e500b465a1dca6c55d98e207a2f616cb422aea00d683b1",
     "lines": 60,
     "functions": [],
@@ -1906,7 +1906,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraBoxInterpolation.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/cameraBoxInterpolation.test.mjs",
     "sha256": "12a2bee5eb88a6574f92eb33b9278378ad9acfcf7dcee637a69b3e9ba690f4bf",
     "lines": 47,
     "functions": [],
@@ -1920,7 +1920,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraCapturePlan.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/cameraCapturePlan.test.mjs",
     "sha256": "3c62ab2edc7b05c6188d987cab840b938dbfaafd138b92cbd261c0e9abe8e3a2",
     "lines": 26,
     "functions": [],
@@ -1934,7 +1934,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraDiagnostics.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/cameraDiagnostics.test.mjs",
     "sha256": "64b60288aa1eb648b111385c6f425f6061c17e03235c25f6f1e701bda163c3ce",
     "lines": 67,
     "functions": [],
@@ -1948,7 +1948,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraPlayoutBuffer.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/cameraPlayoutBuffer.test.mjs",
     "sha256": "c6b8e420a730ae9893796ad797e29044d1a65c0d5a355239761200dab684d779",
     "lines": 111,
     "functions": [],
@@ -1962,7 +1962,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraRiskFrameBuffer.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/cameraRiskFrameBuffer.test.mjs",
     "sha256": "78a3196759b02b898ddd50995f81d68fbb702259b00c0345f287ec46f0c5be9b",
     "lines": 241,
     "functions": [],
@@ -1976,7 +1976,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/cameraSearch.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/cameraSearch.test.mjs",
     "sha256": "2a1c6cbd587041988da042b931c391e348b4ed9598d4e5adaa300eaefbf53013",
     "lines": 35,
     "functions": [],
@@ -1990,7 +1990,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/criticalAnnouncement.test.js",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/criticalAnnouncement.test.js",
     "sha256": "bbe20e645cdfa59d068a898f8b6fc664145a2d9f4a2306eed9bd78f585085cff",
     "lines": 24,
     "functions": [],
@@ -2004,7 +2004,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/drawVideoRisks.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/drawVideoRisks.test.mjs",
     "sha256": "dd97017997eeb09da85ef274c9e785de6b5b454a770b3e825f5b610ab2de9fc8",
     "lines": 35,
     "functions": [],
@@ -2018,7 +2018,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/liveAlertActions.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/liveAlertActions.test.mjs",
     "sha256": "5ca868db31ca80e6fa553a8c46c6c0218486362414ca9f69ee6c94694bed7fc3",
     "lines": 84,
     "functions": [],
@@ -2032,7 +2032,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/localAlertEcho.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/localAlertEcho.test.mjs",
     "sha256": "ef2d1293a4263086c1b933bfae17b07c39bc8cf108deaa04f0d5cdc88ad968c7",
     "lines": 24,
     "functions": [],
@@ -2046,7 +2046,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/features/safety/utils/safetyAudit.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/features/safety/utils/safetyAudit.test.mjs",
     "sha256": "0483244dccc91f09fcc35f73a8291bef7ecaae5fbc8a49348f08e937b3bb8d23",
     "lines": 293,
     "functions": [],
@@ -2067,7 +2067,7 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/pages/admin/safety/CameraListPage.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/pages/admin/safety/CameraListPage.test.mjs",
     "sha256": "6d50f62e504618d0f535550089d301637906a823462986df0fedbf855f59d5b9",
     "lines": 159,
     "functions": [],
@@ -2095,14 +2095,14 @@
     "role": "Production dependency, fixture, runner or audit tooling"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/services/signalrClient.test.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/unit/services/signalrClient.test.mjs",
     "sha256": "8ba2fa5bf500a32b2fd84076d7102d4f68f63c415f3ca713f0b5be05bd61f69e",
     "lines": 90,
     "functions": [],
     "role": "Executable test"
   },
   {
-    "file": "frontend/thanh-minh-smart-pool/src/testing/safetyCase.mjs",
+    "file": "frontend/thanh-minh-smart-pool/tests/support/safetyCase.mjs",
     "sha256": "d36fe317e226018fe93f472c6af7d1ad6c43ff4921775a8c8a730b5d319b8d40",
     "lines": 17,
     "functions": [],

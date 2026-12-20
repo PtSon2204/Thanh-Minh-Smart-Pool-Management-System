@@ -217,8 +217,8 @@ for level,filename in filenames.items():
         for file in sorted({r['file'] for r in node_sources.values()}):
             inspected=next(r for r in node_sources.values() if r['file']==file)
             lines+=['',f'### {file} — actual module constants / helper functions','```javascript','\n'.join(inspected['helpers']),'```']
-        py_src=read(ROOT/'backend/ai/test_tracking.py');py_tree=__import__('ast').parse(py_src)
-        lines+=['','### backend/ai/test_tracking.py — actual tracking constructor and observe inputs','```python','\n\n'.join(__import__('ast').get_source_segment(py_src,n) for n in py_tree.body if isinstance(n,__import__('ast').FunctionDef)),'```']
+        py_src=read(ROOT/'backend/tests/ai/unit/test_tracking.py');py_tree=__import__('ast').parse(py_src)
+        lines+=['','### backend/tests/ai/unit/test_tracking.py — actual tracking constructor and observe inputs','```python','\n\n'.join(__import__('ast').get_source_segment(py_src,n) for n in py_tree.body if isinstance(n,__import__('ast').FunctionDef)),'```']
     if level=='Acceptance':
         lines+=['','## Browser harness source and exact UI inputs','The scenario field selects one independent branch. These are the actual selectors, payloads, runtime session setup and UI assertions used by the automated cases above. Detection input and speech/audio observation controls are declared in the harness, while HTTP/Hub/database remain real.']
         for relative in ['backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/Browser/safety-browser-acceptance.mjs','backend/tests/SmartPool.IntegrationTests/SafetyMonitoring/Browser/safety-browser-edges.mjs']:

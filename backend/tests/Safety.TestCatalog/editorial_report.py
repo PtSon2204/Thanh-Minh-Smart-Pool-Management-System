@@ -269,7 +269,7 @@ PYTHON_CONTRACTS=[
   'Initial rows: [10,10,50,50,.9,0] and [20,10,60,50,.9,0]; ten empty updates; candidate [15,10,55,50,.65,1] twice. The regular first-association boundary is forced unmatched to isolate the rescue decision.',
   'The candidate receives neither of the two original identities.'),
  ('Verify that a controlled two-swimmer detection trace preserves both established identities.',
-  'backend/ai/fixtures/two_swimmers_detections.json; replay every 1st, 2nd and 3rd stored frame using its recorded source time. This is a detection trace, not live model inference.',
+  'backend/tests/ai/fixtures/two_swimmers_detections.json; replay every 1st, 2nd and 3rd stored frame using its recorded source time. This is a detection trace, not live model inference.',
   'The first replayed frame establishes exactly two IDs; every subsequent returned ID belongs to that original set for each sampling step.'),
  ('Verify that rapid updates do not expire a two-second occlusion by update count.',
   'Person [10,10,50,50,.9,0] at t=0; 120 empty updates at index/60 seconds; same person at t=2.1.',

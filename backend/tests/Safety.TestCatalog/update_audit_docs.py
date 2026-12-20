@@ -163,7 +163,7 @@ for executable in ('ffmpeg','ffprobe'):
 save(HERE/'audit/environment.json',env)
 
 assets=[]
-for relative in ('model/best.onnx','tools/camera-simulator/videos/video_test_4.mp4','tools/camera-simulator/videos/video_test_5.mp4','backend/ai/fixtures/two_swimmers_detections.json'):
+for relative in ('model/best.onnx','tools/camera-simulator/videos/video_test_4.mp4','tools/camera-simulator/videos/video_test_5.mp4','backend/tests/ai/fixtures/two_swimmers_detections.json'):
     file=ROOT/relative
     if file.exists():
         import hashlib

@@ -108,7 +108,7 @@ def main():
     methods = {(m['file'], m['name']): m for m in source['methods']}
     node = load(ROOT/'artifacts/safety-test-standardization/node-source.json')
     node_by_id = {r['id']: r for r in node}
-    py_source = (ROOT/'backend/ai/test_tracking.py').read_text(encoding='utf-8')
+    py_source = (ROOT/'backend/tests/ai/unit/test_tracking.py').read_text(encoding='utf-8')
     py_tree = ast.parse(py_source)
     py = {n.name: ast.get_source_segment(py_source, n) for n in ast.walk(py_tree) if isinstance(n, ast.FunctionDef)}
     audit, cases = [], []

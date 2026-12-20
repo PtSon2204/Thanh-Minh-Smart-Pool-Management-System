@@ -24,6 +24,8 @@ internal sealed class CameraAnalysisFramePump : IAsyncDisposable
     private readonly Task run;
     private CameraCapturedFrame? latest;
     private long queuedBytes;
+    private CameraProcessOutput? stdout, stderr;
+    private CameraProcessInput? stdin;
     public bool Failed => stop.IsCancellationRequested || run.IsCompleted;
     public string? Failure { get; private set; }
     public CameraCapturedFrame? Latest => Volatile.Read(ref latest);
@@ -67,7 +69,7 @@ internal sealed class CameraAnalysisFramePump : IAsyncDisposable
 
                 EnsureDecoderIsHealthy(process, output, pendingFrames);
                 pendingFrames.Enqueue((item.Time, item.Frame.RtpTimestamp));
-                await WriteFrameAsync(process, item.Frame.Data, stop.Token);
+                await WriteFrameAsync(item.Frame.Data, stop.Token);
             }
         }
         catch (Exception exception) when (!stop.IsCancellationRequested)
@@ -89,8 +91,11 @@ internal sealed class CameraAnalysisFramePump : IAsyncDisposable
     {
         var startInfo = CreateDecoderStartInfo(options, firstFrame.Format);
         var process = Process.Start(startInfo) ?? throw new IOException("Camera analysis decoder unavailable.");
-        var errors = WatchErrorsAsync(process.StandardError);
-        var output = ReadJpegsAsync(process.StandardOutput.BaseStream, jpeg => PublishDecodedFrame(jpeg, pendingFrames, cameras, id), stop.Token);
+        stdin = new CameraProcessInput(process.StandardInput.BaseStream, stop.Token);
+        stdout = new CameraProcessOutput(process.StandardOutput.BaseStream, stop.Token);
+        stderr = new CameraProcessOutput(process.StandardError.BaseStream, stop.Token);
+        var errors = WatchErrorsAsync(new StreamReader(stderr.Stream));
+        var output = ReadJpegsAsync(stdout.Stream, jpeg => PublishDecodedFrame(jpeg, pendingFrames, cameras, id), stop.Token);
         return (process, output, errors);
     }
 
@@ -114,7 +119,7 @@ internal sealed class CameraAnalysisFramePump : IAsyncDisposable
         {
             "-hide_banner", "-loglevel", "error", "-nostdin", "-xerror", "-err_detect", "explode",
             "-protocol_whitelist", "pipe", "-blocksize", "4096", "-analyzeduration", "1",
-            "-probesize", "32", "-fpsprobesize", "0", "-threads", "1", "-filter_threads", "1",
+            "-probesize", "32", "-fpsprobesize", "0", "-threads", Math.Clamp(options.AnalysisDecoderThreads, 1, 2).ToString(), "-filter_threads", "1",
             "-flags", "low_delay", "-f", format, "-i", "pipe:0", "-an", "-vf", scale,
             "-fps_mode", "passthrough", "-c:v", "mjpeg", "-q:v",
             Math.Clamp(options.AnalysisJpegQscale, 2, 31).ToString(), "-threads", "1",
@@ -162,10 +167,9 @@ internal sealed class CameraAnalysisFramePump : IAsyncDisposable
         throw new IOException("Camera analysis decoder stalled.");
     }
 
-    private static async Task WriteFrameAsync(Process process, byte[] data, CancellationToken cancellationToken)
+    private async Task WriteFrameAsync(byte[] data, CancellationToken cancellationToken)
     {
-        await process.StandardInput.BaseStream.WriteAsync(data, cancellationToken);
-        await process.StandardInput.BaseStream.FlushAsync(cancellationToken);
+        await stdin!.WriteAsync(data, cancellationToken);
     }
 
     private async Task CleanupAsync(Process? process, Task output, Task errors)
@@ -182,6 +186,9 @@ internal sealed class CameraAnalysisFramePump : IAsyncDisposable
             await Task.WhenAll(output, errors).WaitAsync(TimeSpan.FromSeconds(OutputCleanupTimeoutSeconds));
         }
         catch (Exception) { }
+        if (stdout != null) await stdout.DisposeAsync();
+        if (stderr != null) await stderr.DisposeAsync();
+        if (stdin != null) await stdin.DisposeAsync();
         process.Dispose();
     }
 
@@ -193,7 +200,7 @@ internal sealed class CameraAnalysisFramePump : IAsyncDisposable
         var endMarker = new byte[] { 0xff, 0xd9 };
         int count;
         var hasStartedFrame = false;
-        var carriesTrailingMarkerByte = false;
+        var carriesTrailingMarkerByte = false;//kết thúc bằng ff
         while ((count = await stream.ReadAsync(buffer, ct)) > 0)
         {
             var offset = 0;//offset: chỉ số hiện tại trong buffer, bắt đầu từ 0 và được tăng lên khi đọc dữ liệu từ buffer

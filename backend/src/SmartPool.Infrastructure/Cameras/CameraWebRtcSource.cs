@@ -13,12 +13,16 @@ internal sealed class CameraWebRtcSource : IWebRtcVideoSource
     private readonly Task run;
     private long queuedBytes;
     private bool? passthrough;
+    private readonly bool allowPassthrough;
+    private readonly byte maximumLevel;
     public bool Failed => run.IsCompleted;
     public bool Transcoding => passthrough != true;
     public event Action<byte[], bool, uint, uint?>? Frame;
 
-    public CameraWebRtcSource(CameraService cameras, Guid id, CameraOptions options)
+    public CameraWebRtcSource(CameraService cameras, Guid id, CameraOptions options, bool allowPassthrough = true, string profile = "42e01f")
     {
+        this.allowPassthrough = allowPassthrough;
+        maximumLevel = CameraH264Profile.TryGetLevel(profile, out var level) ? level : (byte)31;
         subscription = cameras.Subscribe(id, Offer);
         run = Task.Run(() => RunAsync(options));
     }
@@ -36,6 +40,8 @@ internal sealed class CameraWebRtcSource : IWebRtcVideoSource
     private async Task RunAsync(CameraOptions options)
     {
         Process? encoder = null;
+        CameraProcessOutput? stdout = null, stderr = null;
+        CameraProcessInput? stdin = null;
         Task output = Task.CompletedTask, errors = Task.CompletedTask;
         uint? previousTimestamp = null;
         var previousArrival = DateTimeOffset.UtcNow;
@@ -47,7 +53,7 @@ internal sealed class CameraWebRtcSource : IWebRtcVideoSource
                 if (passthrough == null)
                 {
                     if (!frame.IsKeyFrame) continue;
-                    passthrough = frame.Format == "h264" && CameraH264Profile.CanPassthrough(frame.Data);
+                    passthrough = allowPassthrough && frame.Format == "h264" && CameraH264Profile.CanPassthrough(frame.Data);
                     if (!passthrough.Value)
                     {
                         var start = new ProcessStartInfo(options.FfmpegPath)
@@ -66,13 +72,18 @@ internal sealed class CameraWebRtcSource : IWebRtcVideoSource
                             "-flush_packets", "1", "-f", "h264", "pipe:1"
                         }) start.ArgumentList.Add(arg);
                         encoder = Process.Start(start) ?? throw new IOException("Video encoder unavailable.");
-                        output = H264AccessUnits.ReadAsync(encoder.StandardOutput.BaseStream,
+                        stdin = new CameraProcessInput(encoder.StandardInput.BaseStream, stop.Token);
+                        stdout = new CameraProcessOutput(encoder.StandardOutput.BaseStream, stop.Token);
+                        stderr = new CameraProcessOutput(encoder.StandardError.BaseStream, stop.Token);
+                        output = H264AccessUnits.ReadAsync(stdout.Stream,
                             bytes => Frame?.Invoke(bytes, H264Packetiser.ParseNals(bytes).Any(n => (n.NAL[0] & 31) == 5), 6000, null), stop.Token);
-                        errors = DrainAsync(encoder.StandardError.BaseStream, stop.Token);
+                        errors = DrainAsync(stderr.Stream, stop.Token);
                     }
                 }
                 if (passthrough == true)
                 {
+                    if (frame.IsKeyFrame && (!CameraH264Profile.TryGetLevel(CameraH264Profile.GetProfileLevelId(frame.Data), out var level) || level > maximumLevel))
+                        throw new IOException("Camera profile changed; renegotiation required.");
                     var duration = previousTimestamp.HasValue ? unchecked(frame.RtpTimestamp - previousTimestamp.Value) : 3600u;
                     var arrival = DateTimeOffset.UtcNow;
                     // Publisher replay bắt đầu RTP timestamp mới; không biến seam ngắn thành
@@ -85,8 +96,7 @@ internal sealed class CameraWebRtcSource : IWebRtcVideoSource
                 else
                 {
                     if (output.IsCompleted || encoder!.HasExited) throw new IOException("Video encoder ended.");
-                    await encoder.StandardInput.BaseStream.WriteAsync(frame.Data, stop.Token);
-                    await encoder.StandardInput.BaseStream.FlushAsync(stop.Token);
+                    await stdin!.WriteAsync(frame.Data, stop.Token);
                 }
             }
         }
@@ -99,6 +109,9 @@ internal sealed class CameraWebRtcSource : IWebRtcVideoSource
             {
                 try { if (!encoder.HasExited) encoder.Kill(true); } catch (InvalidOperationException) { }
                 try { await encoder.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(3)); await Task.WhenAll(output, errors).WaitAsync(TimeSpan.FromSeconds(2)); } catch (Exception) { }
+                if (stdout != null) await stdout.DisposeAsync();
+                if (stderr != null) await stderr.DisposeAsync();
+                if (stdin != null) await stdin.DisposeAsync();
                 encoder.Dispose();
             }
         }

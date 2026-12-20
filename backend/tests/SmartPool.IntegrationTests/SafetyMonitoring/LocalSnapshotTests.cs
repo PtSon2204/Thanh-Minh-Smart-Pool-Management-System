@@ -53,6 +53,7 @@ public sealed partial class SafetyMonitoringTests
             Assert.Equal("https://example.test/recovered-local.jpg", alert.ImageUrl);
             Assert.Equal(1, Volatile.Read(ref calls));
             Assert.True(File.Exists(restarted.Services.GetRequiredService<MonitoringFiles>().PathFor($"{id:N}.jpg")));
+            Assert.True(File.Exists(restarted.Services.GetRequiredService<MonitoringFiles>().PathFor($"{id:N}-retention.json")));
         }
         finally { await restarted.StopAsync(); await remote.StopAsync(); }
     }

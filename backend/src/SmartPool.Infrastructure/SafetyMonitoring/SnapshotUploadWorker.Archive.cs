@@ -38,7 +38,8 @@ public sealed partial class SnapshotUploadWorker
                             await scope.ServiceProvider.GetRequiredService<ISafetyMonitoringService>()
                                 .ReplaceLocalSnapshotAsync(job.Command.AlertId!.Value, job.Command.ImageUrl!, job.UploadedUrl, timeout.Token);
                             logger.LogInformation("Snapshot {SnapshotId} uploaded and linked in {UploadMs:F0} ms.", job.Id, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-                            // Keep the local image for clients/incident rows still holding its URL.
+                            await retention.ScheduleAsync(job.Id, job.Command.AlertId.Value, job.UploadedUrl, ct);
+                            // A durable deadline survives restart; cleanup rechecks DB/outbox first.
                             outbox.Complete(job.Id, keepImage: true);
                         }
                         catch (IOException) when (lease == null) { }
