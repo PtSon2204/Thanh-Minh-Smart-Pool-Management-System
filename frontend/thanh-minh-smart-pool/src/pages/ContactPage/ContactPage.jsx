@@ -3,6 +3,12 @@ import { useState, useEffect } from 'react'
 import AmbientHeroBg from '../../components/shared/AmbientHeroBg'
 import { SUPPORT_CHANNELS } from '../../components/shared/supportChannels'
 import { notificationService } from '../../features/notifications/services/notificationService'
+import {
+  CONTACT_LIMITS,
+  normalizePhone,
+  validateContactField,
+  validateContactForm,
+} from './contactValidation'
 
 export default function ContactPage() {
   const [form, setForm] = useState({ name: '', email: '', phone: '', subject: 'dat-ve', message: '' })
@@ -11,21 +17,14 @@ export default function ContactPage() {
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
-  const validate = () => {
-    const errs = {}
-    if (!form.name.trim()) errs.name = 'Vui lòng nhập họ và tên'
-    if (!form.email.trim()) errs.email = 'Vui lòng nhập địa chỉ email'
-    else if (!/^[^@]+@[^@]+\.[^@]+$/.test(form.email.trim())) errs.email = 'Email không hợp lệ'
-    if (!form.message.trim()) errs.message = 'Vui lòng nhập nội dung tin nhắn'
-    return errs
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitError('')
-    const errs = validate()
+    const errs = validateContactForm(form)
     if (Object.keys(errs).length > 0) {
       setErrors(errs)
+      const firstErrorKey = Object.keys(errs)[0]
+      document.getElementById(firstErrorKey)?.focus()
       return
     }
     try {
@@ -33,7 +32,7 @@ export default function ContactPage() {
       await notificationService.submitContact({
         name: form.name.trim(),
         email: form.email.trim(),
-        phone: form.phone.trim(),
+        phone: normalizePhone(form.phone),
         subject: form.subject,
         message: form.message.trim(),
       })
@@ -50,9 +49,19 @@ export default function ContactPage() {
   }
 
   const handleChange = (e) => {
-    setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
-    setErrors(prev => ({ ...prev, [e.target.name]: '' }))
+    const { name, value } = e.target
+    setForm(prev => ({ ...prev, [name]: value }))
+    setErrors(prev => {
+      if (!prev[name]) return prev
+      return { ...prev, [name]: validateContactField(name, value) }
+    })
     if (submitError) setSubmitError('')
+  }
+
+  const handleBlur = (e) => {
+    const { name, value } = e.target
+    const err = validateContactField(name, value)
+    setErrors(prev => ({ ...prev, [name]: err }))
   }
 
   useEffect(() => {
@@ -194,6 +203,7 @@ export default function ContactPage() {
                     onClick={() => {
                       setSubmitted(false)
                       setSubmitError('')
+                      setErrors({})
                       setForm({ name: '', email: '', phone: '', subject: 'dat-ve', message: '' })
                     }}
                   >
@@ -210,7 +220,10 @@ export default function ContactPage() {
                       name="name"
                       value={form.name}
                       onChange={handleChange}
+                      onBlur={handleBlur}
+                      maxLength={CONTACT_LIMITS.nameMax}
                       placeholder="Ví dụ: Nguyễn Văn A"
+                      aria-invalid={Boolean(errors.name)}
                       className={errors.name ? 'input-error' : ''}
                     />
                     {errors.name && <p className="error-text">{errors.name}</p>}
@@ -225,7 +238,10 @@ export default function ContactPage() {
                         name="email"
                         value={form.email}
                         onChange={handleChange}
+                        onBlur={handleBlur}
+                        maxLength={CONTACT_LIMITS.emailMax}
                         placeholder="email@example.com"
+                        aria-invalid={Boolean(errors.email)}
                         className={errors.email ? 'input-error' : ''}
                       />
                       {errors.email && <p className="error-text">{errors.email}</p>}
@@ -239,8 +255,13 @@ export default function ContactPage() {
                         name="phone"
                         value={form.phone}
                         onChange={handleChange}
+                        onBlur={handleBlur}
+                        maxLength={CONTACT_LIMITS.phoneMax}
                         placeholder="0901 234 567"
+                        aria-invalid={Boolean(errors.phone)}
+                        className={errors.phone ? 'input-error' : ''}
                       />
+                      {errors.phone && <p className="error-text">{errors.phone}</p>}
                     </div>
                   </div>
 
@@ -251,12 +272,16 @@ export default function ContactPage() {
                       name="subject"
                       value={form.subject}
                       onChange={handleChange}
+                      onBlur={handleBlur}
+                      aria-invalid={Boolean(errors.subject)}
+                      className={errors.subject ? 'input-error' : ''}
                     >
                       <option value="dat-ve">Đặt vé bơi / Mua vé tháng</option>
                       <option value="hoc-boi">Đăng ký lớp học bơi</option>
                       <option value="gop-y">Góp ý chất lượng dịch vụ</option>
                       <option value="khac">Chủ đề khác</option>
                     </select>
+                    {errors.subject && <p className="error-text">{errors.subject}</p>}
                   </div>
 
                   <div className="form-group">
@@ -267,10 +292,18 @@ export default function ContactPage() {
                       rows={4}
                       value={form.message}
                       onChange={handleChange}
+                      onBlur={handleBlur}
+                      maxLength={CONTACT_LIMITS.messageMax}
                       placeholder="Mô tả chi tiết câu hỏi hoặc yêu cầu của bạn..."
+                      aria-invalid={Boolean(errors.message)}
                       className={errors.message ? 'input-error' : ''}
                     />
-                    {errors.message && <p className="error-text">{errors.message}</p>}
+                    <div className="field-footer">
+                      {errors.message ? <p className="error-text">{errors.message}</p> : <span />}
+                      <span className="char-counter">
+                        {form.message.length} / {CONTACT_LIMITS.messageMax}
+                      </span>
+                    </div>
                   </div>
 
                   {submitError && (

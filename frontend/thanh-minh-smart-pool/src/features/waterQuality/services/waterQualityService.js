@@ -33,10 +33,26 @@ export const waterQualityService = {
 
   /**
    * Tạo mới phiếu đo
-   * @param {Object} data - { inspectionTime, phValue, freeChlorineMgL, isWaterClear, notes, equipmentId }
+   * @param {Object} data - { inspectionTime, phValue, freeChlorineMgL, isWaterClear, notes, equipmentId, evidenceImageUrls }
    */
   createLog: (data) =>
     apiClient.post(BASE, data).then((res) => res.data),
+
+  /**
+   * Upload ảnh chứng minh xử lý nước lên Cloudinary
+   * @param {File} file
+   * @param {AbortSignal} [signal]
+   */
+  uploadImage: (file, signal) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient
+      .post(`${BASE}/images`, formData, {
+        signal,
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((res) => res.data);
+  },
 
   /**
    * Xem lịch trực bể theo bộ lọc

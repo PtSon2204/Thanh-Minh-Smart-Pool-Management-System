@@ -226,4 +226,62 @@ public sealed class CustomerContactHandlersTests
         Assert.Contains("Phản hồi (admin): Cảm ơn bạn", formatted);
         Assert.DoesNotContain("{", formatted);
     }
+
+    [Fact(DisplayName = "UTC_CC07 (A) - SĐT không đúng định dạng VN, họ tên chứa số hoặc tin nhắn quá ngắn -> Ném ValidationException")]
+    public async Task UTC_CC07_SubmitContact_InvalidPhoneOrShortFields_ThrowsValidationException()
+    {
+        await Assert.ThrowsAsync<ValidationException>(() => CreateSubmitHandler().Handle(new SubmitCustomerContactCommand
+        {
+            Name = "Nguyễn Văn A",
+            Email = "guest@gmail.com",
+            Phone = "0123456789",
+            Message = "Cho tôi hỏi giờ mở cửa cuối tuần?"
+        }, CancellationToken.None));
+
+        await Assert.ThrowsAsync<ValidationException>(() => CreateSubmitHandler().Handle(new SubmitCustomerContactCommand
+        {
+            Name = "123456",
+            Email = "guest@gmail.com",
+            Message = "Cho tôi hỏi giờ mở cửa cuối tuần?"
+        }, CancellationToken.None));
+
+        await Assert.ThrowsAsync<ValidationException>(() => CreateSubmitHandler().Handle(new SubmitCustomerContactCommand
+        {
+            Name = "Nguyễn Văn A",
+            Email = "guest@gmail.com",
+            Message = "Ngắn"
+        }, CancellationToken.None));
+    }
+
+    [Fact(DisplayName = "UTC_CC08 (N) - SĐT có khoảng trắng hợp lệ (0901 234 567) hoặc bỏ trống -> Chuẩn hóa và lưu thành công")]
+    public async Task UTC_CC08_SubmitContact_OptionalOrSpacedPhone_NormalizesAndSaves()
+    {
+        var adminUser = new User
+        {
+            Id = Guid.NewGuid(),
+            Username = "admin",
+            Email = "admin@smartpool.vn",
+            Status = "Active",
+            Role = new Role { Name = "ADMIN" }
+        };
+        _userOpsMock.Setup(u => u.GetUsersByRoleAsync("ADMIN", It.IsAny<CancellationToken>()))
+            .ReturnsAsync([adminUser]);
+
+        Notification? saved = null;
+        _notificationOpsMock.Setup(n => n.AddAsync(It.IsAny<Notification>(), It.IsAny<CancellationToken>()))
+            .Callback<Notification, CancellationToken>((n, _) => saved = n)
+            .Returns(Task.CompletedTask);
+
+        await CreateSubmitHandler().Handle(new SubmitCustomerContactCommand
+        {
+            Name = "Hà Tuấn Phong",
+            Email = "guest@gmail.com",
+            Phone = "0901 234 567",
+            Subject = "dat-ve",
+            Message = "Cho tôi hỏi giá vé tháng người lớn?"
+        }, CancellationToken.None);
+
+        Assert.NotNull(saved);
+        Assert.Equal("0901234567", CustomerContactCodec.ToDto(saved!).Phone);
+    }
 }

@@ -92,6 +92,14 @@ public sealed class CreateWaterQualityLogHandler : IRequestHandler<CreateWaterQu
             : null;
         var createdDto = await _operations.CreateWaterQualityLogAsync(log, cancellationToken, taskExecution);
 
+        var normalizedEvidenceUrls = WaterQualityEvidenceCodec.NormalizeUrls(request.EvidenceImageUrls);
+        if (normalizedEvidenceUrls.Count > 0)
+        {
+            var evidenceLogId = createdDto.Id != Guid.Empty ? createdDto.Id : log.Id;
+            await _operations.SaveWaterQualityEvidenceAsync(evidenceLogId, inspectorId.Value, normalizedEvidenceUrls, cancellationToken);
+            createdDto.EvidenceImageUrls = normalizedEvidenceUrls;
+        }
+
         await BroadcastWaterQualityUpdatedAsync(createdDto, cancellationToken);
 
         // Mọi chỉ số ngoài khoảng an toàn đều gửi cảnh báo ngay tới Admin

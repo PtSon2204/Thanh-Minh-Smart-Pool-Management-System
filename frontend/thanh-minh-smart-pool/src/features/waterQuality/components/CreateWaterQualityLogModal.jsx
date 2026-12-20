@@ -19,10 +19,20 @@ import {
   CloseCircleOutlined,
   MedicineBoxOutlined,
   ClockCircleOutlined,
+  CameraOutlined,
+  UploadOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { waterQualityService } from '../services/waterQualityService';
 import ChemicalDosagePlan from './ChemicalDosagePlan';
+import EvidenceImageGallery from './EvidenceImageGallery';
+import CameraCaptureModal from '../../equipments/components/CameraCaptureModal';
+import {
+  MAX_EVIDENCE_PHOTOS,
+  mergeEvidenceUrls,
+  requiresWaterQualityEvidence,
+  validateEvidenceFiles,
+} from '../utils/waterQualityEvidence';
 
 const { Text, Paragraph } = Typography;
 
@@ -33,8 +43,14 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
   const [confirmation, setConfirmation] = useState(null);
   const [submitError, setSubmitError] = useState(null);
   const [savedResult, setSavedResult] = useState(null);
+  const [evidenceUrls, setEvidenceUrls] = useState([]);
+  const [uploadingEvidence, setUploadingEvidence] = useState(false);
+  const [evidenceError, setEvidenceError] = useState(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const submitLock = useRef(false);
+  const fileInputRef = useRef(null);
   const [executionContext] = useState(adminTaskExecution);
+  const isCleaningTask = requiresWaterQualityEvidence(taskType);
 
   // Đồng hồ thời gian thực tự động nhảy giây khi mở modal
   useEffect(() => {
@@ -48,6 +64,61 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
     setConfirmation(null);
     setSubmitError(null);
     setSavedResult(null);
+    setEvidenceUrls([]);
+    setUploadingEvidence(false);
+    setEvidenceError(null);
+    setCameraOpen(false);
+  };
+
+  const handleUploadEvidenceFiles = async (files, { rethrow = false } = {}) => {
+    if (!files || files.length === 0) return;
+
+    const invalidFiles = validateEvidenceFiles(files);
+    if (invalidFiles.length > 0) {
+      const msgText = 'Chỉ chấp nhận ảnh JPG, JPEG, PNG, WEBP tối đa 10MB.';
+      setEvidenceError(msgText);
+      if (rethrow) throw new Error(msgText);
+      message.error(msgText);
+      return;
+    }
+
+    const availableSlots = MAX_EVIDENCE_PHOTOS - evidenceUrls.length;
+    if (availableSlots <= 0) {
+      const limitMsg = `Chỉ được đính kèm tối đa ${MAX_EVIDENCE_PHOTOS} ảnh chứng minh.`;
+      if (rethrow) throw new Error(limitMsg);
+      message.warning(limitMsg);
+      return;
+    }
+
+    const filesToUpload = Array.from(files).slice(0, availableSlots);
+    setUploadingEvidence(true);
+    setEvidenceError(null);
+    try {
+      const uploaded = await Promise.all(
+        filesToUpload.map((file) => waterQualityService.uploadImage(file)),
+      );
+      const nextUrls = uploaded.map((item) => item?.url).filter(Boolean);
+      if (nextUrls.length === 0) {
+        throw new Error('Không nhận được đường dẫn ảnh sau khi tải lên.');
+      }
+      setEvidenceUrls((prev) => mergeEvidenceUrls(prev, nextUrls, MAX_EVIDENCE_PHOTOS));
+      message.success(`Đã tải lên ${nextUrls.length} ảnh chứng minh.`);
+    } catch (error) {
+      const status = error?.response?.status;
+      const msgText = status === 405
+        ? 'Endpoint tải ảnh chưa khả dụng (405). Vui lòng build và khởi động lại Backend.'
+        : (error?.response?.data?.message || error?.message || 'Không thể tải ảnh lên. Vui lòng thử lại.');
+      setEvidenceError(msgText);
+      if (rethrow) {
+        throw new Error(msgText, { cause: error });
+      }
+      message.error(msgText);
+    } finally {
+      setUploadingEvidence(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
   };
 
   const executeSubmit = async (payload) => {
@@ -85,14 +156,24 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
 
   const handleSubmit = async () => {
     if (submitLock.current || confirmation || savedResult) return;
+    if (isCleaningTask && uploadingEvidence) {
+      message.warning('Ảnh chứng minh đang tải lên, vui lòng chờ hoàn tất.');
+      return;
+    }
     try {
       const values = await form.validateFields();
+      if (isCleaningTask && evidenceUrls.length === 0) {
+        setEvidenceError('Vui lòng chụp hoặc tải lên ít nhất 1 ảnh chứng minh đã xử lý.');
+        return;
+      }
+      setEvidenceError(null);
       const payload = {
         inspectionTime: dayjs().toISOString(),
         phValue: Number(values.phValue),
         freeChlorineMgL: Number(values.freeChlorineMgL),
         isWaterClear: values.isWaterClear,
         notes: values.notes?.trim() || null,
+        ...(isCleaningTask ? { evidenceImageUrls: evidenceUrls } : {}),
         ...(operationalTaskId ? { operationalTaskId } : {}),
         ...(executionContext ? {
           adminExecutionConfirmed: true,
@@ -152,8 +233,8 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
       onCancel={() => { if (!submitLock.current && !confirmation) onCancel(); }}
       afterClose={handleModalAfterClose}
       confirmLoading={submitting}
-      cancelButtonProps={{ disabled: submitting || Boolean(confirmation) }}
-      okButtonProps={{ disabled: Boolean(confirmation) }}
+      cancelButtonProps={{ disabled: submitting || Boolean(confirmation) || uploadingEvidence }}
+      okButtonProps={{ disabled: Boolean(confirmation) || uploadingEvidence }}
       closable={!submitting && !confirmation}
       maskClosable={!submitting && !confirmation}
       footer={savedResult ? [
@@ -261,6 +342,15 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
               />
             )}
           </div>
+
+          {savedResult.evidenceImageUrls?.length > 0 && (
+            <div style={{ marginTop: 14 }}>
+              <Text strong style={{ display: 'block', marginBottom: 8 }}>
+                Ảnh chứng minh đã xử lý ({savedResult.evidenceImageUrls.length}):
+              </Text>
+              <EvidenceImageGallery urls={savedResult.evidenceImageUrls} />
+            </div>
+          )}
         </div>
       ) : (
         <Form
@@ -355,9 +445,77 @@ export default function CreateWaterQualityLogModal({ visible, onCancel, onSucces
               placeholder="Ghi chú về tình hình thời tiết, lượng khách trong hồ, vị trí lấy mẫu..."
             />
           </Form.Item>
+
+          {isCleaningTask && (
+            <Form.Item
+              required
+              label={
+                <span>
+                  Ảnh chứng minh đã xử lý{' '}
+                  <Text type="secondary">
+                    ({evidenceUrls.length}/{MAX_EVIDENCE_PHOTOS} ảnh)
+                  </Text>
+                </span>
+              }
+              validateStatus={evidenceError ? 'error' : undefined}
+              help={evidenceError || 'Chụp ảnh hồ bơi/hóa chất sau khi xử lý để Quản trị viên đối chiếu.'}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <Space wrap>
+                  <Button
+                    type="primary"
+                    ghost
+                    icon={<CameraOutlined />}
+                    disabled={submitting || uploadingEvidence || evidenceUrls.length >= MAX_EVIDENCE_PHOTOS}
+                    onClick={() => setCameraOpen(true)}
+                  >
+                    Chụp ảnh
+                  </Button>
+                  <Button
+                    icon={<UploadOutlined />}
+                    loading={uploadingEvidence}
+                    disabled={submitting || evidenceUrls.length >= MAX_EVIDENCE_PHOTOS}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    Tải ảnh từ máy
+                  </Button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    multiple
+                    style={{ display: 'none' }}
+                    onChange={(e) => handleUploadEvidenceFiles(e.target.files)}
+                  />
+                </Space>
+
+                <EvidenceImageGallery
+                  urls={evidenceUrls}
+                  disabled={submitting || uploadingEvidence}
+                  onRemove={(removeIndex) =>
+                    setEvidenceUrls((prev) => prev.filter((_, idx) => idx !== removeIndex))
+                  }
+                />
+              </div>
+            </Form.Item>
+          )}
         </Form>
       )}
     </Modal>
+    {cameraOpen && (
+      <CameraCaptureModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        zIndex={2500}
+        title="Chụp ảnh chứng minh xử lý nước"
+        maxPhotos={MAX_EVIDENCE_PHOTOS}
+        currentCount={evidenceUrls.length}
+        captureHint="Chụp rõ nước hồ bơi sau khi xử lý hóa chất"
+        onCapture={async (file) => {
+          await handleUploadEvidenceFiles([file], { rethrow: true });
+        }}
+      />
+    )}
     <Modal
       title="Xác nhận thực hiện công việc"
       open={Boolean(confirmation)}
