@@ -4,7 +4,7 @@ import {
   Space, Spin, message as antMessage, Modal, Descriptions
 } from 'antd';
 import {
-  AlertOutlined, CheckCircleOutlined, ClockCircleOutlined,
+  AlertOutlined, CheckCircleOutlined,
   ReloadOutlined, DownloadOutlined, LineChartOutlined, PieChartOutlined,
   InfoCircleOutlined, DashboardOutlined
 } from '@ant-design/icons';
@@ -109,7 +109,7 @@ export default function IncidentStatisticsPage() {
       return;
     }
 
-    const headers = ['Mã sự cố', 'Nội dung sự cố', 'Nhóm phân loại', 'Mức độ', 'Thời gian báo', 'Nhân viên xử lý', 'Trạng thái', 'Thời gian xử lý'];
+    const headers = ['Mã sự cố', 'Nội dung sự cố', 'Nhóm phân loại', 'Mức độ', 'Thời gian báo', 'Nhân viên xử lý', 'Thời gian xử lý'];
     const rows = data.recentIncidents.map(i => [
       `"${i.incidentCode}"`,
       `"${(i.title || '').replace(/"/g, '""')}"`,
@@ -117,7 +117,6 @@ export default function IncidentStatisticsPage() {
       `"${i.severityLevel}"`,
       `"${i.reportedTime}"`,
       `"${i.handlerStaffName}"`,
-      `"${i.status}"`,
       `"${i.resolutionTime}"`
     ]);
 
@@ -144,14 +143,14 @@ export default function IncidentStatisticsPage() {
       title: 'Mã sự cố',
       dataIndex: 'incidentCode',
       key: 'incidentCode',
-      width: 140,
+      width: 130,
       render: (code, record) => (
         <Button
           type="link"
           style={{ padding: 0, fontWeight: 600, color: '#0068ff' }}
           onClick={() => handleOpenDetail(record)}
         >
-          <Tag color="cyan" style={{ cursor: 'pointer', fontWeight: 600 }}>
+          <Tag color="cyan" style={{ cursor: 'pointer', fontWeight: 600, margin: 0 }}>
             {code}
           </Tag>
         </Button>
@@ -197,7 +196,7 @@ export default function IncidentStatisticsPage() {
         return (
           <Tag style={{
             color, background: bg, borderColor: border,
-            fontWeight: 600, padding: '2px 10px', borderRadius: 4
+            fontWeight: 600, padding: '2px 10px', borderRadius: 4, margin: 0
           }}>
             {sev}
           </Tag>
@@ -215,30 +214,12 @@ export default function IncidentStatisticsPage() {
       title: 'Nhân viên xử lý',
       dataIndex: 'handlerStaffName',
       key: 'handlerStaffName',
-      width: 200,
+      width: 190,
       render: (name) => (
         <span style={{ fontWeight: 500, color: '#1e293b' }}>
           {name}
         </span>
       )
-    },
-    {
-      title: 'Trạng thái',
-      dataIndex: 'status',
-      key: 'status',
-      width: 140,
-      align: 'center',
-      render: (st) => {
-        const isResolved = st === 'Đã giải quyết';
-        return (
-          <Tag
-            color={isResolved ? 'success' : 'warning'}
-            style={{ fontWeight: 600, borderRadius: 4, padding: '2px 8px' }}
-          >
-            {st}
-          </Tag>
-        );
-      }
     },
     {
       title: 'Thời gian xử lý',
@@ -306,29 +287,29 @@ export default function IncidentStatisticsPage() {
       </div>
 
       <Spin spinning={loading}>
-        {/* 4 KPI CARDS */}
+        {/* 3 KPI CARDS */}
         <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
           {/* KPI 1 */}
-          <Col xs={24} sm={12} lg={6}>
+          <Col xs={24} sm={12} md={8}>
             <Card
-              bordered={false}
+              variant="borderless"
               style={{
                 borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                borderLeft: '5px solid #0068ff'
+                borderLeft: '5px solid #0068ff', height: '100%'
               }}
-              bodyStyle={{ padding: '20px 24px' }}
+              styles={{ body: { padding: '20px 24px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
             >
               <Text type="secondary" style={{ fontSize: 13, textTransform: 'uppercase', fontWeight: 600, letterSpacing: 0.5 }}>
                 TỔNG SỰ CỐ GHI NHẬN
               </Text>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 8 }}>
                 <Statistic
                   value={data?.totalIncidents ?? 24}
                   suffix={<span style={{ fontSize: 15, fontWeight: 'normal', color: '#64748b' }}>vụ việc</span>}
-                  valueStyle={{ fontSize: 30, fontWeight: 700, color: '#001f3e' }}
+                  styles={{ content: { fontSize: 30, fontWeight: 700, color: '#001f3e' } }}
                 />
                 <div style={{
-                  width: 48, height: 48, borderRadius: 12,
+                  width: 48, height: 48, borderRadius: 12, flexShrink: 0,
                   background: '#e0f2fe', display: 'flex', alignItems: 'center', justifyContent: 'center'
                 }}>
                   <AlertOutlined style={{ fontSize: 24, color: '#0068ff' }} />
@@ -341,19 +322,19 @@ export default function IncidentStatisticsPage() {
           </Col>
 
           {/* KPI 2 */}
-          <Col xs={24} sm={12} lg={6}>
+          <Col xs={24} sm={12} md={8}>
             <Card
-              bordered={false}
+              variant="borderless"
               style={{
                 borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                borderLeft: '5px solid #10b981'
+                borderLeft: '5px solid #10b981', height: '100%'
               }}
-              bodyStyle={{ padding: '20px 24px' }}
+              styles={{ body: { padding: '20px 24px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
             >
               <Text type="secondary" style={{ fontSize: 13, textTransform: 'uppercase', fontWeight: 600, letterSpacing: 0.5 }}>
                 ĐÃ KHẮC PHỤC THÀNH CÔNG
               </Text>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 8 }}>
                 <Statistic
                   value={data?.resolvedIncidents ?? 21}
                   suffix={
@@ -361,10 +342,10 @@ export default function IncidentStatisticsPage() {
                       vụ việc ({data?.resolvedPercentage ?? 87.5}%)
                     </span>
                   }
-                  valueStyle={{ fontSize: 30, fontWeight: 700, color: '#001f3e' }}
+                  styles={{ content: { fontSize: 30, fontWeight: 700, color: '#001f3e' } }}
                 />
                 <div style={{
-                  width: 48, height: 48, borderRadius: 12,
+                  width: 48, height: 48, borderRadius: 12, flexShrink: 0,
                   background: '#dcfce7', display: 'flex', alignItems: 'center', justifyContent: 'center'
                 }}>
                   <CheckCircleOutlined style={{ fontSize: 24, color: '#10b981' }} />
@@ -377,59 +358,27 @@ export default function IncidentStatisticsPage() {
           </Col>
 
           {/* KPI 3 */}
-          <Col xs={24} sm={12} lg={6}>
+          <Col xs={24} sm={24} md={8}>
             <Card
-              bordered={false}
+              variant="borderless"
               style={{
                 borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                borderLeft: '5px solid #faa828'
+                borderLeft: '5px solid #6356e4', height: '100%'
               }}
-              bodyStyle={{ padding: '20px 24px' }}
-            >
-              <Text type="secondary" style={{ fontSize: 13, textTransform: 'uppercase', fontWeight: 600, letterSpacing: 0.5 }}>
-                ĐANG TIẾP TỤC XỬ LÝ
-              </Text>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-                <Statistic
-                  value={data?.inProgressIncidents ?? 3}
-                  suffix={<span style={{ fontSize: 15, fontWeight: 'normal', color: '#64748b' }}>vụ việc</span>}
-                  valueStyle={{ fontSize: 30, fontWeight: 700, color: '#faa828' }}
-                />
-                <div style={{
-                  width: 48, height: 48, borderRadius: 12,
-                  background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center'
-                }}>
-                  <ClockCircleOutlined style={{ fontSize: 24, color: '#faa828' }} />
-                </div>
-              </div>
-              <div style={{ marginTop: 8, fontSize: 13, color: '#b45309' }}>
-                Các sự cố kỹ thuật nhẹ đang theo dõi
-              </div>
-            </Card>
-          </Col>
-
-          {/* KPI 4 */}
-          <Col xs={24} sm={12} lg={6}>
-            <Card
-              bordered={false}
-              style={{
-                borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                borderLeft: '5px solid #6356e4'
-              }}
-              bodyStyle={{ padding: '20px 24px' }}
+              styles={{ body: { padding: '20px 24px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
             >
               <Text type="secondary" style={{ fontSize: 13, textTransform: 'uppercase', fontWeight: 600, letterSpacing: 0.5 }}>
                 THỜI GIAN XỬ LÝ BÌNH QUÂN (MTTR)
               </Text>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 8 }}>
                 <Statistic
                   value={data?.averageResolutionTimeHours ?? 2.4}
                   precision={1}
                   suffix={<span style={{ fontSize: 15, fontWeight: 'normal', color: '#64748b' }}>giờ / vụ</span>}
-                  valueStyle={{ fontSize: 30, fontWeight: 700, color: '#001f3e' }}
+                  styles={{ content: { fontSize: 30, fontWeight: 700, color: '#001f3e' } }}
                 />
                 <div style={{
-                  width: 48, height: 48, borderRadius: 12,
+                  width: 48, height: 48, borderRadius: 12, flexShrink: 0,
                   background: '#f3e8ff', display: 'flex', alignItems: 'center', justifyContent: 'center'
                 }}>
                   <DashboardOutlined style={{ fontSize: 24, color: '#6356e4' }} />
@@ -568,13 +517,13 @@ export default function IncidentStatisticsPage() {
               Nhật ký các sự cố ghi nhận gần nhất
             </span>
           }
-          bordered={false}
+          variant="borderless"
           style={{ borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}
-          bodyStyle={{ padding: 0 }}
+          styles={{ body: { padding: 0 } }}
         >
           <Table
             columns={columns}
-            scroll={{ x: 1000 }}
+            scroll={{ x: 860 }}
             dataSource={data?.recentIncidents || []}
             rowKey="id"
             pagination={{
