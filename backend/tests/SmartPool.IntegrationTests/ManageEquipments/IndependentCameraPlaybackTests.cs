@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -12,6 +13,48 @@ namespace SmartPool.IntegrationTests.ManageEquipments;
 
 public sealed partial class CameraStreamEquipmentTests
 {
+    [CameraFact]
+    [Trait("SafetyScope", "true")]
+    public async Task DecodedPlaybackEncoder_PreservesEveryNumberedJpeg_IncludingProbeFrames()
+    {
+        var ffmpeg = CameraTestEnvironment.GetRequiredFfmpeg();
+        var generate = new ProcessStartInfo(ffmpeg);
+        foreach (var argument in new[] { "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=black:s=64x64:r=25",
+            "-vf", "geq=lum='16+12*mod(N,16)':cb=128:cr=128", "-frames:v", "16", "-c:v", "mjpeg", "-q:v", "2",
+            "-threads", "1", "-f", "image2pipe", "pipe:1" }) generate.ArgumentList.Add(argument);
+        var jpegs = await CaptureProcessAsync(generate, []);
+        // Exercise the production arguments, not a separate copy that can drift.
+        var encoderType = typeof(CameraStreamService).Assembly.GetType("SmartPool.Infrastructure.Cameras.CameraDecodedVideoSource")!;
+        var encode = (ProcessStartInfo)encoderType.GetMethod("CreateEncoderStartInfo",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(null, [new CameraOptions { FfmpegPath = ffmpeg }])!;
+        var h264 = await CaptureProcessAsync(encode, jpegs);
+        var decode = new ProcessStartInfo(ffmpeg);
+        foreach (var argument in new[] { "-hide_banner", "-loglevel", "error", "-f", "h264", "-i", "pipe:0",
+            "-vf", "scale=1:1", "-threads", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1" }) decode.ArgumentList.Add(argument);
+        var pixels = await CaptureProcessAsync(decode, h264);
+        Assert.Equal(16 * 3, pixels.Length);
+        for (var frame = 0; frame < 16; frame++)
+            Assert.Equal(frame, (int)Math.Round(pixels[frame * 3] * 219 / 255.0 / 12));
+    }
+
+    private static async Task<byte[]> CaptureProcessAsync(ProcessStartInfo start, byte[] input)
+    {
+        start.UseShellExecute = false; start.CreateNoWindow = true;
+        start.RedirectStandardInput = start.RedirectStandardOutput = start.RedirectStandardError = true;
+        using var process = Process.Start(start)!;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var cancel = timeout.Token.Register(() => { try { process.Kill(true); } catch (InvalidOperationException) { } });
+        var error = process.StandardError.ReadToEndAsync();
+        using var output = new MemoryStream();
+        var reading = process.StandardOutput.BaseStream.CopyToAsync(output, timeout.Token);
+        await process.StandardInput.BaseStream.WriteAsync(input, timeout.Token);
+        process.StandardInput.Close();
+        await process.WaitForExitAsync(timeout.Token); await reading;
+        Assert.True(process.ExitCode == 0, await error);
+        return output.ToArray();
+    }
+
     [CameraTheory]
     [InlineData(false)]
     [InlineData(true)]

@@ -117,8 +117,10 @@ internal sealed class CameraDecodedVideoSource : IWebRtcVideoSource
         foreach (var arg in new[] { "-hide_banner", "-loglevel", "error", "-nostdin", "-protocol_whitelist", "pipe",
             "-analyzeduration", "1", "-probesize", "32", "-fpsprobesize", "0", "-threads", "1", "-filter_threads", "1",
             // image2pipe reads 4 KiB packets, which can buffer many tiny JPEGs.
-            // The raw MJPEG parser accepts bounded chunks without dropping a probe frame.
-            "-avioflags", "direct", "-blocksize", "256",
+            // Keep AVIO buffering: direct reads can discard a JPEG during probing
+            // on FFmpeg 5.x, shifting every later image away from its queued RTP.
+            // Small raw packets still bound how much input a read waits for.
+            "-blocksize", "256",
             "-f", "mjpeg", "-raw_packet_size", "256", "-framerate", "25", "-i", "pipe:0", "-an",
             "-vf", "scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
             "-fps_mode", "passthrough", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
