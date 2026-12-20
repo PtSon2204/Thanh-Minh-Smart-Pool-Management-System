@@ -23,11 +23,15 @@ import {
   ToolOutlined,
   ExperimentOutlined,
   BarChartOutlined,
+  MessageOutlined,
 } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { useAuthStore } from '../../../features/auth/store/authStore';
 import { notificationService } from '../../../features/notifications/services/notificationService';
+import CustomerContactModal from '../../../features/notifications/components/CustomerContactModal';
+import { useCustomerContactModal } from '../../../features/notifications/hooks/useCustomerContactModal';
+import { formatContactNotificationSummary } from '../../../features/notifications/utils/contactNotificationHelper';
 import { reportService } from '../../../features/reports/services/reportService';
 import {
   startSignalRConnection,
@@ -57,6 +61,15 @@ const renderTypeBadge = (type) => {
   }
   if (t === 'WARNING') {
     return <span className="db-pill-tag db-tag-warning">Cảnh báo</span>;
+  }
+  if (t === 'CUSTOMER_CONTACT') {
+    return <span className="db-pill-tag db-tag-customer">Liên hệ</span>;
+  }
+  if (t === 'CUSTOMER_CONTACT_REPLIED') {
+    return <span className="db-pill-tag db-tag-rental">Đã phản hồi</span>;
+  }
+  if (t === 'STAFF_TASK' || t === 'WATER_QUALITY_TREND_DUTY') {
+    return <span className="db-pill-tag db-tag-rental">Công việc</span>;
   }
   if (t === 'CUSTOMER' || t === 'USER') {
     return <span className="db-pill-tag db-tag-customer">Khách hàng</span>;
@@ -93,6 +106,31 @@ export default function DashboardPage() {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('ALL');
+
+  const handleContactReplied = useCallback((updatedContact) => {
+    if (!updatedContact?.id) return;
+    setNotifications((prev) =>
+      prev.map((item) =>
+        item.id === updatedContact.id
+          ? {
+              ...item,
+              type: 'CUSTOMER_CONTACT_REPLIED',
+              isRead: true,
+              contact: updatedContact,
+            }
+          : item
+      )
+    );
+  }, []);
+
+  const {
+    modalOpen: contactModalOpen,
+    selectedContact,
+    loadingDetail: loadingContactDetail,
+    openContactModal,
+    closeContactModal,
+    handleReplied: handleModalReplied,
+  } = useCustomerContactModal(handleContactReplied);
 
   // Dữ liệu thống kê thực tế từ API Reports
   const [stats, setStats] = useState({
@@ -211,8 +249,24 @@ export default function DashboardPage() {
                 </Button>
               </div>
             </div>
+          ) : notifType === 'CUSTOMER_CONTACT' ? (
+            <div>
+              <div>{formatContactNotificationSummary(newNotif)}</div>
+              <div style={{ marginTop: 10 }}>
+                <Button
+                  type="primary"
+                  size="small"
+                  onClick={() => {
+                    antNotification.destroy(notifKey);
+                    openContactModal(newNotif);
+                  }}
+                >
+                  Xem &amp; Phản hồi
+                </Button>
+              </div>
+            </div>
           ) : (
-            newNotif.content
+            <div style={{ whiteSpace: 'pre-line' }}>{newNotif.content}</div>
           ),
         placement: 'topRight',
         duration: isUrgent ? 15 : 6,
@@ -234,6 +288,7 @@ export default function DashboardPage() {
             type: newNotif.type || 'SYSTEM',
             isRead: false,
             createdAt: newNotif.createdAt || new Date().toISOString(),
+            contact: newNotif.contact || undefined,
             isNew: true,
           },
           ...prev,
@@ -271,7 +326,7 @@ export default function DashboardPage() {
       isMounted = false;
       unsubNotif();
     };
-  }, [navigate]);
+  }, [navigate, openContactModal]);
 
   const handleMarkAsRead = async (id) => {
     try {
@@ -307,6 +362,12 @@ export default function DashboardPage() {
         return t === 'TICKET' || t === 'ORDER' || t.includes('TICKET');
       });
     }
+    if (activeTab === 'CONTACT') {
+      return notifications.filter((n) => {
+        const t = (n.type || '').toUpperCase();
+        return t === 'CUSTOMER_CONTACT' || t === 'CUSTOMER_CONTACT_REPLIED';
+      });
+    }
     if (activeTab === 'SYSTEM') {
       return notifications.filter((n) => {
         const t = (n.type || '').toUpperCase();
@@ -318,6 +379,11 @@ export default function DashboardPage() {
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.isRead).length,
+    [notifications]
+  );
+
+  const pendingContactCount = useMemo(
+    () => notifications.filter((n) => (n.type || '').toUpperCase() === 'CUSTOMER_CONTACT').length,
     [notifications]
   );
 
@@ -380,9 +446,9 @@ export default function DashboardPage() {
       title: 'Nội dung chi tiết',
       dataIndex: 'content',
       key: 'content',
-      render: (text) => (
-        <span style={{ color: '#334155', fontSize: 13.5, lineHeight: 1.5 }}>
-          {text}
+      render: (_, record) => (
+        <span style={{ color: '#334155', fontSize: 13.5, lineHeight: 1.55, whiteSpace: 'pre-line', display: 'block' }}>
+          {formatContactNotificationSummary(record)}
         </span>
       ),
     },
@@ -407,26 +473,48 @@ export default function DashboardPage() {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 190,
-      render: (_, record) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {(record.type || '').toUpperCase() === 'WATER_QUALITY_ALERT' && (
-            <Link to="/admin/water-quality" style={{ fontSize: 12, fontWeight: 600, color: '#cf1322' }}>
-              Xét đóng cửa
-            </Link>
-          )}
-          {!record.isRead && (
-            <button
-              type="button"
-              className="db-btn-mark-read"
-              onClick={() => handleMarkAsRead(record.id)}
-            >
-              <CheckOutlined style={{ fontSize: 11 }} />
-              <span>Đã đọc</span>
-            </button>
-          )}
-        </div>
-      ),
+      width: 225,
+      render: (_, record) => {
+        const typeUpper = (record.type || '').toUpperCase();
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {typeUpper === 'WATER_QUALITY_ALERT' && (
+              <Link to="/admin/water-quality" style={{ fontSize: 12, fontWeight: 600, color: '#cf1322' }}>
+                Xét đóng cửa
+              </Link>
+            )}
+            {typeUpper === 'CUSTOMER_CONTACT' && (
+              <Button
+                type="primary"
+                size="small"
+                icon={<MessageOutlined />}
+                onClick={() => openContactModal(record)}
+              >
+                Xem &amp; Phản hồi
+              </Button>
+            )}
+            {typeUpper === 'CUSTOMER_CONTACT_REPLIED' && (
+              <Button
+                size="small"
+                icon={<EyeOutlined />}
+                onClick={() => openContactModal(record)}
+              >
+                Xem phản hồi
+              </Button>
+            )}
+            {!record.isRead && (
+              <button
+                type="button"
+                className="db-btn-mark-read"
+                onClick={() => handleMarkAsRead(record.id)}
+              >
+                <CheckOutlined style={{ fontSize: 11 }} />
+                <span>Đã đọc</span>
+              </button>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -721,6 +809,17 @@ export default function DashboardPage() {
 
           <button
             type="button"
+            className={`db-filter-tab ${activeTab === 'CONTACT' ? 'active' : ''}`}
+            onClick={() => setActiveTab('CONTACT')}
+          >
+            <span>Liên hệ khách</span>
+            {pendingContactCount > 0 && (
+              <span className="db-tab-badge">{pendingContactCount}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
             className={`db-filter-tab ${activeTab === 'SYSTEM' ? 'active' : ''}`}
             onClick={() => setActiveTab('SYSTEM')}
           >
@@ -753,6 +852,14 @@ export default function DashboardPage() {
           }}
         />
       </div>
+
+      <CustomerContactModal
+        open={contactModalOpen}
+        contact={selectedContact}
+        loadingDetail={loadingContactDetail}
+        onClose={closeContactModal}
+        onReplied={handleModalReplied}
+      />
     </div>
   );
 }

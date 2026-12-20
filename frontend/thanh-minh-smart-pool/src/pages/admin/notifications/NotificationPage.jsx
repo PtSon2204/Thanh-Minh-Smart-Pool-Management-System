@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, Typography, Tabs } from 'antd';
 import { BellOutlined, MailOutlined } from '@ant-design/icons';
 import NotificationList from "../../../features/notifications/components/NotificationList";
@@ -7,7 +7,12 @@ import EmailNotificationManager from "../../../features/notifications/components
 const { Title } = Typography;
 
 export default function NotificationPage() {
-  const [activeTab, setActiveTab] = useState('notifications');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') === 'email' ? 'email' : 'notifications';
+
+  const handleTabChange = (key) => {
+    setSearchParams(key === 'email' ? { tab: 'email' } : {}, { replace: true });
+  };
 
   const tabItems = [
     {
@@ -45,7 +50,7 @@ export default function NotificationPage() {
       >
         <Tabs
           activeKey={activeTab}
-          onChange={setActiveTab}
+          onChange={handleTabChange}
           items={tabItems}
           type="line"
           size="large"

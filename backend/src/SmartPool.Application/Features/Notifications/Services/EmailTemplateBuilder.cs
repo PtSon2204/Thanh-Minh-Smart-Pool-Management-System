@@ -144,6 +144,49 @@ public static class EmailTemplateBuilder
         return WrapInLayout(subject, sb.ToString());
     }
 
+    private static string EscapeHtml(string? value)
+        => (value ?? string.Empty)
+            .Replace("&", "&amp;")
+            .Replace("<", "&lt;")
+            .Replace(">", "&gt;")
+            .Replace("\"", "&quot;")
+            .Replace("'", "&#39;");
+
+    /// <summary>
+    /// Tạo nội dung HTML email phản hồi tin nhắn liên hệ của khách hàng.
+    /// </summary>
+    public static string BuildContactReplyHtml(
+        string recipientName,
+        string subject,
+        string originalTopicLabel,
+        string originalMessage,
+        string replyMessage)
+    {
+        var safeName = EscapeHtml(string.IsNullOrWhiteSpace(recipientName) ? "Quý khách" : recipientName.Trim());
+        var safeTopic = EscapeHtml(string.IsNullOrWhiteSpace(originalTopicLabel) ? "Liên hệ tư vấn" : originalTopicLabel.Trim());
+        var safeOriginal = EscapeHtml(originalMessage?.Trim());
+        var safeReply = EscapeHtml(replyMessage.Trim());
+
+        var body = $@"
+      <p style=""margin-top:0;"">Kính gửi <strong>{safeName}</strong>,</p>
+      <p>Cảm ơn bạn đã liên hệ với <strong>{BrandName}</strong> về chủ đề <strong>{safeTopic}</strong>. Ban quản lý xin phản hồi như sau:</p>
+
+      <div style=""background:#eff6ff; border-left:4px solid {BrandColor}; border-radius:6px; padding:16px 20px; margin:18px 0;"">
+        <div style=""font-weight:700; color:{BrandColor}; font-size:14px; margin-bottom:8px;"">Phản hồi từ Ban quản lý:</div>
+        <div style=""white-space:pre-wrap; color:#1e293b; font-size:14px; line-height:1.6;"">{safeReply}</div>
+      </div>
+
+      <div style=""background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:12px 16px; margin-top:18px;"">
+        <div style=""font-size:12px; font-weight:700; color:#64748b; margin-bottom:4px;"">Nội dung tin nhắn bạn đã gửi:</div>
+        <div style=""white-space:pre-wrap; color:#475569; font-size:13px; line-height:1.5;"">{safeOriginal}</div>
+      </div>
+
+      <p style=""margin-top:20px; font-size:13px; color:#475569;"">Nếu cần hỗ trợ thêm, Quý khách vui lòng phản hồi trực tiếp email này hoặc liên hệ hotline <strong>0901 234 567</strong>.</p>
+";
+
+        return WrapInLayout(subject, body);
+    }
+
     private static string WrapInLayout(string subject, string bodyContent)
     {
         return $@"<!DOCTYPE html>
