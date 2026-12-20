@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using SmartPool.Application.Features.SafetyMonitoring;
 using SmartPool.Infrastructure.Persistence.DbContext;
 using SmartPool.Infrastructure.SafetyMonitoring;
@@ -17,8 +17,11 @@ public sealed partial class SafetyMonitoringTests
     {
         string pending;
         Guid id;
-        await using (var first = await ApiAsync(configureTestServices: services => services.RemoveAll(typeof(SnapshotUploadWorker))))
+        // AddHostedService registers IHostedService, not SnapshotUploadWorker.
+        // Keep publication paused until the simulated crash boundary is on disk.
+        await using (var first = await ApiAsync(configureTestServices: DisableSnapshotBackground))
         {
+            Assert.DoesNotContain(first.Services.GetServices<IHostedService>(), service => service is SnapshotUploadWorker);
             var queue = first.Services.GetRequiredService<AlertSnapshotQueue>();
             var files = first.Services.GetRequiredService<MonitoringFiles>();
             var jpeg = await File.ReadAllBytesAsync(Path.Combine(RepositoryRoot(), "frontend/thanh-minh-smart-pool/src/assets/anh-be-boi.jpg"));
