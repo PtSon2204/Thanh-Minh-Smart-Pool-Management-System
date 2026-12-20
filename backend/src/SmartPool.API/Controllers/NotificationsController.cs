@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,7 +8,11 @@ using SmartPool.API.Extensions;
 using SmartPool.Application.Features.Notifications;
 using SmartPool.Application.Features.Notifications.Commands.CreateNotification;
 using SmartPool.Application.Features.Notifications.Commands.MarkNotificationAsRead;
+using SmartPool.Application.Features.Notifications.Commands.ReplyCustomerContact;
+using SmartPool.Application.Features.Notifications.Commands.SubmitCustomerContact;
+using SmartPool.Application.Features.Notifications.Queries.GetCustomerContacts;
 using SmartPool.Application.Features.Notifications.Queries.GetNotifications;
+using SmartPool.Application.Features.Notifications.Queries.PreviewEmail;
 
 namespace SmartPool.API.Controllers;
 
@@ -103,4 +109,74 @@ public sealed class NotificationsController : ControllerBase
         var history = await _sender.Send(new SmartPool.Application.Features.Notifications.Queries.GetEmailHistory.GetEmailHistoryQuery(limit), cancellationToken);
         return Ok(history);
     }
+
+    /// <summary>Khách hàng gửi tin nhắn liên hệ từ trang Liên hệ (lưu qua bảng notifications, không cần bảng mới).</summary>
+    [HttpPost("contact")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(SubmitCustomerContactResult), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SubmitContact([FromBody] SubmitCustomerContactCommand command, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _sender.Send(command, cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, result);
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { message = ex.Errors.FirstOrDefault()?.ErrorMessage ?? "Dữ liệu liên hệ không hợp lệ." });
+        }
+    }
+
+    /// <summary>Lấy danh sách tin nhắn liên hệ của khách hàng cho Ban quản lý.</summary>
+    [HttpGet("contacts")]
+    [RequirePermission("notifications", "read")]
+    [ProducesResponseType(typeof(GetCustomerContactsResult), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCustomerContacts(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? status = null,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _sender.Send(new GetCustomerContactsQuery(page, pageSize, status), cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>Admin phản hồi tin nhắn liên hệ của khách hàng qua email thật và cập nhật trạng thái đã phản hồi.</summary>
+    [HttpPost("contacts/{id:guid}/reply")]
+    [RequirePermission("notifications", "update")]
+    [ProducesResponseType(typeof(ReplyCustomerContactResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ReplyCustomerContact(
+        Guid id,
+        [FromBody] ReplyCustomerContactRequest request,
+        CancellationToken cancellationToken)
+    {
+        var actorName = User.FindFirst(ClaimTypes.Name)?.Value
+                        ?? User.Identity?.Name
+                        ?? "Ban quản lý";
+        try
+        {
+            var result = await _sender.Send(new ReplyCustomerContactCommand
+            {
+                NotificationId = id,
+                Subject = request.Subject,
+                ReplyMessage = request.ReplyMessage,
+                RepliedByName = actorName
+            }, cancellationToken);
+
+            return Ok(result);
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { message = ex.Errors.FirstOrDefault()?.ErrorMessage ?? "Nội dung phản hồi không hợp lệ." });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
+    public sealed record ReplyCustomerContactRequest(string? Subject, string ReplyMessage);
 }

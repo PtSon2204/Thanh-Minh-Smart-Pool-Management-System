@@ -1,6 +1,17 @@
 import { Alert, Descriptions, Table, Typography } from "antd";
 import { formatOnboardingDate } from "../staffUi";
+import {
+  scheduleDetailCodeLabel,
+  scheduleResultStatusLabel,
+  taskStatusLabel,
+} from "../staffStatusUi";
 import "../styles/staffContracts.css";
+
+function shiftDisplay(item) {
+  if (item.shiftName)
+    return `${item.shiftName}${item.shiftTime ? ` (${item.shiftTime})` : ""}`;
+  return item.shiftId ? "Chưa có thông tin ca" : "-";
+}
 
 export default function ScheduleOperationResult({ result, preview = false }) {
   if (!result) return null;
@@ -29,7 +40,7 @@ export default function ScheduleOperationResult({ result, preview = false }) {
         }
         description={
           <>
-            Trạng thái: {result.status}.{" "}
+            Trạng thái: {scheduleResultStatusLabel(result.status)}.{" "}
             {hasConflicts
               ? "Không phải toàn bộ lịch đã được tạo. Kiểm tra từng ngày bên dưới."
               : "Kiểm tra số ca và ngày bị bỏ qua bên dưới."}
@@ -65,8 +76,16 @@ export default function ScheduleOperationResult({ result, preview = false }) {
               dataIndex: "workDate",
               render: (value) => formatOnboardingDate(value),
             },
-            { title: "Mã ca", dataIndex: "shiftId" },
-            { title: "Mã kết quả", dataIndex: "code" },
+            {
+              title: "Ca làm việc",
+              key: "shift",
+              render: (_, item) => shiftDisplay(item),
+            },
+            {
+              title: "Kết quả",
+              dataIndex: "code",
+              render: (value) => scheduleDetailCodeLabel(value),
+            },
             { title: "Chi tiết", dataIndex: "message" },
           ]}
         />
@@ -91,8 +110,7 @@ export default function ScheduleOperationResult({ result, preview = false }) {
             columns={[
               {
                 title: "Công việc",
-                render: (_, task) =>
-                  task.name || task.title || task.taskId || task.id,
+                render: (_, task) => task.taskName || "Công việc ca trực",
               },
               {
                 title: "Ngày",
@@ -100,13 +118,18 @@ export default function ScheduleOperationResult({ result, preview = false }) {
                 render: (value) => formatOnboardingDate(value),
               },
               {
-                title: "Chi tiết",
-                render: (_, task) =>
-                  task.message ||
-                  task.status ||
-                  task.code ||
-                  JSON.stringify(task),
+                title: "Trạng thái",
+                render: (_, task) => taskStatusLabel(task.status),
               },
+              ...(tasks.some((task) => task.previousAssigneeName)
+                ? [
+                    {
+                      title: "Người thực hiện trước",
+                      render: (_, task) =>
+                        task.previousAssigneeName || "Chưa có thông tin",
+                    },
+                  ]
+                : []),
             ]}
           />
         </>

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SmartPool.Application.Features.Notifications.Queries.GetNotifications;
+using SmartPool.Application.Features.Notifications.Services;
 
 namespace SmartPool.Infrastructure.Persistence.Repositories.Staff;
 
@@ -18,6 +19,13 @@ public sealed partial class StaffOperations
             .Select(item => new GetNotificationResponse { Id = item.Id, UserId = item.UserId, Title = item.Title,
                 Content = item.Content, Type = item.Type, IsRead = item.IsRead == true, CreatedAt = item.CreatedAt })
             .ToListAsync(cancellationToken);
+        foreach (var item in items)
+        {
+            if (CustomerContactCodec.IsCustomerContactType(item.Type))
+            {
+                item.Content = CustomerContactCodec.FormatDisplayContent(item.Content);
+            }
+        }
         return new GetNotificationsResult { Items = items, TotalCount = total, Page = page, PageSize = pageSize, UnreadCount = unread };
     }
 

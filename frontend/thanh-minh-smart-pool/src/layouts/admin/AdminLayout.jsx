@@ -410,6 +410,10 @@ export default function AdminLayout() {
               label: <Link to="/admin/staff/schedule">Lịch làm việc</Link>,
             },
             isAdmin && {
+              key: "/admin/staff/leave-requests",
+              label: <Link to="/admin/staff/leave-requests">Nghỉ/Bận</Link>,
+            },
+            isAdmin && {
               key: "/admin/staff/profiles",
               label: <Link to="/admin/staff/profiles">Hồ sơ nhân viên</Link>,
             },

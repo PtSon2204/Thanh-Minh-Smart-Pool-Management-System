@@ -111,7 +111,6 @@ function RentalMobileCards({ rentals, onDetails, onReturn, disabled }) {
             <strong>{rental.productName}</strong>
             <Tag color={groupStatus(rental)[0]}>{groupStatus(rental)[1]}</Tag>
           </div>
-          <span>Mã đơn: {rental.orderId.slice(0, 8).toUpperCase()}</span>
           {rental.collectionVerified === false && (
             <Tag color="warning">Chưa xác minh thu tiền</Tag>
           )}
@@ -189,7 +188,6 @@ export default function RentalPage() {
           <Tooltip title={value}>
             <strong className="rental-product-name">{value}</strong>
           </Tooltip>
-          <span>Mã đơn: {rental.orderId.slice(0, 8).toUpperCase()}</span>
           {rental.customerName && (
             <span>
               {rental.customerName}

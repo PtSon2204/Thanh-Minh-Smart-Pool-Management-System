@@ -33,12 +33,16 @@ public sealed record DecideStaffLeaveRequestCommand(Guid Id, string Decision)
     [BindNever] public Guid ActorId { get; set; }
 }
 
+public sealed record StaffLeaveShiftView(Guid EmployeeShiftId, string? ShiftName, TimeOnly? StartTime,
+    TimeOnly? EndTime, DateOnly? WorkDate);
+
 public sealed record StaffLeaveRequestResponse(
     Guid Id, Guid EmployeeId, string? EmployeeName, string Scope, DateOnly RequestedDate,
     IReadOnlyList<Guid> EmployeeShiftIds, string Reason, string Status, DateTime CreatedAtUtc,
     Guid? DecisionActorId, DateTime? DecisionAtUtc)
 {
     public StaffScheduleTaskChanges? TaskChanges { get; init; }
+    public IReadOnlyList<StaffLeaveShiftView> Shifts { get; init; } = [];
 }
 
 public sealed class SubmitStaffLeaveRequestValidator : AbstractValidator<SubmitStaffLeaveRequestCommand>

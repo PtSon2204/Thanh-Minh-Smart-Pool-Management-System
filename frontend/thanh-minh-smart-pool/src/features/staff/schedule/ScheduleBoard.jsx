@@ -1,6 +1,7 @@
-import { Button, Collapse, Empty, Space, Tag } from "antd";
-import { PlusOutlined, SwapOutlined } from "@ant-design/icons";
+import { Button, Collapse, Empty, Tag, Tooltip } from "antd";
+import { PlusOutlined, SwapOutlined, UserAddOutlined } from "@ant-design/icons";
 import { canReplaceAssignment } from "./attendanceActions";
+import { employmentStatusLabel } from "../staffStatusUi";
 import {
   formatDate,
   formatTime,
@@ -26,6 +27,13 @@ function AssignmentTag({
   const label = pending
     ? assignment.employeeName
     : assignment.employeeName || "Nhân viên";
+  const canRefill =
+    !pending &&
+    isAdmin &&
+    assignment.status === "Cancelled" &&
+    assignment.workDate >= vietnamToday();
+  const hasActions =
+    pending || (!pending && isAdmin && (assignment.status === "Scheduled" || canRefill));
   return (
     <div className="staff-week-assignment">
       <div className="staff-week-assignment-identity">
@@ -34,48 +42,75 @@ function AssignmentTag({
           {pending ? "Chưa lưu" : statusLabel(assignment.status)}
         </Tag>
       </div>
-      {pending && (
-        <Button
-          type="text"
-          danger
-          size="small"
-          aria-label={`Bỏ phân công ${label}`}
-          disabled={actionsDisabled}
-          onClick={() => onRemove(assignment.localId)}
-        >
-          Bỏ
-        </Button>
-      )}
-      {!pending && isAdmin && assignment.status === "Scheduled" && (
-        <Space size={4}>
-          {canReplaceAssignment(assignment) && (
+      {hasActions && (
+        <div className="staff-week-assignment-actions">
+          {pending && (
             <Button
               type="text"
+              danger
               size="small"
-              icon={<SwapOutlined />}
-              aria-label={`Thay nhân viên cho ca ${label}`}
-              onClick={() => onReplace(assignment)}
-              loading={replacePending}
+              aria-label={`Bỏ phân công ${label}`}
               disabled={actionsDisabled}
+              onClick={() => onRemove(assignment.localId)}
             >
-              Thay
+              Bỏ
             </Button>
           )}
-          <Button
-            type="text"
-            size="small"
-            danger
-            aria-label={`Hủy phân công ${label}`}
-            onClick={() => onCancel(assignment)}
-            loading={cancelPending}
-            disabled={actionsDisabled}
-          >
-            Hủy
-          </Button>
-        </Space>
-      )}
-      {!pending && isAdmin && assignment.status === "Cancelled" && assignment.workDate >= vietnamToday() && (
-        <Button type="link" size="small" disabled={actionsDisabled || assignment.refillClosed} onClick={() => onRefill(assignment)}>{assignment.refillClosed ? "Đã khóa bổ sung" : "Bổ sung nhân viên"}</Button>
+          {!pending && isAdmin && assignment.status === "Scheduled" && (
+            <>
+              {canReplaceAssignment(assignment) && (
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<SwapOutlined />}
+                  aria-label={`Thay nhân viên cho ca ${label}`}
+                  onClick={() => onReplace(assignment)}
+                  loading={replacePending}
+                  disabled={actionsDisabled}
+                >
+                  Thay
+                </Button>
+              )}
+              <Button
+                type="text"
+                size="small"
+                danger
+                aria-label={`Hủy phân công ${label}`}
+                onClick={() => onCancel(assignment)}
+                loading={cancelPending}
+                disabled={actionsDisabled}
+              >
+                Hủy
+              </Button>
+            </>
+          )}
+          {canRefill && (
+            <Tooltip
+              title={
+                assignment.refillClosed
+                  ? "Đã khóa bổ sung"
+                  : "Bổ sung nhân viên"
+              }
+            >
+              <span className="staff-week-assignment-action-wrap">
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<UserAddOutlined />}
+                  disabled={actionsDisabled || assignment.refillClosed}
+                  aria-label={
+                    assignment.refillClosed
+                      ? "Đã khóa bổ sung"
+                      : "Bổ sung nhân viên"
+                  }
+                  onClick={() => onRefill(assignment)}
+                >
+                  Bổ sung
+                </Button>
+              </span>
+            </Tooltip>
+          )}
+        </div>
       )}
     </div>
   );
@@ -277,7 +312,7 @@ export default function ScheduleBoard({
                   {employees.map((employee) => (
                     <div key={employee.employeeId}>
                       <strong>{employee.name}</strong>
-                      <span>{employee.employmentStatus}</span>
+                      <span>{employmentStatusLabel(employee.employmentStatus)}</span>
                       <span>
                         {assignedCount(employee.employeeId)} ca trong tuần
                       </span>

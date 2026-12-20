@@ -15,6 +15,7 @@ import {
   isRentalPaymentWaiting,
   requiresRentalPaymentReconciliation,
 } from "../state/rentalPaymentState";
+import { rentalPaymentStatusLabel } from "../utils/rentalDisplay";
 
 const currencyFormatter = new Intl.NumberFormat("vi-VN", {
   style: "currency",
@@ -149,7 +150,7 @@ export default function RentalQrPaymentDrawer({ paymentState }) {
                     : "processing"
               }
             >
-              {payment.status}
+              {rentalPaymentStatusLabel(payment.status)}
             </Tag>
             {reconciliationRequired && <span>Yêu cầu đối soát thủ công</span>}
           </div>

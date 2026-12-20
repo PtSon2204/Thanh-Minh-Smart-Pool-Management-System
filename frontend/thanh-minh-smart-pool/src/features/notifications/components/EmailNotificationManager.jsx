@@ -17,8 +17,13 @@ import {
   SendOutlined,
   MailOutlined,
   ReloadOutlined,
+  MessageOutlined,
+  CheckCircleOutlined,
+  EyeOutlined,
 } from '@ant-design/icons';
 import { notificationService } from '../services/notificationService';
+import { startSignalRConnection, onReceiveNotification } from '../../../services/signalrClient';
+import CustomerContactModal from './CustomerContactModal';
 
 const { Text } = Typography;
 const { TextArea } = Input;
@@ -49,6 +54,13 @@ export default function EmailNotificationManager() {
   const [historyData, setHistoryData] = useState([]);
   const [selectedAudience, setSelectedAudience] = useState('all');
 
+  const [contactsLoading, setContactsLoading] = useState(false);
+  const [contactsData, setContactsData] = useState([]);
+  const [contactCounts, setContactCounts] = useState({ pending: 0, replied: 0 });
+  const [contactStatusFilter, setContactStatusFilter] = useState('all');
+  const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [selectedContact, setSelectedContact] = useState(null);
+
   const applyPreset = useCallback(
     (presetKey) => {
       const selected = PRESETS[presetKey];
@@ -76,6 +88,27 @@ export default function EmailNotificationManager() {
     }
   }, []);
 
+  const fetchContacts = useCallback(async (statusOverride) => {
+    const statusParam = statusOverride !== undefined ? statusOverride : contactStatusFilter;
+    try {
+      setContactsLoading(true);
+      const res = await notificationService.getCustomerContacts({
+        page: 1,
+        pageSize: 50,
+        status: statusParam === 'all' ? undefined : statusParam,
+      });
+      setContactsData(res?.items || []);
+      setContactCounts({
+        pending: res?.pendingCount ?? 0,
+        replied: res?.repliedCount ?? 0,
+      });
+    } catch (error) {
+      message.error(error?.message || 'Không thể tải danh sách khách hàng liên hệ');
+    } finally {
+      setContactsLoading(false);
+    }
+  }, [contactStatusFilter]);
+
   useEffect(() => {
     let isMounted = true;
     notificationService.getEmailHistory(50)
@@ -94,6 +127,59 @@ export default function EmailNotificationManager() {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    notificationService.getCustomerContacts({
+      page: 1,
+      pageSize: 50,
+      status: contactStatusFilter === 'all' ? undefined : contactStatusFilter,
+    })
+      .then((res) => {
+        if (isMounted) {
+          setContactsData(res?.items || []);
+          setContactCounts({
+            pending: res?.pendingCount ?? 0,
+            replied: res?.repliedCount ?? 0,
+          });
+        }
+      })
+      .catch((error) => {
+        if (isMounted) {
+          message.error(error?.message || 'Không thể tải danh sách khách hàng liên hệ');
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [contactStatusFilter]);
+
+  useEffect(() => {
+    startSignalRConnection();
+    const unsub = onReceiveNotification((notif) => {
+      if (notif?.type === 'CUSTOMER_CONTACT') {
+        fetchContacts();
+      }
+    });
+    return () => {
+      unsub();
+    };
+  }, [fetchContacts]);
+
+  const openContactModal = (record) => {
+    setSelectedContact(record);
+    setContactModalOpen(true);
+  };
+
+  const closeContactModal = () => {
+    setContactModalOpen(false);
+    setSelectedContact(null);
+  };
+
+  const handleContactReplied = async () => {
+    await Promise.all([fetchContacts(), fetchHistory()]);
+  };
 
   const handleTemplateChange = (val) => {
     applyPreset(val);
@@ -141,6 +227,7 @@ export default function EmailNotificationManager() {
         if (type === 'ticket_confirmation') return <Tag color="blue">Tự động: Xác nhận vé</Tag>;
         if (type === 'announcement') return <Tag color="purple">Phát thanh: Bảo trì</Tag>;
         if (type === 'event_promo') return <Tag color="magenta">Sự kiện / Khuyến mãi</Tag>;
+        if (type === 'contact_reply') return <Tag color="cyan">Phản hồi liên hệ</Tag>;
         return <Tag color="default">{type || 'custom'}</Tag>;
       },
     },
@@ -256,6 +343,118 @@ export default function EmailNotificationManager() {
       </Card>
 
       <Card
+        title={
+          <Space>
+            <span>Danh sách khách hàng gửi liên hệ</span>
+            {contactCounts.pending > 0 && (
+              <Tag color="orange">{contactCounts.pending} chờ phản hồi</Tag>
+            )}
+          </Space>
+        }
+        extra={
+          <Space>
+            <Select
+              value={contactStatusFilter}
+              onChange={(val) => setContactStatusFilter(val)}
+              style={{ width: 160 }}
+            >
+              <Option value="all">Tất cả ({contactCounts.pending + contactCounts.replied})</Option>
+              <Option value="pending">Chờ phản hồi ({contactCounts.pending})</Option>
+              <Option value="replied">Đã phản hồi ({contactCounts.replied})</Option>
+            </Select>
+            <Button icon={<ReloadOutlined />} onClick={() => fetchContacts()} loading={contactsLoading}>
+              Làm mới
+            </Button>
+          </Space>
+        }
+      >
+        <Table
+          rowKey="id"
+          scroll={{ x: 760 }}
+          dataSource={contactsData}
+          loading={contactsLoading}
+          pagination={{ pageSize: 5 }}
+          locale={{ emptyText: 'Chưa có tin nhắn liên hệ nào từ khách hàng.' }}
+          columns={[
+            {
+              title: 'Khách hàng',
+              key: 'customer',
+              width: 220,
+              render: (_, record) => (
+                <div>
+                  <div style={{ fontWeight: 600 }}>{record.name || 'Khách hàng'}</div>
+                  <div style={{ fontSize: 12, color: '#0369a1' }}>{record.email || '—'}</div>
+                  {record.phone && (
+                    <div style={{ fontSize: 12, color: '#64748b' }}>SĐT: {record.phone}</div>
+                  )}
+                </div>
+              ),
+            },
+            {
+              title: 'Chủ đề',
+              dataIndex: 'subjectLabel',
+              key: 'subjectLabel',
+              width: 190,
+              render: (label) => <Tag color="blue">{label || 'Liên hệ'}</Tag>,
+            },
+            {
+              title: 'Thời gian gửi',
+              dataIndex: 'createdAt',
+              key: 'createdAt',
+              width: 165,
+              render: (date) => (date ? new Date(date).toLocaleString('vi-VN') : '—'),
+            },
+            {
+              title: 'Trạng thái',
+              dataIndex: 'isReplied',
+              key: 'isReplied',
+              width: 185,
+              render: (isReplied, record) =>
+                isReplied ? (
+                  <div>
+                    <Tag icon={<CheckCircleOutlined />} color="green">
+                      Đã phản hồi
+                    </Tag>
+                    {(record.repliedBy || record.repliedAt) && (
+                      <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                        {record.repliedBy || 'Ban quản lý'}
+                        {record.repliedAt ? ` · ${new Date(record.repliedAt).toLocaleString('vi-VN')}` : ''}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <Tag color="orange">Chờ phản hồi</Tag>
+                ),
+            },
+            {
+              title: 'Phản hồi',
+              key: 'reply',
+              width: 155,
+              render: (_, record) =>
+                record.isReplied ? (
+                  <Button
+                    size="small"
+                    icon={<EyeOutlined />}
+                    onClick={() => openContactModal(record)}
+                  >
+                    Xem phản hồi
+                  </Button>
+                ) : (
+                  <Button
+                    type="primary"
+                    size="small"
+                    icon={<MessageOutlined />}
+                    onClick={() => openContactModal(record)}
+                  >
+                    Xem &amp; Phản hồi
+                  </Button>
+                ),
+            },
+          ]}
+        />
+      </Card>
+
+      <Card
         title="Lịch sử gửi email"
         extra={
           <Button icon={<ReloadOutlined />} onClick={fetchHistory} loading={historyLoading}>
@@ -272,6 +471,13 @@ export default function EmailNotificationManager() {
           pagination={{ pageSize: 5 }}
         />
       </Card>
+
+      <CustomerContactModal
+        open={contactModalOpen}
+        contact={selectedContact}
+        onClose={closeContactModal}
+        onReplied={handleContactReplied}
+      />
     </Space>
   );
 }
