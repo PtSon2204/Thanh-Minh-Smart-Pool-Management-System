@@ -101,17 +101,17 @@ function formatCountdown(seconds) {
 
 function sessionErrorMessage(error) {
   if (error?.operation === "expired")
-    return "Mã QR đã hết hạn. Không hiển thị mã cũ.";
+    return "Mã QR đã hết hạn. Hãy tạo mã QR mới.";
   if (error?.error?.response?.status === 409)
     return (
       error.error.response.data?.message ||
-      "Máy chủ chưa thể cấp mã QR cho ca này."
+      "Không thể tạo mã QR cho ca này."
     );
   if (error?.operation === "stop")
-    return "Không xác định được kết quả dừng phiên. QR vẫn bị ẩn và không gửi lại tự động.";
+    return "Không xác định được kết quả dừng mã QR. Mã QR đã được ẩn; hãy thử lại sau.";
   if (!error?.error?.response)
-    return "Không xác định được kết quả phiên QR. Không gửi lại tự động.";
-  return "Máy chủ không thể cấp hoặc làm mới mã QR. Không hiển thị mã cũ.";
+    return "Không xác định được trạng thái mã QR. Vui lòng thử lại.";
+  return "Không thể tạo hoặc làm mới mã QR. Hãy thử lại.";
 }
 
 export default function StaffQrAttendancePage() {
@@ -163,7 +163,7 @@ export default function StaffQrAttendancePage() {
           type="warning"
           showIcon
           title="Không có quyền truy cập"
-          description="Chỉ quản trị viên có thể tạo phiên chấm công QR."
+          description="Chỉ quản trị viên có thể tạo mã QR chấm công."
         />
       </div>
     );
@@ -173,7 +173,7 @@ export default function StaffQrAttendancePage() {
       <ServiceListHeader title="Chấm công QR" />
       <section
         className="service-list-toolbar staff-schedule-toolbar"
-        aria-label="Chọn phiên chấm công QR"
+        aria-label="Chọn ca để tạo mã QR chấm công"
       >
         <div className="service-list-filters staff-schedule-filters">
           <label className="service-filter-control">
@@ -187,9 +187,9 @@ export default function StaffQrAttendancePage() {
             />
           </label>
           <label className="service-filter-control">
-            <span>Ca đã phân công</span>
+            <span>Ca làm việc</span>
             <Select
-              aria-label="Ca đã phân công"
+              aria-label="Ca làm việc"
               value={shiftId}
               disabled={locked || attendance.isLoading || attendance.isError}
               placeholder="Chọn ca"
@@ -220,7 +220,7 @@ export default function StaffQrAttendancePage() {
             }
             disabled={!canStart("CheckIn")}
           >
-            Tạo QR vào ca · {eligibleCount(selectedGroup, "CheckIn")}
+            Tạo mã QR vào ca · {eligibleCount(selectedGroup, "CheckIn")}
           </Button>
           <Button
             className="admin-action-button"
@@ -231,13 +231,13 @@ export default function StaffQrAttendancePage() {
             }
             disabled={!canStart("CheckOut")}
           >
-            Tạo QR ra ca · {eligibleCount(selectedGroup, "CheckOut")}
+            Tạo mã QR ra ca · {eligibleCount(selectedGroup, "CheckOut")}
           </Button>
         </div>
       </section>
       <section
         className="service-list-table staff-schedule-table"
-        aria-label="Phiên chấm công QR"
+        aria-label="Mã QR chấm công"
       >
         {attendance.isLoading && (
           <div className="admin-management-state">
@@ -245,14 +245,14 @@ export default function StaffQrAttendancePage() {
           </div>
         )}
         {attendance.isError && (
-          <Empty description="Không thể tải phân công đã lưu trong ngày này.">
+          <Empty description="Không thể tải lịch làm việc trong ngày này.">
             <Button onClick={() => attendance.refetch()}>Thử lại</Button>
           </Empty>
         )}
         {!attendance.isLoading &&
           !attendance.isError &&
           assignments.length === 0 && (
-            <Empty description="Chưa có phân công đã lưu cho ngày này." />
+            <Empty description="Chưa có ca làm việc nào trong ngày này." />
           )}
         {!attendance.isLoading &&
           !attendance.isError &&
@@ -263,8 +263,8 @@ export default function StaffQrAttendancePage() {
               className="staff-schedule-alert"
               type="warning"
               showIcon
-              title="Chưa có nhân viên đủ điều kiện"
-              description="Mã vào ca cần ít nhất một phân công chưa chấm công. Mã ra ca cần ít nhất một nhân viên đã vào ca."
+              title="Chưa thể tạo mã QR"
+              description="Mã vào ca cần ít nhất một nhân viên chưa vào ca. Mã ra ca cần ít nhất một nhân viên đã vào ca."
             />
           )}
         {qrSession.error && (
@@ -272,7 +272,7 @@ export default function StaffQrAttendancePage() {
             className="staff-schedule-alert"
             type={qrSession.error.operation === "stop" ? "warning" : "error"}
             showIcon
-            title="Phiên QR không thể tiếp tục"
+            title="Không thể tạo mã QR"
             description={sessionErrorMessage(qrSession.error)}
           />
         )}
@@ -282,8 +282,8 @@ export default function StaffQrAttendancePage() {
               className="staff-schedule-alert"
               type="warning"
               showIcon
-              title="Phiên dừng chưa được xác nhận"
-              description={`QR vẫn bị ẩn. Phiên có thể còn hiệu lực đến ${new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(qrSession.state.stopBoundary))}.`}
+              title="Chưa xác nhận được việc dừng mã QR"
+              description={`Mã QR đã được ẩn. Mã QR có thể vẫn quét được đến ${new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(qrSession.state.stopBoundary))}.`}
             />
           )}
         {qrSession.state.phase === "active" &&
@@ -294,9 +294,10 @@ export default function StaffQrAttendancePage() {
               aria-label="Mã QR đang hoạt động"
             >
               <header className="staff-week-shift-heading">
-                <strong>Phiên QR đang hoạt động</strong>
+                <strong>Mã QR đang hoạt động</strong>
                 <span>
-                  Mỗi mã QR dùng tối đa 60 giây; phiên kéo dài tối đa 15 phút
+                  Mỗi mã QR dùng tối đa 60 giây và tự làm mới trong tối đa 15
+                  phút
                 </span>
               </header>
               <Descriptions
@@ -309,12 +310,12 @@ export default function StaffQrAttendancePage() {
                     {actionLabel(sessionAction)}
                   </Tag>
                 </Descriptions.Item>
-                <Descriptions.Item label="Mã QR (token) còn hiệu lực">
+                <Descriptions.Item label="Mã QR còn hiệu lực">
                   <strong aria-live="polite">
                     {formatCountdown(tokenSeconds)}
                   </strong>
                 </Descriptions.Item>
-                <Descriptions.Item label="Phiên máy chủ còn hiệu lực">
+                <Descriptions.Item label="Thời gian tạo mã còn lại">
                   <strong aria-live="polite">
                     {formatCountdown(sessionSeconds)}
                   </strong>
@@ -350,7 +351,7 @@ export default function StaffQrAttendancePage() {
                   }}
                   loading={qrSession.state.phase === "stopping"}
                 >
-                  Dừng phiên QR
+                  Dừng mã QR
                 </Button>
               </div>
             </section>

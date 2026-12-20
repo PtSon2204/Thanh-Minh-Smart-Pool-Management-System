@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, DatePicker, Form, Input, Popconfirm, Select, Space, Table, Tag, Typography } from "antd";
 import dayjs from "dayjs";
 import staffService from "../services/staffService";
 import { invalidateStaffScheduling } from "../hooks/useStaffs";
 import TaskChanges from "./TaskChanges";
+import { canRequestLeave } from "../leaveEligibility.js";
 import {
   leaveStatusColor,
   leaveStatusLabel,
@@ -39,6 +40,12 @@ export default function LeaveRequests({ admin, assignments = [], employees = [],
   const [employeeId, setEmployeeId] = useState();
   const [result, setResult] = useState(null);
   const [submitUncertain, setSubmitUncertain] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (admin) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [admin]);
   const params = { pageIndex, pageSize: 10, ...(admin && status ? { status } : {}), ...(admin && date ? { date } : {}), ...(admin && dateRange?.[0] ? { fromDate: dateRange[0].format("YYYY-MM-DD") } : {}), ...(admin && dateRange?.[1] ? { toDate: dateRange[1].format("YYYY-MM-DD") } : {}), ...(admin && employeeId ? { employeeId } : {}) };
   const requests = useQuery({ queryKey: ["staff-leave-requests", admin ? "admin" : "me", sessionUserId, params],
     queryFn: ({ signal }) => staffService.getLeaveRequests(params, signal, !admin), enabled: Boolean(sessionUserId) });
@@ -48,8 +55,22 @@ export default function LeaveRequests({ admin, assignments = [], employees = [],
   const decide = useMutation({ mutationFn: staffService.decideLeaveRequest, retry: false, onSuccess: async (data) => {
     setResult(data); await invalidateStaffScheduling(client);
   } });
-  const scheduled = assignments.filter((item) => item.status === "Scheduled" && !item.localId && item.employeeId === sessionUserId);
-  const dates = [...new Set(scheduled.map((item) => item.workDate))].sort();
+  const owned = assignments.filter((item) => !item.localId && item.employeeId === sessionUserId);
+  const scheduled = owned.filter((item) => canRequestLeave(item, now));
+  const dates = [...new Set(scheduled.map((item) => item.workDate))].filter((date) =>
+    owned.filter((item) => item.workDate === date && item.status === "Scheduled")
+      .every((item) => canRequestLeave(item, now)),
+  ).sort();
+  const submitRequest = (values) => {
+    const eligible = values.scope === "Shift"
+      ? scheduled.some((item) => item.id === values.shift && canRequestLeave(item))
+      : dates.includes(values.date) && owned.filter((item) => item.workDate === values.date && item.status === "Scheduled").every((item) => canRequestLeave(item));
+    if (!eligible) {
+      form.setFields([{ name: values.scope === "Shift" ? "shift" : "date", errors: ["Chỉ có thể xin nghỉ ca chưa bắt đầu. Hãy chọn lại."] }]);
+      return;
+    }
+    submit.mutate({ scope: values.scope, reason: values.reason.trim(), ...(values.scope === "Shift" ? { employeeShiftId: values.shift } : { date: values.date }) });
+  };
   const columns = [
     ...(admin ? [{ title: "Nhân viên", key: "employee", render: (_, row) => row.employeeName || "Chưa có thông tin" }] : []),
     { title: "Ngày", dataIndex: "requestedDate", render: (value) => dayjs(value).format("DD/MM/YYYY") },
@@ -61,11 +82,11 @@ export default function LeaveRequests({ admin, assignments = [], employees = [],
       <Popconfirm title="Từ chối yêu cầu này?" onConfirm={() => decide.mutate({ id: row.id, decision: "Reject" })}><Button size="small" disabled={decide.isPending}>Từ chối</Button></Popconfirm>
     </Space> : row.decisionAtUtc ? dayjs(row.decisionAtUtc).format("DD/MM/YYYY HH:mm") : "—" }] : []),
   ];
-  return <section className="service-list-table" aria-label={admin ? "Quản lý yêu cầu Nghỉ/Bận" : "Yêu cầu Nghỉ/Bận"}>
-    <Typography.Title level={4}>Nghỉ/Bận</Typography.Title>
+  return <section className="service-list-table" aria-label={admin ? "Quản lý đơn xin nghỉ" : "Đơn xin nghỉ của tôi"}>
+    <Typography.Title level={4}>Đơn xin nghỉ</Typography.Title>
     {!admin && <>
       <Typography.Paragraph type="secondary">Đơn chờ duyệt không thay đổi lịch làm việc. Chọn ca hoặc ngày đang hiển thị trong tuần.</Typography.Paragraph>
-      <Form form={form} layout="vertical" initialValues={{ scope: "Shift" }} onFinish={(values) => submit.mutate({ scope: values.scope, reason: values.reason.trim(), ...(values.scope === "Shift" ? { employeeShiftId: values.shift } : { date: values.date }) })}>
+      <Form form={form} layout="vertical" initialValues={{ scope: "Shift" }} onFinish={submitRequest}>
         <Space wrap align="start">
           <Form.Item name="scope" label="Phạm vi"><Select style={{ width: 130 }} options={[{ value: "Shift", label: "Một ca" }, { value: "Day", label: "Cả ngày" }]} /></Form.Item>
           {scope === "Shift" ? <Form.Item name="shift" label="Ca làm" rules={[{ required: true, message: "Chọn ca làm." }]}><Select showSearch optionFilterProp="label" style={{ width: 270 }} placeholder="Chọn ca" options={scheduled.map((item) => ({ value: item.id, label: `${dayjs(item.workDate).format("DD/MM/YYYY")} · ${item.shiftName} (${item.startTime?.slice(0, 5)}–${item.endTime?.slice(0, 5)})` }))} /></Form.Item> :
@@ -86,7 +107,7 @@ export default function LeaveRequests({ admin, assignments = [], employees = [],
     </Space>}
     {decide.isError && <Alert type="error" showIcon message={errorText(decide.error)} />}
     {result && <><Alert type="success" showIcon message={`Yêu cầu: ${leaveStatusLabel(result.status)}`} /><TaskChanges changes={result.taskChanges} /></>}
-    {requests.isError ? <Alert type="error" showIcon message="Không tải được yêu cầu Nghỉ/Bận." description={errorText(requests.error)} action={<Button onClick={() => requests.refetch()}>Thử lại</Button>} /> :
+    {requests.isError ? <Alert type="error" showIcon message="Không tải được đơn xin nghỉ." description={errorText(requests.error)} action={<Button onClick={() => requests.refetch()}>Thử lại</Button>} /> :
       <Table rowKey="id" size="small" loading={requests.isLoading} columns={columns} dataSource={requests.data?.items || []} scroll={{ x: "max-content" }} pagination={{ current: pageIndex, pageSize: 10, total: requests.data?.totalCount || 0, onChange: setPageIndex, showSizeChanger: false }} locale={{ emptyText: "Không có yêu cầu." }} />}
   </section>;
 }
