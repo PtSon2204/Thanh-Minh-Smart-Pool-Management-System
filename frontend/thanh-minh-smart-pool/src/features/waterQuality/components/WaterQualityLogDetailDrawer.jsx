@@ -16,6 +16,7 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import ChemicalDosagePlan from './ChemicalDosagePlan';
+import EvidenceImageGallery from './EvidenceImageGallery';
 
 const { Text, Title, Paragraph } = Typography;
 
@@ -157,6 +158,14 @@ export default function WaterQualityLogDetailDrawer({ visible, log, onClose }) {
               </div>
             }
           />
+        </>
+      )}
+
+      {log.evidenceImageUrls?.length > 0 && (
+        <>
+          <Divider style={{ margin: '16px 0' }} />
+          <Title level={5}>Ảnh chứng minh đã xử lý:</Title>
+          <EvidenceImageGallery urls={log.evidenceImageUrls} />
         </>
       )}
 

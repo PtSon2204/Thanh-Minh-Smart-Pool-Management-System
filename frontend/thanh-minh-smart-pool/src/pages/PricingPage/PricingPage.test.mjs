@@ -10,10 +10,12 @@ const sampleTickets = [
   { id: 't2', name: 'Vé tháng (người lớn)', price: 550000, ticketCategory: 'VE_THANG', durationDays: 30 },
 ]
 
-async function renderPricingPage(session) {
+async function renderPricingPage(session, liveStatus = { operationalStatus: 'Open', currentSwimmers: 10, maxCapacity: 100 }) {
   const added = []
   const navigated = []
   const slots = []
+  const errors = []
+  let maintenanceModalCalls = 0
   let cursor = 0
   const element = (type, props, ...children) => ({ type, key: props?.key, props: { ...props, children } })
 
@@ -34,10 +36,11 @@ async function renderPricingPage(session) {
       if (queryKey[0] === 'ticket-types-public') {
         return { data: sampleTickets, isLoading: false, isError: false, refetch: () => {} }
       }
-      return { data: { operationalStatus: 'Open', currentSwimmers: 10, maxCapacity: 100 } }
+      return { data: liveStatus }
     },
-    message: { success: () => {}, error: () => {} },
-    Modal: { confirm: () => {} },
+    message: { success: () => {}, error: (msg) => errors.push(msg) },
+    Modal: { confirm: () => {}, warning: () => {} },
+    showPoolMaintenanceModal: () => { maintenanceModalCalls += 1 },
     ExclamationCircleOutlined: 'ExclamationCircleOutlined',
     poolAccessService: { getLiveStatus: async () => ({}) },
     apiClient: { get: async () => ({ data: [] }) },
@@ -70,7 +73,7 @@ async function renderPricingPage(session) {
   const entryInputs = nodes.filter((n) => n.type === 'input' && n.props?.type === 'number')
   const cardNames = nodes.filter((n) => n.type === 'h2' && n.props?.className === 'pl-ticket-name').map(textOf)
 
-  return { addButtons, entryInputs, cardNames, added, navigated }
+  return { addButtons, entryInputs, cardNames, added, navigated, errors, getMaintenanceModalCalls: () => maintenanceModalCalls }
 }
 
 test('PricingPage hides add-to-cart buttons and entry selectors for staff roles while keeping ticket info', async () => {
@@ -94,4 +97,15 @@ test('PricingPage shows add-to-cart buttons without inline entry selectors for g
   assert.equal(customerView.entryInputs.length, 0)
   customerView.addButtons[0].props.onClick()
   assert.equal(customerView.added.length, 1)
+})
+
+test('PricingPage opens maintenance popup instead of leaking statusReason toast when pool is paused', async () => {
+  const view = await renderPricingPage(
+    { id: 'c1', role: 'CUSTOMER', roles: ['CUSTOMER'] },
+    { operationalStatus: 'Maintenance', statusReason: 'Phao cứu sinh #2 gặp sự cố', currentSwimmers: 0, maxCapacity: 100 }
+  )
+  view.addButtons[0].props.onClick()
+  assert.equal(view.getMaintenanceModalCalls(), 1)
+  assert.equal(view.errors.length, 0)
+  assert.equal(view.added.length, 0)
 })

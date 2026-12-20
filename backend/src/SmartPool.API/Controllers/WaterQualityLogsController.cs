@@ -18,6 +18,7 @@ using SmartPool.Application.Features.ManageWaterQuality.Queries.GetWaterQualityL
 using SmartPool.Application.Features.ManageWaterQuality.Queries.GetWaterQualityLogs;
 using SmartPool.Application.Features.ManageWaterQuality.Queries.PreviewWaterQualityEvaluation;
 using SmartPool.Application.Features.ManageWaterQuality.Services;
+using SmartPool.Application.Interfaces.Services;
 
 namespace SmartPool.API.Controllers;
 
@@ -288,6 +289,64 @@ public sealed class WaterQualityLogsController : ControllerBase
             return NotFound(new { message = $"Không tìm thấy phiếu kiểm tra chất lượng nước có mã '{id}'." });
         }
         return Ok(result);
+    }
+
+    private static readonly HashSet<string> AllowedEvidenceExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp"
+    };
+
+    private const long MaxEvidenceFileBytes = 10 * 1024 * 1024;
+
+    /// <summary>
+    /// Upload ảnh chứng minh xử lý nước lên Cloudinary trước khi lưu phiếu đo kiểm tra lại.
+    /// </summary>
+    [HttpPost("images")]
+    [Authorize(Policy = AuthorizationPolicies.LifeguardOnly)]
+    [RequirePermission("water_quality", "create")]
+    [RequestSizeLimit(15 * 1024 * 1024)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UploadImage(
+        IFormFile? file,
+        [FromServices] IStorageService storageService,
+        [FromServices] ILogger<WaterQualityLogsController> logger,
+        CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+        {
+            return BadRequest(new { message = "Vui lòng chọn tệp hình ảnh hợp lệ." });
+        }
+
+        var extension = Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(extension) || !AllowedEvidenceExtensions.Contains(extension))
+        {
+            return BadRequest(new { message = "Chỉ chấp nhận định dạng ảnh JPG, JPEG, PNG, WEBP." });
+        }
+
+        if (file.Length > MaxEvidenceFileBytes)
+        {
+            return BadRequest(new { message = "Kích thước ảnh không được vượt quá 10MB." });
+        }
+
+        try
+        {
+            var contentType = string.IsNullOrWhiteSpace(file.ContentType) ? "image/jpeg" : file.ContentType;
+            using var stream = file.OpenReadStream();
+            var imageUrl = await storageService.UploadAsync(stream, file.FileName, contentType, cancellationToken);
+            return Ok(new { url = imageUrl });
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Lỗi tải ảnh chứng minh xử lý nước lên Cloudinary.");
+            return StatusCode(StatusCodes.Status500InternalServerError, new
+            {
+                message = "Không thể tải ảnh lên hệ thống lưu trữ. Vui lòng thử lại."
+            });
+        }
     }
 
     /// <summary>

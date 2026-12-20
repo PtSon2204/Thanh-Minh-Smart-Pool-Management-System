@@ -16,6 +16,8 @@ public interface IWaterQualityOperations
 {
     Task<WaterQualityLogDto> CreateWaterQualityLogAsync(WaterQualityLog log, CancellationToken cancellationToken,
         OperationalTaskExecutionAuthorization? taskExecution);
+    Task SaveWaterQualityEvidenceAsync(Guid waterQualityLogId, Guid? actorUserId,
+        IReadOnlyList<string> imageUrls, CancellationToken cancellationToken);
     Task<PagedResponse<WaterQualityLogDto>> GetWaterQualityLogsAsync(GetWaterQualityLogsQuery query, CancellationToken cancellationToken);
     Task<WaterQualityLogDto?> GetWaterQualityLogByIdAsync(Guid id, CancellationToken cancellationToken);
     Task<TodayWaterQualityGateDto> GetTodayWaterQualityGateAsync(Guid employeeId, CancellationToken cancellationToken);

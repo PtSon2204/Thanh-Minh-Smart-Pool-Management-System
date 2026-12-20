@@ -367,6 +367,8 @@ public async Task ClassSchedulingEndpoints_RequireCoachAndTheirPermission(
     [Theory]
     [InlineData(nameof(WaterQualityLogsController.CreateLog), "create", "LIFEGUARD", true, true)]
     [InlineData(nameof(WaterQualityLogsController.CreateLog), "create", "ADMIN", true, false)]
+    [InlineData(nameof(WaterQualityLogsController.UploadImage), "create", "LIFEGUARD", true, true)]
+    [InlineData(nameof(WaterQualityLogsController.UploadImage), "create", "ADMIN", true, false)]
     [InlineData(nameof(WaterQualityLogsController.SaveDutySchedule), "create", "LIFEGUARD", true, true)]
     [InlineData(nameof(WaterQualityLogsController.SaveDutySchedule), "create", "ADMIN", true, false)]
     [InlineData(nameof(WaterQualityLogsController.UpdateDutySchedule), "update", "LIFEGUARD", true, true)]
