@@ -48,7 +48,7 @@ function TicketPreview({ result }) {
       <Descriptions.Item label="Hết hạn">
         {expiryDate
           ? new Date(expiryDate).toLocaleString('vi-VN')
-          : (category === 'VE_LUOT' ? 'Không giới hạn (dùng hết số lượt)' : 'Không áp dụng')}
+          : (category === 'VE_LUOT' ? 'Tối đa 90 ngày (3 tháng)' : 'Không áp dụng')}
       </Descriptions.Item>
       <Descriptions.Item label="Lượt còn lại">
         {remaining !== undefined && remaining !== null ? (

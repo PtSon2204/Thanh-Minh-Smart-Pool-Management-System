@@ -239,7 +239,7 @@ const handleSaveCode = (ticketId) => {
                         ? `${dayjs(ticket.issueDate).format('DD/MM/YYYY')} ➔ ${dayjs(ticket.expiryDate).format('DD/MM/YYYY')}`
                         : (ticket.expiryDate 
                             ? `HSD: ${dayjs(ticket.expiryDate).format('DD/MM/YYYY')}`
-                            : 'Không giới hạn thời gian'
+                            : 'Tối đa 90 ngày (3 tháng)'
                           )
                       }
                     </div>

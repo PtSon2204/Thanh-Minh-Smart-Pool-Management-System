@@ -46,7 +46,29 @@ namespace SmartPool.API
             builder.Services.AddApiAuthorization();
 
             // API layer services
-            builder.Services.AddControllers();
+            builder.Services.AddControllers()
+                .ConfigureApiBehaviorOptions(options =>
+                {
+                    var defaultFactory = options.InvalidModelStateResponseFactory;
+                    options.InvalidModelStateResponseFactory = context =>
+                    {
+                        if (context.HttpContext.Request.Path.StartsWithSegments("/api/tickets"))
+                        {
+                            var hasNumericError = context.ModelState.Any(entry =>
+                                entry.Value?.Errors.Count > 0 &&
+                                (entry.Key.Contains("RequestedEntries", StringComparison.OrdinalIgnoreCase) ||
+                                 entry.Key.Contains("Quantity", StringComparison.OrdinalIgnoreCase)));
+
+                            var message = hasNumericError
+                                ? "Số lượng vé hoặc số lượt vào bể không hợp lệ (chỉ chấp nhận số nguyên từ 1 đến 60)."
+                                : "Dữ liệu yêu cầu không hợp lệ. Vui lòng kiểm tra lại thông tin đơn hàng.";
+
+                            return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(new { message });
+                        }
+
+                        return defaultFactory(context);
+                    };
+                });
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
 

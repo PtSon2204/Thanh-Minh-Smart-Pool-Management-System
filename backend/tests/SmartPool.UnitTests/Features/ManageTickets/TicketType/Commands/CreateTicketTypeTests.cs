@@ -376,6 +376,17 @@ namespace SmartPool.UnitTests.Features.ManageTickets.TicketType.Commands
             Assert.Contains(result.Errors, error => error.PropertyName == "DurationDays");
         }
 
+        [Fact(DisplayName = "UTCID27B (B) - Vé lượt có TotalEntries > 60 -> Báo lỗi TotalEntries")]
+        public void Validate_TotalEntriesAboveSixty_ShouldFail()
+        {
+            var command = ValidCommand();
+            command.TicketCategory = TicketCategoryEnum.VE_LUOT;
+            command.TotalEntries = 61;
+            command.DurationDays = 90;
+            var result = new CreateTicketTypeValidator().Validate(command);
+            Assert.Contains(result.Errors, error => error.PropertyName == "TotalEntries");
+        }
+
         [Theory(DisplayName = "UTCID28 (N) - Tạo vé -> Server tự đặt hiệu lực theo phân loại")]
         [InlineData(TicketCategoryEnum.VE_THANG, null, 30)]
         [InlineData(TicketCategoryEnum.VE_LUOT, null, 1)]

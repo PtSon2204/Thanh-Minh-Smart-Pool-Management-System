@@ -54,11 +54,12 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.CheckoutO
                 if (ticketType.IsActive != true)
                     throw new InvalidOperationException($"Loại vé {ticketType.Name} đang bị khóa.");
 
-                int entries = (item.RequestedEntries.HasValue && item.RequestedEntries.Value > 0) ? item.RequestedEntries.Value : 1;
                 bool isVeLuot = string.Equals(ticketType.TicketCategory, nameof(TicketCategoryEnum.VE_LUOT), StringComparison.OrdinalIgnoreCase);
+                TicketValidityPolicy.ValidatePurchaseQuantityAndEntries(item.Quantity, item.RequestedEntries, isVeLuot);
+                int entries = isVeLuot ? (item.RequestedEntries ?? 1) : 1;
                 int priceMultiplier = isVeLuot ? entries : 1;
 
-                totalAmount += ticketType.Price * priceMultiplier * item.Quantity;
+                totalAmount = TicketValidityPolicy.AddToOrderTotal(totalAmount, ticketType.Price, priceMultiplier, item.Quantity);
                 validatedItems.Add((ticketType, item.Quantity, isVeLuot ? entries : null));
             }
 

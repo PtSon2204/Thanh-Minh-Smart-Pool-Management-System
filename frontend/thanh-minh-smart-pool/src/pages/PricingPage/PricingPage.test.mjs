@@ -82,16 +82,16 @@ test('PricingPage hides add-to-cart buttons and entry selectors for staff roles 
   }
 })
 
-test('PricingPage shows add-to-cart buttons and entry selectors for guests and customers', async () => {
+test('PricingPage shows add-to-cart buttons without inline entry selectors for guests and customers', async () => {
   const guestView = await renderPricingPage(null)
   assert.equal(guestView.addButtons.length, 2)
-  assert.equal(guestView.entryInputs.length, 1)
+  assert.equal(guestView.entryInputs.length, 0)
   guestView.addButtons[0].props.onClick()
   assert.deepEqual(guestView.navigated, ['/dang-nhap?redirect=%2Fbang-gia'])
 
   const customerView = await renderPricingPage({ id: 'c1', role: 'CUSTOMER', roles: ['CUSTOMER'] })
   assert.equal(customerView.addButtons.length, 2)
-  assert.equal(customerView.entryInputs.length, 1)
+  assert.equal(customerView.entryInputs.length, 0)
   customerView.addButtons[0].props.onClick()
   assert.equal(customerView.added.length, 1)
 })

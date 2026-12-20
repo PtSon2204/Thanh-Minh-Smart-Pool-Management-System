@@ -24,7 +24,7 @@ const CATEGORY_CONFIGS = [
     badge: 'Linh hoạt số lượt',
     badgeColor: 'cyan',
     icon: <ThunderboltOutlined style={{ fontSize: 20, color: '#0d9488' }} />,
-    desc: 'Khách tự nhập số lượt khi mua (1 lượt = 24h, ≥ 2 lượt không thời hạn).',
+    desc: 'Khách chọn số lượt trong giỏ hàng (tối đa 60 lượt/vé; 1 lượt = 24h, ≥ 2 lượt = 90 ngày).',
     unit: 'đ / lượt',
     priceLabel: 'Đơn giá cho mỗi lượt bơi (VNĐ)',
     quickPrices: [15000, 20000, 25000, 30000, 50000],
@@ -360,8 +360,11 @@ export default function TicketTypeFormModal({ open, onClose, editingTicket }) {
                 fontWeight: 600,
                 border: '1.5px solid #cbd5e1',
               }}
-              formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-              parser={(v) => v?.replace(/,/g, '')}
+              formatter={(v) => (v === undefined || v === null || v === '' ? '' : `${v}`.replace(/[^\d]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ','))}
+              parser={(v) => (v ? String(v).replace(/[^\d]/g, '') : '')}
+              onKeyDown={(e) => {
+                if ([' ', 'e', 'E', '+', '-', '.', ','].includes(e.key)) e.preventDefault()
+              }}
               min={1}
               placeholder={ticketCategory === 'VE_THANG' ? '500,000' : '20,000'}
               addonAfter={

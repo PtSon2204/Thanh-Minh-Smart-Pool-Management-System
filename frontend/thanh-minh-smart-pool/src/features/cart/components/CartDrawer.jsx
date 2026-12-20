@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Drawer, Button, Typography, Divider, Select, InputNumber, message, Modal, Alert } from 'antd'
+import { Drawer, Button, Typography, Divider, Select, message, Modal, Alert } from 'antd'
 import { DeleteOutlined, MinusOutlined, PlusOutlined, SendOutlined, ExclamationCircleOutlined } from '@ant-design/icons'
-import { useCartStore } from '../store/cartStore'
+import { useCartStore, MAX_ENTRIES_PER_TICKET, MAX_QUANTITY_PER_ITEM, MAX_ORDER_AMOUNT } from '../store/cartStore'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useVouchers } from '../../vouchers/hooks/useVouchers'
@@ -10,9 +10,28 @@ import { getVoucherDiscount, getVoucherError, VoucherStatus } from '../../vouche
 import useOnlineTicketPayment from '../../payments/hooks/useOnlineTicketPayment'
 import OnlineTicketPaymentModal from '../../payments/components/OnlineTicketPaymentModal'
 import { poolAccessService } from '../../tickets/services/poolAccessService'
+import StrictCountInput from '../../tickets/components/StrictCountInput'
 import './CartDrawer.css'
 
 const { Text, Title } = Typography
+
+function getCheckoutErrorMessage(error) {
+  const data = error?.response?.data
+  if (typeof data?.message === 'string' && data.message.trim()) return data.message
+  if (data?.errors && typeof data.errors === 'object') {
+    const firstError = Object.values(data.errors).flat().find((msg) => typeof msg === 'string' && msg.trim())
+    if (firstError) return firstError
+  }
+  const status = error?.response?.status
+  if (status === 400) return 'Thông tin đơn hàng không hợp lệ. Vui lòng kiểm tra số lượng vé (1–60) và số lượt (1–60).'
+  if (status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+  if (status === 403) return 'Bạn không có quyền thực hiện thanh toán.'
+  if (status >= 500) return 'Hệ thống đang bận. Vui lòng thử lại sau.'
+  if (typeof error?.message === 'string' && !/^Request failed with status code \d+$/i.test(error.message)) {
+    return error.message
+  }
+  return 'Không thể tạo đơn thanh toán. Vui lòng thử lại.'
+}
 
 export default function CartDrawer() {
   const { isCartOpen, closeCart, items, removeFromCart, updateQuantity, updateRequestedEntries, removePurchasedItems } = useCartStore()
@@ -65,12 +84,35 @@ export default function CartDrawer() {
       closeCart()
       navigate('/don-hang')
     } catch (error) {
-      message.error(error.response?.data?.message || error.message || 'Lỗi khi thanh toán')
+      message.error(getCheckoutErrorMessage(error))
     }
   }
 
   const handleCheckout = async () => {
     if (payment.checkingOut) return //nếu bấm trùng 2 lần thanh toán
+
+    const invalidItem = items.find((item) =>
+      item.quantity < 1 ||
+      item.quantity > MAX_QUANTITY_PER_ITEM ||
+      (item.ticketCategory === 'VE_LUOT' &&
+        ((item.requestedEntries || 1) < 1 || (item.requestedEntries || 1) > MAX_ENTRIES_PER_TICKET))
+    )
+    if (invalidItem) {
+      message.error(`Số lượng mỗi loại vé và số lượt vào bể chỉ từ 1 đến ${MAX_ENTRIES_PER_TICKET}.`)
+      return
+    }
+
+    if (totalPrice <= 0) {
+      message.error('Tổng tiền đơn hàng phải lớn hơn 0 đ. Vui lòng kiểm tra lại giỏ hàng.')
+      return
+    }
+
+    if (totalPrice > MAX_ORDER_AMOUNT) {
+      message.error(
+        `Tổng giá trị đơn hàng vượt quá giới hạn thanh toán cho phép (${new Intl.NumberFormat('vi-VN').format(MAX_ORDER_AMOUNT)} đ). Vui lòng giảm số lượng vé hoặc số lượt.`
+      )
+      return
+    }
 
     if (liveStatus?.operationalStatus === 'Maintenance') {
       message.error(
@@ -192,20 +234,26 @@ export default function CartDrawer() {
                     <Button type="text" icon={<DeleteOutlined />} onClick={() => removeFromCart(item.id)} size="small" danger />
                   </div>
                   {item.ticketCategory === 'VE_LUOT' && (
-                    <div style={{ margin: '6px 0', padding: '6px 10px', background: '#f0fdfa', borderRadius: '6px', border: '1px solid #ccfbf1' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
-                        <span style={{ fontSize: '12px', color: '#0f766e', fontWeight: 600 }}>Số lượt / vé:</span>
-                        <InputNumber
+                    <div style={{ margin: '6px 0', padding: '8px 10px', background: '#f0fdfa', borderRadius: '6px', border: '1px solid #ccfbf1' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
+                          <span style={{ fontSize: '12px', color: '#0f766e', fontWeight: 600 }}>Số lượt vào bể / vé</span>
+                          <span style={{ fontSize: '11px', color: '#64748b' }}>Tối đa {MAX_ENTRIES_PER_TICKET} lượt/vé</span>
+                        </div>
+                        <StrictCountInput
                           min={1}
-                          max={999}
+                          max={MAX_ENTRIES_PER_TICKET}
                           value={item.requestedEntries || 1}
                           onChange={(val) => updateRequestedEntries(item.id, val)}
                           size="small"
                           style={{ width: '75px' }}
+                          ariaLabel="Số lượt vào bể trên mỗi vé"
                         />
                       </div>
                       <div style={{ fontSize: '11px', color: (item.requestedEntries || 1) > 1 ? '#0d9488' : '#d97706' }}>
-                        {(item.requestedEntries || 1) > 1 ? '✓ Không giới hạn thời hạn' : '⏱ Hiệu lực 24h'}
+                        {(item.requestedEntries || 1) > 1
+                          ? '✓ Hiệu lực 90 ngày (tối đa 3 tháng) kể từ lúc mua'
+                          : '⏱ Hiệu lực 24h kể từ lúc mua'}
                       </div>
                     </div>
                   )}
@@ -214,16 +262,36 @@ export default function CartDrawer() {
                       <Text strong style={{ color: '#0088cc', fontSize: '15px' }}>
                         {new Intl.NumberFormat('vi-VN').format(item.price * (item.ticketCategory === 'VE_LUOT' ? (item.requestedEntries || 1) : 1) * item.quantity)} đ
                       </Text>
-                      {item.ticketCategory === 'VE_LUOT' && (item.requestedEntries || 1) > 1 && (
-                        <span style={{ fontSize: '11px', color: '#888' }}>
-                          ({new Intl.NumberFormat('vi-VN').format(item.price)} đ × {item.requestedEntries || 1} lượt)
+                      {item.ticketCategory === 'VE_LUOT' && (
+                        <span style={{ fontSize: '11px', color: '#64748b' }}>
+                          {item.quantity} mã vé QR · {item.requestedEntries || 1} lượt/vé
+                          {(item.requestedEntries || 1) > 1
+                            ? ` (${new Intl.NumberFormat('vi-VN').format(item.price)} đ × ${item.requestedEntries || 1})`
+                            : ''}
                         </span>
                       )}
                     </div>
-                    <div className="quantity-control">
-                      <button onClick={() => updateQuantity(item.id, -1)}><MinusOutlined style={{ fontSize: 10 }} /></button>
-                      <span>{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.id, 1)}><PlusOutlined style={{ fontSize: 10 }} /></button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>Số vé:</span>
+                      <div className="quantity-control">
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, -1)}
+                          disabled={item.quantity <= 1}
+                          aria-label="Giảm số lượng vé"
+                        >
+                          <MinusOutlined style={{ fontSize: 10 }} />
+                        </button>
+                        <span>{item.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, 1)}
+                          disabled={item.quantity >= MAX_QUANTITY_PER_ITEM}
+                          aria-label="Tăng số lượng vé"
+                        >
+                          <PlusOutlined style={{ fontSize: 10 }} />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>

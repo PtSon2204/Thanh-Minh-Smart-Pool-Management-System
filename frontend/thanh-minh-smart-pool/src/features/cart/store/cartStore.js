@@ -1,6 +1,28 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 
+export const MAX_ENTRIES_PER_TICKET = 60
+export const MAX_QUANTITY_PER_ITEM = 60
+export const MAX_ORDER_AMOUNT = 500_000_000
+
+export function clampCount(value, max) {
+  if (value === '' || value === null || value === undefined) return 1
+  const parsed = Number.parseInt(value, 10)
+  if (!Number.isFinite(parsed) || parsed < 1) return 1
+  return Math.min(parsed, max)
+}
+
+function normalizeCartItem(item) {
+  const normalized = {
+    ...item,
+    quantity: clampCount(item.quantity, MAX_QUANTITY_PER_ITEM),
+  }
+  if (item.ticketCategory === 'VE_LUOT') {
+    normalized.requestedEntries = clampCount(item.requestedEntries, MAX_ENTRIES_PER_TICKET)
+  }
+  return normalized
+}
+
 export const useCartStore = create(
   persist(
     (set) => ({
@@ -10,8 +32,9 @@ export const useCartStore = create(
       addToCart: (item) => {
         set((state) => {
           const itemEntries = item.ticketCategory === 'VE_LUOT'
-            ? (item.requestedEntries ? Math.max(1, parseInt(item.requestedEntries, 10) || 1) : 1)
+            ? clampCount(item.requestedEntries, MAX_ENTRIES_PER_TICKET)
             : undefined
+          const addedQuantity = clampCount(item.quantity, MAX_QUANTITY_PER_ITEM)
 
           const existing = state.items.find((i) => i.id === item.id)
           if (existing) {
@@ -19,7 +42,7 @@ export const useCartStore = create(
               items: state.items.map((i) =>
                 i.id === item.id ? { 
                   ...i, 
-                  quantity: i.quantity + (item.quantity || 1),
+                  quantity: Math.min(MAX_QUANTITY_PER_ITEM, i.quantity + addedQuantity),
                   ...(itemEntries !== undefined ? { requestedEntries: itemEntries } : {})
                 } : i
               ),
@@ -29,7 +52,7 @@ export const useCartStore = create(
 
           const newItem = {
             ...item,
-            quantity: item.quantity || 1,
+            quantity: addedQuantity,
             ...(itemEntries !== undefined ? { requestedEntries: itemEntries } : {})
           }
           return { items: [...state.items, newItem], isCartOpen: true }
@@ -40,10 +63,7 @@ export const useCartStore = create(
         set((state) => ({
           items: state.items.map((i) => {
             if (i.id === id) {
-              const validEntries = entries === '' || entries === null || entries === undefined
-                ? 1
-                : Math.max(1, parseInt(entries, 10) || 1)
-              return { ...i, requestedEntries: validEntries }
+              return { ...i, requestedEntries: clampCount(entries, MAX_ENTRIES_PER_TICKET) }
             }
             return i
           })
@@ -58,7 +78,7 @@ export const useCartStore = create(
         set((state) => ({
           items: state.items.map((i) => {
             if (i.id === id) {
-              const newQuantity = Math.max(1, i.quantity + amount)
+              const newQuantity = Math.min(MAX_QUANTITY_PER_ITEM, Math.max(1, i.quantity + amount))
               return { ...i, quantity: newQuantity }
             }
             return i
@@ -84,7 +104,14 @@ export const useCartStore = create(
     {
       name: 'thanh-minh-cart',
       storage: createJSONStorage(() => sessionStorage),
-      partialize: (state) => ({ items: state.items })
+      partialize: (state) => ({ items: state.items }),
+      merge: (persistedState, currentState) => ({
+        ...currentState,
+        ...persistedState,
+        items: Array.isArray(persistedState?.items)
+          ? persistedState.items.map(normalizeCartItem)
+          : currentState.items,
+      }),
     }
   )
 )
