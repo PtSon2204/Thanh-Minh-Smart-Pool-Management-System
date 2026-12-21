@@ -59,10 +59,6 @@ export default function CartDrawer() {
 
   const totalPrice = items.reduce((sum, item) => sum + item.price * (item.ticketCategory === 'VE_LUOT' ? (item.requestedEntries || 1) : 1) * item.quantity, 0)
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0)
-  const totalEntriesInCart = items.reduce(
-    (sum, item) => sum + (item.ticketCategory === 'VE_LUOT' ? (item.requestedEntries || 1) : 1) * item.quantity,
-    0
-  )
 
   const selectedVoucher = vouchers.find(v => v.code === selectedVoucherCode)
   const selectedVoucherError = selectedVoucherCode ? getVoucherError(selectedVoucher, totalPrice, now) : null
@@ -136,21 +132,19 @@ export default function CartDrawer() {
 
     const currentSwimmers = liveStatus?.currentSwimmers || 0
     const maxCap = liveStatus?.maxCapacity || 100
-    const isCrowded = liveStatus?.isCrowded || false
-    const isBulkOrder = totalEntriesInCart >= 20
-    const willExceedCapacity = currentSwimmers + totalEntriesInCart >= maxCap
+    const isCrowded = Boolean(liveStatus?.isCrowded)
 
-    if (isBulkOrder || willExceedCapacity || isCrowded) {
+    if (isCrowded) {
       Modal.confirm({
         title: '⚠️ Cảnh báo mật độ bể bơi đông khách',
         icon: <ExclamationCircleOutlined style={{ color: '#f59e0b', fontSize: 22 }} />,
         content: (
           <div style={{ marginTop: 8 }}>
             <p style={{ color: '#334155', fontSize: 14 }}>
-              Hiện tại bể bơi đang có <strong>{currentSwimmers} / {maxCap}</strong> khách trong bể.
+              Hiện tại bể bơi đang có <strong>{currentSwimmers} / {maxCap}</strong> khách trong ca này.
             </p>
             <p style={{ color: '#475569', fontSize: 13, lineHeight: 1.5 }}>
-              Tổng số lượng lượt vé trong giỏ ({totalEntriesInCart} lượt) là số lượng khá lớn hoặc có thể khiến bể bơi đạt ngưỡng đông khách, sẽ dẫn đến có trải nghiệm không tốt.
+              Lượng khách quét mã vào bể đã đạt ngưỡng cảnh báo đông khách ({liveStatus?.warningThresholdPercent ?? 80}%), có thể ảnh hưởng đến trải nghiệm bơi lội của bạn.
             </p>
             <p style={{ color: '#0284c7', fontSize: 13, fontWeight: 500 }}>
               Bạn có muốn tiếp tục tiến hành thanh toán đơn hàng này không?

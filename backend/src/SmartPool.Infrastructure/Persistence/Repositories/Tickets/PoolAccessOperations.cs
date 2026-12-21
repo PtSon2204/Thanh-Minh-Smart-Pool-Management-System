@@ -436,8 +436,11 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 .SelectMany(o => o.OrderDetails)
                 .SumAsync(d => (int?)d.Quantity, cancellationToken) ?? 0;
 
-            var currentSwimmers = await _context.EntryLogs.AsNoTracking()
-                .CountAsync(e => e.ScanTime >= dayStartUtc && e.ScanTime < dayEndUtc && e.Status.ToLower() == "allowed", cancellationToken);
+            var activeShiftBounds = GetActiveShiftBounds(config, today, currentTime);
+            var currentSwimmers = activeShiftBounds is { } bounds
+                ? await _context.EntryLogs.AsNoTracking()
+                    .CountAsync(e => e.ScanTime >= bounds.StartUtc && e.ScanTime <= bounds.EndUtc && e.Status.ToLower() == "allowed", cancellationToken)
+                : 0;
 
             var (effectiveStatus, currentShiftName) = ResolveShiftStatus(config, currentTime);
 
@@ -559,6 +562,20 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 await _context.SaveChangesAsync(cancellationToken);
 
             return config;
+        }
+
+        public static (DateTime StartUtc, DateTime EndUtc)? GetActiveShiftBounds(
+            PoolOperationalConfig config,
+            DateOnly today,
+            TimeOnly currentTime)
+        {
+            if (currentTime >= config.MorningStartTime && currentTime <= config.MorningEndTime)
+                return VietnamTimeBoundary.GetUtcTimeRangeBounds(today, config.MorningStartTime, config.MorningEndTime);
+
+            if (currentTime >= config.AfternoonStartTime && currentTime <= config.AfternoonEndTime)
+                return VietnamTimeBoundary.GetUtcTimeRangeBounds(today, config.AfternoonStartTime, config.AfternoonEndTime);
+
+            return null;
         }
 
         private static (string EffectiveStatus, string ShiftName) ResolveShiftStatus(

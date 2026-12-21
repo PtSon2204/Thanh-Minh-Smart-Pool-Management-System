@@ -121,24 +121,22 @@ export default function PricingPage() {
 
     const currentSwimmers = liveStatus?.currentSwimmers || 0
     const maxCap = liveStatus?.maxCapacity || 100
-    const isCrowded = liveStatus?.isCrowded || false
-    const isBulkOrder = requestedEntries >= 20
-    const willExceedCapacity = currentSwimmers + requestedEntries >= maxCap
+    const isCrowded = Boolean(liveStatus?.isCrowded)
 
-    if (isBulkOrder || willExceedCapacity || isCrowded) {
+    if (isCrowded) {
       Modal.confirm({
         title: '⚠️ Cảnh báo mật độ bể bơi đông khách',
         icon: <ExclamationCircleOutlined style={{ color: '#f59e0b', fontSize: 22 }} />,
         content: (
           <div style={{ marginTop: 8 }}>
             <p style={{ color: '#334155', fontSize: 14 }}>
-              Hiện tại bể bơi đang có <strong>{currentSwimmers} / {maxCap}</strong> khách trong bể.
+              Hiện tại bể bơi đang có <strong>{currentSwimmers} / {maxCap}</strong> khách trong ca này.
             </p>
             <p style={{ color: '#475569', fontSize: 13, lineHeight: 1.5 }}>
-              Số lượng lượt vé bạn đặt (<strong>{requestedEntries} lượt</strong>) là số lượng khá lớn hoặc có thể khiến bể bơi đạt ngưỡng quá tải, dẫn đến việc phải chờ đợi tại cổng soát vé.
+              Lượng khách quét mã vào bể đã đạt ngưỡng cảnh báo đông khách ({liveStatus?.warningThresholdPercent ?? 80}%), có thể khiến việc vào cổng phải chờ đợi lâu hơn.
             </p>
             <p style={{ fontWeight: 600, color: '#1e293b', marginTop: 10 }}>
-              Bạn có muốn tiếp tục thêm số lượng vé này vào giỏ hàng không?
+              Bạn có muốn tiếp tục thêm vé vào giỏ hàng không?
             </p>
           </div>
         ),
