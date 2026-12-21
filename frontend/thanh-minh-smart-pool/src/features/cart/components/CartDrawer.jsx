@@ -228,11 +228,11 @@ export default function CartDrawer() {
             </div>
           ) : (
             items.map((item) => (
-              <div key={item.id} className="cart-item">
+              <div key={item.lineId} className="cart-item">
                 <div className="cart-item-details">
                   <div className="cart-item-header">
                     <Text strong className="cart-item-title">{item.name}</Text>
-                    <Button type="text" icon={<DeleteOutlined />} onClick={() => removeFromCart(item.id)} size="small" danger />
+                    <Button type="text" icon={<DeleteOutlined />} onClick={() => removeFromCart(item.lineId)} size="small" danger />
                   </div>
                   {item.ticketCategory === 'VE_LUOT' && (
                     <div style={{ margin: '6px 0', padding: '8px 10px', background: '#f0fdfa', borderRadius: '6px', border: '1px solid #ccfbf1' }}>
@@ -242,10 +242,11 @@ export default function CartDrawer() {
                           min={1}
                           max={MAX_ENTRIES_PER_TICKET}
                           value={item.requestedEntries || 1}
-                          onChange={(val) => updateRequestedEntries(item.id, val)}
+                          onChange={(val) => updateRequestedEntries(item.lineId, val)}
                           size="small"
-                          style={{ width: '75px' }}
+                          style={{ width: '48px' }}
                           ariaLabel="Số lượt vào bể trên mỗi vé"
+                          showStepper
                         />
                       </div>
                       <div style={{ fontSize: '11px', color: (item.requestedEntries || 1) > 1 ? '#0d9488' : '#d97706' }}>
@@ -274,7 +275,7 @@ export default function CartDrawer() {
                       <div className="quantity-control">
                         <button
                           type="button"
-                          onClick={() => updateQuantity(item.id, -1)}
+                          onClick={() => updateQuantity(item.lineId, -1)}
                           disabled={item.quantity <= 1}
                           aria-label="Giảm số lượng vé"
                         >
@@ -283,7 +284,7 @@ export default function CartDrawer() {
                         <span>{item.quantity}</span>
                         <button
                           type="button"
-                          onClick={() => updateQuantity(item.id, 1)}
+                          onClick={() => updateQuantity(item.lineId, 1)}
                           disabled={item.quantity >= MAX_QUANTITY_PER_ITEM}
                           aria-label="Tăng số lượng vé"
                         >
