@@ -37,6 +37,8 @@ internal sealed class CameraAnalysisVideoSource : IWebRtcVideoSource
     {
         DateTimeOffset? previous = null;
         Process? process = null;
+        CameraProcessInput? stdin = null;
+        CameraProcessOutput? stdout = null, stderr = null;
         Task reading = Task.CompletedTask, errors = Task.CompletedTask;
         var pending = new ConcurrentQueue<DateTimeOffset>();
         try
@@ -52,8 +54,11 @@ internal sealed class CameraAnalysisVideoSource : IWebRtcVideoSource
                 "-x264-params", "aud=1:repeat-headers=1:keyint=12:min-keyint=1:scenecut=0",
                 "-flush_packets", "1", "-f", "h264", "pipe:1" }) start.ArgumentList.Add(arg);
             process = Process.Start(start) ?? throw new IOException("AI video encoder unavailable.");
-            errors = DrainAsync(process.StandardError.BaseStream, stop.Token);
-            reading = H264AccessUnits.ReadAsync(process.StandardOutput.BaseStream, bytes =>
+            stdin = new CameraProcessInput(process.StandardInput.BaseStream, stop.Token);
+            stdout = new CameraProcessOutput(process.StandardOutput.BaseStream, stop.Token);
+            stderr = new CameraProcessOutput(process.StandardError.BaseStream, stop.Token);
+            errors = DrainAsync(stderr.Stream, stop.Token);
+            reading = H264AccessUnits.ReadAsync(stdout.Stream, bytes =>
             {
                 if (!pending.TryDequeue(out var time)) throw new IOException("AI video encoder lost frame alignment.");
                 var duration = previous.HasValue ? (uint)Math.Clamp((time - previous.Value).TotalSeconds * 90000, 750, 450000) : 3600u;
@@ -69,8 +74,7 @@ internal sealed class CameraAnalysisVideoSource : IWebRtcVideoSource
                     pending.Count > 2 && pending.TryPeek(out var oldest) && DateTimeOffset.UtcNow - oldest > TimeSpan.FromSeconds(2))
                     throw new IOException("AI video encoder unavailable.");
                 pending.Enqueue(frame.Time);
-                await process.StandardInput.BaseStream.WriteAsync(frame.Jpeg, stop.Token);
-                await process.StandardInput.BaseStream.FlushAsync(stop.Token);
+                await stdin.WriteAsync(frame.Jpeg, stop.Token);
             }
         }
         catch (Exception) { /* Never log frame bytes, model data or encoder diagnostics. */ }
@@ -82,6 +86,9 @@ internal sealed class CameraAnalysisVideoSource : IWebRtcVideoSource
             {
                 try { if (!process.HasExited) process.Kill(true); } catch (InvalidOperationException) { }
                 try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(3)); await Task.WhenAll(reading, errors).WaitAsync(TimeSpan.FromSeconds(2)); } catch (Exception) { }
+                if (stdout != null) await stdout.DisposeAsync();
+                if (stderr != null) await stderr.DisposeAsync();
+                if (stdin != null) await stdin.DisposeAsync();
                 process.Dispose();
             }
         }

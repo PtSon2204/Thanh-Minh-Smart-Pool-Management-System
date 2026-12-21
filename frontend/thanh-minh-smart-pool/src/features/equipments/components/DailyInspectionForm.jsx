@@ -300,8 +300,8 @@ export default function DailyInspectionForm({ onSuccess, operationalTaskId, oper
         description: !isTaskDateToday
           ? 'Chỉ được nộp checklist đúng ngày công việc theo giờ Việt Nam.'
           : isSelectedShiftAlreadySubmitted
-          ? `${selectedShift?.name} hôm nay đã có biên bản kiểm tra. Mỗi ca chỉ nộp 1 lần.`
-          : `Chưa đến khung giờ kiểm tra cho ${selectedShift?.name}. Chỉ mở trước ca trực 30 phút.`,
+            ? `${selectedShift?.name} hôm nay đã có biên bản kiểm tra. Mỗi ca chỉ nộp 1 lần.`
+            : `Chưa đến khung giờ kiểm tra cho ${selectedShift?.name}. Chỉ mở trước ca trực 30 phút.`,
         placement: 'topRight',
       })
       return
@@ -768,8 +768,8 @@ export default function DailyInspectionForm({ onSuccess, operationalTaskId, oper
               backgroundColor: !canSubmitSelectedShift
                 ? undefined
                 : issuesCount > 0
-                ? '#ea580c'
-                : '#0077b6',
+                  ? '#ea580c'
+                  : '#0077b6',
             }}
           >
             Hoàn thành & Gửi biên bản kiểm tra
@@ -833,7 +833,6 @@ export default function DailyInspectionForm({ onSuccess, operationalTaskId, oper
               </li>
             ))}
         </ul>
-        <p>Ghi chú chung: {confirmation?.payload.notes || 'Không có'}</p>
         <Alert
           type="warning"
           message="Lưu ý"

@@ -9,8 +9,53 @@
   "mediaMtxConfig": "./mediamtx.yml",
   "loopPauseSeconds": 0,
   "cameras": [
-    { "name": "Pool Normal Camera", "streamName": "pool1", "videoPath": "./videos/normal.mp4", "fps": 25, "loop": true, "enabled": true },
-    { "name": "Pool Drowning Camera", "streamName": "pool2", "videoPath": "./videos/drowning.mp4", "fps": 25, "loop": true, "enabled": true },
-    { "name": "Pool Splash Camera", "streamName": "pool3", "videoPath": "./videos/splash.mp4", "fps": 25, "loop": true, "enabled": false }
+    {
+      "name": "Pool Normal Camera",
+      "streamName": "pool1",
+      "videoPath": "./videos/pool1_1080p25_h264.mp4",
+      "fps": 25,
+      "loop": true,
+      "enabled": true,
+      "copyVideo": true,
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "name": "Pool Drowning Camera",
+      "streamName": "pool2",
+      "videoPath": "./videos/pool2_1080p25_h264.mp4",
+      "fps": 25,
+      "loop": true,
+      "enabled": true,
+      "copyVideo": true,
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "name": "Camera Demo 3",
+      "streamName": "pool3",
+      "videoPath": "./videos/pool3_1080p25_hevc.mp4",
+      "fps": 25,
+      "loop": true,
+      "enabled": true,
+      "copyVideo": true,
+      "codec": "hevc",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "name": "Camera Demo 4",
+      "streamName": "pool4",
+      "videoPath": "./videos/pool4_1080p25_hevc.mp4",
+      "fps": 25,
+      "loop": true,
+      "enabled": true,
+      "copyVideo": true,
+      "codec": "hevc",
+      "width": 1920,
+      "height": 1080
+    }
   ]
 }

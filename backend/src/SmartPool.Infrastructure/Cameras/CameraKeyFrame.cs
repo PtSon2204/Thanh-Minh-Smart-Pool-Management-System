@@ -6,8 +6,8 @@ namespace SmartPool.Infrastructure.Cameras;
 // thư viện trả lại pooled buffer. FFmpeg nhận một frame Annex B độc lập.
 internal sealed class CameraKeyFrame
 {
-    private const int MaximumFrameBytes = 4 * 1024 * 1024;
-    private const int MaximumParameterSetBytes = 64 * 1024;
+    private const int MaximumFrameBytes = 4 * 1024 * 1024;//giới hạn kích thước frame để tránh tràn bộ nhớ khi nhận dữ liệu không hợp lệ.
+    private const int MaximumParameterSetBytes = 64 * 1024;//giới hạn kích thước SPS/PPS/VPS để tránh tràn bộ nhớ khi nhận dữ liệu không hợp lệ.
     private static readonly byte[] AnnexBStartCode = [0, 0, 0, 1];
 
     private readonly Dictionary<int, byte[]> parameterSets = [];
@@ -79,7 +79,7 @@ internal sealed class CameraKeyFrame
         totalBytes += parameterPrefix.Sum(parameterSet => parameterSet.Length + AnnexBStartCode.Length);
         if (totalBytes > MaximumFrameBytes) return null;
 
-        using var output = new MemoryStream(totalBytes);
+        using var output = new MemoryStream(totalBytes);//bộ nhớ RAM tạm thời để ghép các segment và parameter set, tránh tràn bộ nhớ khi nhận dữ liệu không hợp lệ.
         WriteParts(output, parameterPrefix, includeStartCode: true);
         WriteParts(output, normalizedSegments, includeStartCode: frameFormat != "mjpeg");
         return (output.ToArray(), frameFormat, isKeyFrame);

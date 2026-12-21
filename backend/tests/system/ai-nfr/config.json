@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "randomSeed": 20261214,
+  "profiles": {"smoke": 15, "stability": 600, "8h": 28800, "24h": 86400},
+  "cameraLoads": [1, 2, 4, 8],
+  "publishFps": 15,
+  "publishWidth": 1280,
+  "publishHeight": 720,
+  "warmupSeconds": 5,
+  "workerTimeoutOverrideSeconds": 15,
+  "acceptance": {
+    "approvalStatus": "PROPOSED_ONLY_PENDING_APPROVAL",
+    "approvedBy": null,
+    "approvedAt": null,
+    "accuracyMin": 0.95,
+    "precisionMin": 0.95,
+    "recallMin": 0.98,
+    "f1Min": 0.95,
+    "falsePositiveRateMax": 0.05,
+    "falseNegativeRateMax": 0.02,
+    "inferenceP95MsMax": 200,
+    "fpsPerCameraMin": 10,
+    "alertDeliveryP95MsMax": 2000,
+    "workerRecoverySecondsMax": 30,
+    "enduranceHoursMin": 24,
+    "duplicateIncidentsMax": 0
+  },
+  "evaluationProtocol": {
+    "unit": "Annotated person episode, never individual frames from the same incident",
+    "personMatching": "Reviewed ground-truth-person to tracker mapping required, or reviewed frame boxes with one-to-one IoU matching",
+    "personBoxIou": 0.5,
+    "temporalMatching": "Same reviewed person, predicted episode onset within annotated interval; an interval may be matched once",
+    "duplicates": "Collapse repeated updates by dataset/camera/track/episode key. Additional distinct predicted episodes matching the same danger interval are duplicates, not new TP",
+    "normalExposure": "Only annotated normal intervals contribute TN/FP and exposure hours",
+    "excluded": "Unlabelled intervals, unknown identities, training-overlap data without an explicit limitation",
+    "confidenceIntervals": "Wilson 95% binomial intervals for rates; not a safety guarantee",
+    "matchingParameterApproval": "Evaluation protocol parameter, not an approved NFR target"
+  }
+}

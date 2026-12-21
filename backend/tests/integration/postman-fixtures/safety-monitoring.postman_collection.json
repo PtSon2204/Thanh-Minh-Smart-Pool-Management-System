@@ -1,0 +1,1375 @@
+{
+  "info": {
+    "name": "SmartPool - Safety Monitoring - 25 API cases",
+    "_postman_id": "6d520000-0000-4000-8000-000000000002",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "25 numbered API cases plus 3 optional login helpers. Run folders 01-05 in order on an isolated local test database after fixture SQL. See README.md. No AI/model/SignalR/concurrency claims."
+  },
+  "item": [
+    {
+      "name": "00 - SETUP (optional login, not counted in 25 cases)",
+      "item": [
+        {
+          "name": "SETUP - Login ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"identifier\": \"{{adminIdentifier}}\", \"password\": \"{{adminPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('adminIdentifier') || !pm.environment.get('adminPassword')) {",
+                  "  throw new Error('Set local adminIdentifier/adminPassword, or paste adminToken and skip SETUP folder.');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Correct role and usable token', () => {",
+                  "  pm.expect(data.accessToken).to.be.a('string').and.not.empty;",
+                  "  const roles = (data.roles || []).concat(data.role || '').map(x => x.toUpperCase());",
+                  "  pm.expect(roles).to.include('ADMIN');",
+                  "  pm.expect(data.mustChangePassword).not.to.eql(true);",
+                  "});",
+                  "if (data.accessToken && !data.mustChangePassword) pm.environment.set('adminToken', data.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP - Login LIFEGUARD",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"identifier\": \"{{lifeguardIdentifier}}\", \"password\": \"{{lifeguardPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('lifeguardIdentifier') || !pm.environment.get('lifeguardPassword')) {",
+                  "  throw new Error('Set local lifeguardIdentifier/lifeguardPassword, or paste lifeguardToken and skip SETUP folder.');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Correct role and usable token', () => {",
+                  "  pm.expect(data.accessToken).to.be.a('string').and.not.empty;",
+                  "  const roles = (data.roles || []).concat(data.role || '').map(x => x.toUpperCase());",
+                  "  pm.expect(roles).to.include('LIFEGUARD');",
+                  "  pm.expect(data.mustChangePassword).not.to.eql(true);",
+                  "});",
+                  "if (data.accessToken && !data.mustChangePassword) pm.environment.set('lifeguardToken', data.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP - Login SALES",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"identifier\": \"{{salesIdentifier}}\", \"password\": \"{{salesPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('salesIdentifier') || !pm.environment.get('salesPassword')) {",
+                  "  throw new Error('Set local salesIdentifier/salesPassword, or paste salesToken and skip SETUP folder.');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Correct role and usable token', () => {",
+                  "  pm.expect(data.accessToken).to.be.a('string').and.not.empty;",
+                  "  const roles = (data.roles || []).concat(data.role || '').map(x => x.toUpperCase());",
+                  "  pm.expect(roles).to.include('SALES');",
+                  "  pm.expect(data.mustChangePassword).not.to.eql(true);",
+                  "});",
+                  "if (data.accessToken && !data.mustChangePassword) pm.environment.set('salesToken', data.accessToken);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - Authorization (4 cases)",
+      "item": [
+        {
+          "name": "PM-SAF-001 - 401 /api/cameras",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/cameras",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-002 - 401 /api/alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/alerts",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-003 - 403 /api/cameras",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/cameras",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{salesToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-004 - 403 /api/alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/alerts",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{salesToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Cameras (4 cases)",
+      "item": [
+        {
+          "name": "PM-SAF-005 - Camera list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/cameras?Page=1&PageSize=16",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Paged response contract\", () => {",
+                  "  pm.expect(data.items).to.be.an('array');",
+                  "  pm.expect(data.totalCount).to.be.a('number');",
+                  "  pm.expect(data.pageIndex).to.eql(1);",
+                  "});",
+                  "pm.test('Camera DTO does not expose connection secrets', () => {",
+                  "  data.items.forEach(item => {",
+                  "    ['password', 'metadata', 'rtspUrl', 'protectedConfiguration'].forEach(key =>",
+                  "      pm.expect(item).not.to.have.property(key));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-006 - Filter seeded camera",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/cameras?CameraId={{cameraId}}&Area={{cameraArea}}&Status=Active&Page=1&PageSize=4",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Paged response contract\", () => {",
+                  "  pm.expect(data.items).to.be.an('array');",
+                  "  pm.expect(data.totalCount).to.be.a('number');",
+                  "  pm.expect(data.pageIndex).to.eql(1);",
+                  "});",
+                  "pm.test('Exactly the seeded camera', () => {",
+                  "  pm.expect(data.totalCount).to.eql(1);",
+                  "  pm.expect(data.items).to.have.lengthOf(1);",
+                  "  pm.expect(data.items[0].id).to.eql(pm.environment.get('cameraId'));",
+                  "  pm.expect(data.items[0].location).to.eql(pm.environment.get('cameraArea'));",
+                  "  pm.expect(data.items[0].status).to.eql('Active');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-007 - Camera areas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/cameras/areas",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Seed area is returned', () => {",
+                  "  pm.expect(pm.response.json()).to.be.an('array').that.includes(pm.environment.get('cameraArea'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-008 - Camera analysis contract",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/cameras/{{cameraId}}/analysis",
+            "description": "Contract only. A disconnected fixture camera is allowed; this case does not prove AI inference or RTSP playback.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Analysis response has state and risk array', () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.state).to.be.a('string').and.not.empty;",
+                  "  pm.expect(data.risks).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Alert queries (5 cases)",
+      "item": [
+        {
+          "name": "PM-SAF-009 - Alert list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/alerts?Page=1&PageSize=20",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Paged response contract\", () => {",
+                  "  pm.expect(data.items).to.be.an('array');",
+                  "  pm.expect(data.totalCount).to.be.a('number');",
+                  "  pm.expect(data.pageIndex).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-010 - Seeded alert detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/alerts/{{readAlertId}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('Seeded warning contract', () => {",
+                  "  pm.expect(data.id).to.eql(pm.environment.get('readAlertId'));",
+                  "  pm.expect(data.cameraId).to.eql(pm.environment.get('cameraId'));",
+                  "  pm.expect(data.severity).to.eql('WARNING');",
+                  "  pm.expect(data.status).to.eql('PENDING');",
+                  "  pm.expect(data.imageUrl).to.match(/^https:\\/\\//);",
+                  "  pm.expect(data.snapshotStatus).to.eql('COMPLETED');",
+                  "  pm.expect(data.incidentId).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-011 - Alert filter options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/alerts/filters",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Filter contract and fixture values', () => {",
+                  "  const data = pm.response.json();",
+                  "  ['areas', 'severities', 'statuses', 'cameras', 'dates'].forEach(key => pm.expect(data[key]).to.be.an('array'));",
+                  "  pm.expect(data.areas).to.include(pm.environment.get('cameraArea'));",
+                  "  pm.expect(data.severities).to.include('WARNING');",
+                  "  pm.expect(data.cameras.map(c => c.id)).to.include(pm.environment.get('cameraId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-012 - Combined alert filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/alerts?CameraId={{cameraId}}&Area={{cameraArea}}&Severity=WARNING&Status=PENDING&Page=1&PageSize=100",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Paged response contract\", () => {",
+                  "  pm.expect(data.items).to.be.an('array');",
+                  "  pm.expect(data.totalCount).to.be.a('number');",
+                  "  pm.expect(data.pageIndex).to.eql(1);",
+                  "});",
+                  "pm.test('Every row matches, and seeded read alert is present', () => {",
+                  "  pm.expect(data.items.map(x => x.id)).to.include(pm.environment.get('readAlertId'));",
+                  "  data.items.forEach(x => {",
+                  "    pm.expect(x.cameraId).to.eql(pm.environment.get('cameraId'));",
+                  "    pm.expect(x.location).to.eql(pm.environment.get('cameraArea'));",
+                  "    pm.expect(x.severity).to.eql('WARNING');",
+                  "    pm.expect(x.status).to.eql('PENDING');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-013 - Unknown alert returns 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/alerts/{{missingAlertId}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Alert actions (7 cases, run in order)",
+      "item": [
+        {
+          "name": "PM-SAF-014 - acknowledge WARNING",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/alerts/{{warningAckId}}/acknowledge",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lifeguardToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedSeverity\": \"WARNING\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('Action response', () => {",
+                  "  pm.expect(data.id).to.eql(pm.environment.get('warningAckId'));",
+                  "  pm.expect(data.status).to.eql('ACKNOWLEDGED');",
+                  "  pm.expect(data.handledBy).to.be.a('string').and.not.empty;",
+                  "  pm.expect(data.handledAt).to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: pm.environment.get('baseUrl') + '/api/alerts/' + pm.environment.get('warningAckId'),",
+                  "  method: 'GET', header: {Authorization: 'Bearer ' + pm.environment.get('lifeguardToken')}",
+                  "}, (err, res) => {",
+                  "  pm.test('Read committed alert through REST', () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.eql(200);",
+                  "    const saved = res.json();",
+                  "    pm.expect(saved.status).to.eql('ACKNOWLEDGED'); pm.expect(saved.severity).to.eql('WARNING'); pm.expect(saved.handledBy).to.eql(data.handledBy); pm.expect(saved.incidentId).to.eql(null);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-015 - acknowledge CRITICAL",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/alerts/{{criticalAckId}}/acknowledge",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lifeguardToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedSeverity\": \"CRITICAL\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('Action response', () => {",
+                  "  pm.expect(data.id).to.eql(pm.environment.get('criticalAckId'));",
+                  "  pm.expect(data.status).to.eql('ACKNOWLEDGED');",
+                  "  pm.expect(data.handledBy).to.be.a('string').and.not.empty;",
+                  "  pm.expect(data.handledAt).to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: pm.environment.get('baseUrl') + '/api/alerts/' + pm.environment.get('criticalAckId'),",
+                  "  method: 'GET', header: {Authorization: 'Bearer ' + pm.environment.get('lifeguardToken')}",
+                  "}, (err, res) => {",
+                  "  pm.test('Read committed alert through REST', () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.eql(200);",
+                  "    const saved = res.json();",
+                  "    pm.expect(saved.status).to.eql('ACKNOWLEDGED'); pm.expect(saved.severity).to.eql('CRITICAL'); pm.expect(saved.handledBy).to.eql(data.handledBy); pm.expect(saved.incidentId).to.be.a('string').and.not.empty;",
+                  "  });",
+                  "});",
+                  "pm.environment.set('criticalIncidentId', data.incidentId || '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-016 - cancel CRITICAL",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/alerts/{{cancelAlertId}}/cancel",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lifeguardToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedSeverity\": \"CRITICAL\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('Action response', () => {",
+                  "  pm.expect(data.id).to.eql(pm.environment.get('cancelAlertId'));",
+                  "  pm.expect(data.status).to.eql('CANCELLED');",
+                  "  pm.expect(data.handledBy).to.be.a('string').and.not.empty;",
+                  "  pm.expect(data.handledAt).to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: pm.environment.get('baseUrl') + '/api/alerts/' + pm.environment.get('cancelAlertId'),",
+                  "  method: 'GET', header: {Authorization: 'Bearer ' + pm.environment.get('lifeguardToken')}",
+                  "}, (err, res) => {",
+                  "  pm.test('Read committed alert through REST', () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.eql(200);",
+                  "    const saved = res.json();",
+                  "    pm.expect(saved.status).to.eql('CANCELLED'); pm.expect(saved.severity).to.eql('CRITICAL'); pm.expect(saved.handledBy).to.eql(data.handledBy); pm.expect(saved.incidentId).to.eql(null);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-017 - Missing expectedSeverity",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/alerts/{{missingSeverityId}}/acknowledge",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lifeguardToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: pm.environment.get('baseUrl') + '/api/alerts/' + pm.environment.get('missingSeverityId'),",
+                  "  method: 'GET', header: {Authorization: 'Bearer ' + pm.environment.get('lifeguardToken')}",
+                  "}, (err, res) => {",
+                  "  pm.test('Read committed alert through REST', () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.eql(200);",
+                  "    const saved = res.json();",
+                  "    pm.expect(saved.status).to.eql('PENDING'); pm.expect(saved.incidentId).to.eql(null); pm.expect(saved.handledBy).to.eql(null);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-018 - Invalid expectedSeverity",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/alerts/{{invalidSeverityId}}/acknowledge",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lifeguardToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedSeverity\": \"INVALID\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: pm.environment.get('baseUrl') + '/api/alerts/' + pm.environment.get('invalidSeverityId'),",
+                  "  method: 'GET', header: {Authorization: 'Bearer ' + pm.environment.get('lifeguardToken')}",
+                  "}, (err, res) => {",
+                  "  pm.test('Read committed alert through REST', () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.eql(200);",
+                  "    const saved = res.json();",
+                  "    pm.expect(saved.status).to.eql('PENDING'); pm.expect(saved.incidentId).to.eql(null); pm.expect(saved.handledBy).to.eql(null);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-019 - Stale expectedSeverity",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/alerts/{{staleSeverityId}}/acknowledge",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lifeguardToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedSeverity\": \"WARNING\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: pm.environment.get('baseUrl') + '/api/alerts/' + pm.environment.get('staleSeverityId'),",
+                  "  method: 'GET', header: {Authorization: 'Bearer ' + pm.environment.get('lifeguardToken')}",
+                  "}, (err, res) => {",
+                  "  pm.test('Read committed alert through REST', () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.eql(200);",
+                  "    const saved = res.json();",
+                  "    pm.expect(saved.status).to.eql('PENDING'); pm.expect(saved.incidentId).to.eql(null); pm.expect(saved.handledBy).to.eql(null);",
+                  "  });",
+                  "});",
+                  "pm.test('Conflict includes current critical alert', () => { const a = pm.response.json().alert; pm.expect(a.id).to.eql(pm.environment.get('staleSeverityId')); pm.expect(a.severity).to.eql('CRITICAL'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-020 - Repeated acknowledgement",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/alerts/{{criticalAckId}}/acknowledge",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lifeguardToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedSeverity\": \"CRITICAL\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: pm.environment.get('baseUrl') + '/api/alerts/' + pm.environment.get('criticalAckId'),",
+                  "  method: 'GET', header: {Authorization: 'Bearer ' + pm.environment.get('lifeguardToken')}",
+                  "}, (err, res) => {",
+                  "  pm.test('Read committed alert through REST', () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.eql(200);",
+                  "    const saved = res.json();",
+                  "    pm.expect(saved.status).to.eql('ACKNOWLEDGED'); pm.expect(saved.incidentId).to.be.a('string').and.not.empty; pm.expect(saved.incidentId).to.eql(pm.environment.get('criticalIncidentId'));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Thresholds (5 cases, run in order)",
+      "item": [
+        {
+          "name": "PM-SAF-021 - ADMIN reads thresholds",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/thresholds/safety-monitoring",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Effective thresholds contract', () => {",
+                  "  pm.expect(data.version).to.be.a('number');",
+                  "  pm.expect(data.recoveryRatio).to.be.below(data.warningRatio);",
+                  "  pm.expect(data.warningRatio).to.be.below(data.criticalRatio);",
+                  "});",
+                  "const payload = {};",
+                  "[\"confidenceThreshold\", \"warningRatio\", \"criticalRatio\", \"recoveryRatio\", \"criticalHoldSeconds\", \"recoveryHoldSeconds\", \"cooldownSeconds\", \"windowSeconds\", \"maxObservationGapSeconds\", \"minObservations\"].forEach(key => payload[key] = data[key]);",
+                  "pm.environment.set('thresholdPayload', JSON.stringify(payload));",
+                  "pm.environment.set('thresholdVersionBefore', String(data.version));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-022 - LIFEGUARD reads thresholds",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/thresholds/safety-monitoring",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lifeguardToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Same effective version', () => {",
+                  "  pm.expect(pm.response.json().version).to.eql(Number(pm.environment.get('thresholdVersionBefore')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-023 - ADMIN saves current thresholds",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/thresholds/safety-monitoring",
+            "description": "Writes the CURRENT values back, preserving numeric thresholds but incrementing version/audit metadata. Does not prove hot reload of live AI.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{thresholdPayload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('allowThresholdWrite') !== 'true') {",
+                  "  pm.execution.skipRequest();",
+                  "  throw new Error('Set allowThresholdWrite=true only on isolated test DB.');",
+                  "}",
+                  "if (!pm.environment.get('thresholdPayload')) throw new Error('Run PM-SAF-021 first.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('Version incremented, values preserved', () => {",
+                  "  pm.expect(data.version).to.eql(Number(pm.environment.get('thresholdVersionBefore')) + 1);",
+                  "  pm.expect(data.origin).to.eql('DATABASE');",
+                  "  pm.expect(data.updatedBy).to.be.a('string').and.not.empty;",
+                  "  const payload = JSON.parse(pm.environment.get('thresholdPayload'));",
+                  "  Object.keys(payload).forEach(key => pm.expect(data[key]).to.eql(payload[key]));",
+                  "});",
+                  "pm.environment.set('thresholdVersionAfter', String(data.version));",
+                  "pm.sendRequest({url: pm.environment.get('baseUrl') + '/api/thresholds/safety-monitoring',",
+                  "  header: {Authorization: 'Bearer ' + pm.environment.get('adminToken')}}, (err, res) => {",
+                  "  pm.test('Saved thresholds readable', () => {",
+                  "    pm.expect(err).to.equal(null); pm.expect(res.code).to.eql(200);",
+                  "    pm.expect(res.json().version).to.eql(data.version);",
+                  "    const payload = JSON.parse(pm.environment.get('thresholdPayload'));",
+                  "    Object.keys(payload).forEach(key => pm.expect(res.json()[key]).to.eql(payload[key]));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-024 - LIFEGUARD cannot save thresholds",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/thresholds/safety-monitoring",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lifeguardToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{thresholdPayload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.sendRequest({url: pm.environment.get('baseUrl') + '/api/thresholds/safety-monitoring',",
+                  "  header: {Authorization: 'Bearer ' + pm.environment.get('adminToken')}}, (err, res) => {",
+                  "  pm.test('Rejected write preserves saved version and values', () => {",
+                  "    pm.expect(err).to.equal(null); pm.expect(res.code).to.eql(200);",
+                  "    const data = res.json();",
+                  "    pm.expect(data.version).to.eql(Number(pm.environment.get('thresholdVersionAfter')));",
+                  "    const payload = JSON.parse(pm.environment.get('thresholdPayload'));",
+                  "    Object.keys(payload).forEach(key => pm.expect(data[key]).to.eql(payload[key]));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PM-SAF-025 - Invalid thresholds rejected",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/thresholds/safety-monitoring",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{invalidThresholdPayload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const p = JSON.parse(pm.environment.get('thresholdPayload')); p.recoveryRatio = p.warningRatio; pm.variables.set('invalidThresholdPayload', JSON.stringify(p));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.sendRequest({url: pm.environment.get('baseUrl') + '/api/thresholds/safety-monitoring',",
+                  "  header: {Authorization: 'Bearer ' + pm.environment.get('adminToken')}}, (err, res) => {",
+                  "  pm.test('Rejected write preserves saved version and values', () => {",
+                  "    pm.expect(err).to.equal(null); pm.expect(res.code).to.eql(200);",
+                  "    const data = res.json();",
+                  "    pm.expect(data.version).to.eql(Number(pm.environment.get('thresholdVersionAfter')));",
+                  "    const payload = JSON.parse(pm.environment.get('thresholdPayload'));",
+                  "    Object.keys(payload).forEach(key => pm.expect(data[key]).to.eql(payload[key]));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.environment.get('baseUrl') || '';",
+          "if (!/^https?:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(base)) {",
+          "  pm.execution.skipRequest();",
+          "  throw new Error('This fixture collection requires a localhost/127.0.0.1 baseUrl, without a path or trailing slash.');",
+          "}",
+          "const match = pm.info.requestName.match(/^PM-SAF-(\\d{3})/);",
+          "if (match) {",
+          "  const n = Number(match[1]);",
+          "  if (n >= 23 && pm.environment.get('allowThresholdWrite') !== 'true') {",
+          "    pm.execution.skipRequest();",
+          "    throw new Error('Threshold writes require allowThresholdWrite=true on isolated test DB.');",
+          "  }",
+          "  const key = n <= 2 ? null : n <= 4 ? 'salesToken' :",
+          "    ((n >= 14 && n <= 20) || n === 22 || n === 24) ? 'lifeguardToken' : 'adminToken';",
+          "  if (key && !(pm.environment.get(key) || '').trim()) {",
+          "    pm.execution.skipRequest();",
+          "    throw new Error('Missing bearer token. Run optional login helper or fill role token in selected environment.');",
+          "  }",
+          "}"
+        ]
+      }
+    }
+  ]
+}

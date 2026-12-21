@@ -1,0 +1,38 @@
+$kind: http-request
+url: "{{baseUrl}}/api/alerts/{{cancelAlertId}}/cancel"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"expectedSeverity": "CRITICAL"}'
+auth:
+  type: bearer
+  credentials:
+    token: "{{lifeguardToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+
+      const data = pm.response.json();
+      pm.test('Action response', () => {
+        pm.expect(data.id).to.eql(pm.environment.get('cancelAlertId'));
+        pm.expect(data.status).to.eql('CANCELLED');
+        pm.expect(data.handledBy).to.be.a('string').and.not.empty;
+        pm.expect(data.handledAt).to.be.a('string').and.not.empty;
+      });
+
+      pm.sendRequest({
+        url: pm.environment.get('baseUrl') + '/api/alerts/' + pm.environment.get('cancelAlertId'),
+        method: 'GET', header: {Authorization: 'Bearer ' + pm.environment.get('lifeguardToken')}
+      }, (err, res) => {
+        pm.test('Read committed alert through REST', () => {
+          pm.expect(err).to.equal(null);
+          pm.expect(res.code).to.eql(200);
+          const saved = res.json();
+          pm.expect(saved.status).to.eql('CANCELLED'); pm.expect(saved.severity).to.eql('CRITICAL'); pm.expect(saved.handledBy).to.eql(data.handledBy); pm.expect(saved.incidentId).to.eql(null);
+        });
+      });
+    language: text/javascript
+order: 3000

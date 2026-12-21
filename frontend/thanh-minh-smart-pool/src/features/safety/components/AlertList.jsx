@@ -1,6 +1,7 @@
+import SafetySnapshotImage from './SafetySnapshotImage'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Image, Modal, Select, Space, Spin, Table, Tag } from 'antd'
+import { Alert, Button, Modal, Select, Space, Spin, Table, Tag } from 'antd'
 import { monitoringService } from '../services/monitoringService'
 import AlertActionButtons from './AlertActionButtons'
 import { useLiveAlertActions } from '../hooks/useLiveAlertActions'
@@ -64,7 +65,7 @@ export default function AlertList({ onDetail }) {
       {detailQuery.isPending && <Spin />}
       {detailQuery.isError && <Alert type="error" title="Không tải được chi tiết cảnh báo" action={<Button onClick={() => detailQuery.refetch()}>Thử lại</Button>} />}
       {detail && <Space orientation="vertical" style={{ width: '100%' }}>
-        {detail.imageUrl ? <Image src={detail.imageUrl} alt="Ảnh camera tại thời điểm phát hiện cảnh báo" width="100%" /> : <Alert type="warning" title="Cảnh báo cũ chưa có ảnh chụp." />}
+        {detail.imageUrl ? <SafetySnapshotImage src={detail.imageUrl} alt="Ảnh camera tại thời điểm phát hiện cảnh báo" width="100%" /> : <Alert type="warning" title="Cảnh báo cũ chưa có ảnh chụp." />}
         <span>{detail.cameraName || 'Camera'} · {detail.location} · Track {detail.trackId}</span>
         <span>{labels[detail.severity] || detail.severity} · {labels[detail.status] || detail.status}</span>
         <span>Người xử lý: {detail.handledByName || (detail.handledBy ? 'Không có thông tin người xử lý' : detail.status === 'CANCELLED' ? 'Hệ thống tự hủy' : 'Chưa xử lý')}</span>

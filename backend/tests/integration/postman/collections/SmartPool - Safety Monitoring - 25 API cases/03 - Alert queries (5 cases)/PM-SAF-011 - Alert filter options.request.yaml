@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/alerts/filters"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+
+      pm.test('Filter contract and fixture values', () => {
+        const data = pm.response.json();
+        ['areas', 'severities', 'statuses', 'cameras', 'dates'].forEach(key => pm.expect(data[key]).to.be.an('array'));
+        pm.expect(data.areas).to.include(pm.environment.get('cameraArea'));
+        pm.expect(data.severities).to.include('WARNING');
+        pm.expect(data.cameras.map(c => c.id)).to.include(pm.environment.get('cameraId'));
+      });
+    language: text/javascript
+order: 3000

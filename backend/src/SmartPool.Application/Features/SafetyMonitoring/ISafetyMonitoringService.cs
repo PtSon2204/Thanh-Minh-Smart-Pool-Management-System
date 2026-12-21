@@ -10,5 +10,6 @@ public interface ISafetyMonitoringService
     Task<RiskWriteResult> RecordAsync(RecordRiskCommand command, CancellationToken ct);
     Task<Guid?> PrepareSnapshotAsync(RecordRiskCommand command, CancellationToken ct);
     Task CompleteSnapshotAsync(Guid id, string url, CancellationToken ct);
+    Task ReplaceLocalSnapshotAsync(Guid id, string expectedUrl, string url, CancellationToken ct);
     Task CancelExpiredAsync(Guid id, DateTime expectedObservedAt, CancellationToken ct);
 }

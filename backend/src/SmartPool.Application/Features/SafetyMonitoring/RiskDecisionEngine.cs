@@ -38,69 +38,77 @@ public sealed class RiskDecisionEngine(RiskOptions options)
         // Absence never emits NORMAL or resolves an alert.
         foreach (var key in states.Where(x => timestamp - x.Value.Last > TrackRetentionSeconds).Select(x => x.Key).ToArray()) states.Remove(key);
         var decisions = new List<RiskDecision>();
-        foreach (var detection in detections.GroupBy(x => x.TrackId).Select(x => x.MaxBy(d => d.Confidence)!))
-        // Gom detection theo TrackId.
-        // Nếu một TrackId xuất hiện nhiều lần trong cùng frame,
-        // chỉ chọn detection có confidence cao nhất để tránh đếm trùng.
+        var uniqueDetections = detections.GroupBy(x => x.TrackId).Select(x => x.MaxBy(d => d.Confidence)!);
+        foreach (var detection in uniqueDetections)
         {
-            // Chỉ nhận detection hợp lệ: đúng class, confidence đạt ngưỡng,
-            // box chuẩn hóa trong [0,1], tọa độ có diện tích dương và TrackId hợp lệ.
-            // Detection không hợp lệ sẽ bị bỏ qua, không được tính là normal.
-            if (detection.Class is not ("normal" or "drowning") || !double.IsFinite(detection.Confidence) ||
-                detection.Confidence < thresholds.ConfidenceThreshold || detection.Confidence > 1 ||
-                detection.Box.Length != 4 || detection.Box.Any(x => !double.IsFinite(x) || x < 0 || x > 1) ||
-                detection.Box[2] <= detection.Box[0] || detection.Box[3] <= detection.Box[1] || string.IsNullOrWhiteSpace(detection.TrackId)) continue;
-            if (!states.TryGetValue(detection.TrackId, out var state))
-            {
-                // Bound memory on videos with rapidly changing IDs. Eviction never resolves a persisted alert.
-                if (states.Count >= MaxTrackedStates)
-                    foreach (var key in states.OrderBy(x => x.Value.Last).Take(EvictionBatchSize).Select(x => x.Key).ToArray()) states.Remove(key);
-                states[detection.TrackId] = state = new State();
-            }
-            if (timestamp <= state.Last) continue;
-            if (timestamp - state.Last > thresholds.MaxObservationGapSeconds)
-            {
-                state.Window.Clear();
-                state.CriticalSince = null;
-                state.RecoverySince = null;
-                // Retain severity and episode across a gap. Unknown is not recovery.
-            }
-            state.Last = timestamp;
-            // Sliding Window:
-            // 1. Thêm observation của frame hiện tại.
-            // 2. Loại observation cũ hơn WindowSeconds.
-            // 3. Chỉ đánh giá khi có ít nhất MinObservations.
-            // 4. Ratio = số observation drowning / tổng observation hợp lệ.
-            state.Window.Enqueue((timestamp, detection.Class == "drowning"));
-            while (state.Window.Count > 0 && timestamp - state.Window.Peek().Time > thresholds.WindowSeconds) state.Window.Dequeue();
-            if (state.Window.Count < thresholds.MinObservations) continue;
+            if (!IsValidObservation(detection, thresholds)) continue;
+            var state = GetOrCreateState(detection.TrackId);
+            if (!AppendObservation(state, detection, timestamp, thresholds)) continue;
             var ratio = state.Window.Count(x => x.Drowning) / (double)state.Window.Count;
             // Configured ratios and source-time hold durations govern escalation.
             // Resetting the hold timer never downgrades an existing critical risk.
             UpdateEscalationState(state, ratio, timestamp, thresholds);
-            // Recovery requires sustained valid observations, then a fresh episode and cooldown.
-            // Missing detections never count as recovery evidence.
-            if (ratio <= thresholds.RecoveryRatio)
-            {
-                state.RecoverySince ??= timestamp;
-                if (timestamp - state.RecoverySince >= thresholds.RecoveryHoldSeconds && state.Severity != NormalSeverity)
-                {
-                    state.Severity = "NORMAL";
-                    state.Episode = Guid.NewGuid().ToString("N");
-                    state.CooldownUntil = timestamp + thresholds.CooldownSeconds;
-                    state.CriticalSince = null;
-                }
-            }
-            else state.RecoverySince = null;
-            // Chỉ phát RiskDecision cho track đang WARNING hoặc CRITICAL.
-            // Decision chứa TrackId, Episode, Severity, Ratio, Timestamp và Box.
-            // NORMAL không tạo decision cảnh báo.
+            UpdateRecoveryState(state, ratio, timestamp, thresholds);
             if (state.Severity != NormalSeverity)
             {
                 decisions.Add(new(detection.TrackId, state.Episode, state.Severity, ratio, timestamp, detection.Box));
             }
         }
         return decisions;
+    }
+
+    private State GetOrCreateState(string trackId)
+    {
+        if (states.TryGetValue(trackId, out var state)) return state;
+        // Memory eviction never resolves a persisted alert.
+        if (states.Count >= MaxTrackedStates)
+        {
+            var oldest = states.OrderBy(x => x.Value.Last).Take(EvictionBatchSize).Select(x => x.Key).ToArray();
+            foreach (var key in oldest) states.Remove(key);
+        }
+        states[trackId] = state = new State();
+        return state;
+    }
+
+    private static bool IsValidObservation(TrackedDetection detection, RiskOptions thresholds) =>
+        !(detection.Class is not ("normal" or "drowning") || !double.IsFinite(detection.Confidence)
+          || detection.Confidence < thresholds.ConfidenceThreshold || detection.Confidence > 1
+          || detection.Box.Length != 4 || detection.Box.Any(x => !double.IsFinite(x) || x < 0 || x > 1)
+          || detection.Box[2] <= detection.Box[0] || detection.Box[3] <= detection.Box[1]
+          || string.IsNullOrWhiteSpace(detection.TrackId));
+
+    private static bool AppendObservation(State state, TrackedDetection detection, double timestamp, RiskOptions thresholds)
+    {
+        if (timestamp <= state.Last) return false;
+        if (timestamp - state.Last > thresholds.MaxObservationGapSeconds)
+        {
+            state.Window.Clear();
+            state.CriticalSince = null;
+            state.RecoverySince = null;
+            // A gap resets evidence timers, never severity or episode identity.
+        }
+        state.Last = timestamp;
+        state.Window.Enqueue((timestamp, detection.Class == "drowning"));
+        while (state.Window.Count > 0 && timestamp - state.Window.Peek().Time > thresholds.WindowSeconds)
+            state.Window.Dequeue();
+        return state.Window.Count >= thresholds.MinObservations;
+    }
+
+    private static void UpdateRecoveryState(State state, double ratio, double timestamp, RiskOptions thresholds)
+    {
+        // Only sustained valid observations confirm recovery; missing frames do not.
+        if (ratio <= thresholds.RecoveryRatio)
+        {
+            state.RecoverySince ??= timestamp;
+            if (timestamp - state.RecoverySince >= thresholds.RecoveryHoldSeconds && state.Severity != NormalSeverity)
+            {
+                state.Severity = NormalSeverity;
+                state.Episode = Guid.NewGuid().ToString("N");
+                state.CooldownUntil = timestamp + thresholds.CooldownSeconds;
+                state.CriticalSince = null;
+            }
+        }
+        else state.RecoverySince = null;
     }
 
     private static void UpdateEscalationState(State state, double ratio, double timestamp, RiskOptions thresholds)

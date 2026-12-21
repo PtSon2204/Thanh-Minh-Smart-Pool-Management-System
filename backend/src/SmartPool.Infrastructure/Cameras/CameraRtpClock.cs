@@ -23,7 +23,7 @@ internal sealed class CameraRtpClock
         else
         {
             var sourceDelta = previousSourceTimestamp.HasValue
-                ? unchecked(sourceTimestamp - previousSourceTimestamp.Value)
+                ? unchecked(sourceTimestamp - previousSourceTimestamp.Value)//cho phép wrap-around của uint
                 : uint.MaxValue;
 
             if (sourceDelta == 0 || sourceDelta > MaximumSourceDelta)

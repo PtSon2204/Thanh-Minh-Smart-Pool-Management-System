@@ -9,6 +9,7 @@ public sealed class CameraSearchValidationTests
 {
     [Theory]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [InlineData("CAM-UT-033-05", " \t ", true)]
     [InlineData("CAM-UT-033-06", "Camera demo", true)]
@@ -22,6 +23,7 @@ public sealed class CameraSearchValidationTests
 
     [Theory]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [InlineData("CAM-UT-033-01", "t", false)]
     [InlineData("CAM-UT-033-02", " t ! ", false)]
@@ -35,6 +37,7 @@ public sealed class CameraSearchValidationTests
 
     [Fact(DisplayName = "CAM-UT-034-01 | NormalizeCameraSearch_EmbeddedWhitespace_RemovesWhitespace")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-034-01")]
     public void NormalizeCameraSearch_EmbeddedWhitespace_RemovesWhitespace()
@@ -44,6 +47,7 @@ public sealed class CameraSearchValidationTests
 
     [Fact(DisplayName = "CAM-UT-035-01 | ValidateCameraSearch_NormalizedLengthAtLimit_AcceptsSearch")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-035-01")]
     public void ValidateCameraSearch_NormalizedLengthAtLimit_AcceptsSearch()
@@ -54,6 +58,7 @@ public sealed class CameraSearchValidationTests
 
     [Fact(DisplayName = "CAM-UT-036-01 | ValidateCameraSearch_LengthAboveLimit_RejectsSearch")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-036-01")]
     public void ValidateCameraSearch_LengthAboveLimit_RejectsSearch()
@@ -67,6 +72,7 @@ public sealed class CameraSearchValidationTests
     [InlineData("CAM-UT-037-02", "")]
     [InlineData("CAM-UT-037-03", " \t\n ")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Search_OmittedOrBlankApiFilter_AllowsInitialListAndReset(string testCaseId, string? search)
     {
@@ -81,6 +87,7 @@ public sealed class CameraSearchValidationTests
     [InlineData("CAM-UT-038-02", " t ! ")]
     [InlineData("CAM-UT-038-03", "%_")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task Search_InvalidInput_DoesNotReadRepositoryOrCameraStatus(string testCaseId, string search)
     {

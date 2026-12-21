@@ -19,6 +19,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "MSA-AL-IT-021-01 | AnalysisHttp_UsesAllStates_ExpiresStaleFrames_AndRetainsOnlyEightRecentIdentities"), Trait("PlanId", "CAM-06")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-021-01")]
     public async Task AnalysisHttp_UsesAllStates_ExpiresStaleFrames_AndRetainsOnlyEightRecentIdentities()
@@ -76,6 +77,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-022-01 | CancelledAlert_RearmsExactlyAtCooldownBoundary_UsingControlledClockAndFreshDbContexts"), Trait("PlanId", "RISK-09")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-022-01")]
     public async Task CancelledAlert_RearmsExactlyAtCooldownBoundary_UsingControlledClockAndFreshDbContexts()
@@ -107,6 +109,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-007-01 | ThresholdBootstrap_RefreshesASecondRunningHost_FromCommittedDatabaseVersion"), Trait("PlanId", "CFG-02")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-007-01")]
     public async Task ThresholdBootstrap_RefreshesASecondRunningHost_FromCommittedDatabaseVersion()

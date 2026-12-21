@@ -14,7 +14,8 @@ public sealed partial class CameraStreamEquipmentTests
 {
     [CameraFact(DisplayName = "CAM-ST-014-01 | SimulatorReconnect_KeepsExistingWebRtcView_AndResumesFramesWithoutNewOffer")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-014-01")]
     public async Task SimulatorReconnect_KeepsExistingWebRtcView_AndResumesFramesWithoutNewOffer()
     {
@@ -72,7 +73,8 @@ public sealed partial class CameraStreamEquipmentTests
 
     [NativeSafetyFact(DisplayName = "CAM-ST-015-01 | RealRtspSourceRestart_KeepsExistingWebRtcView_AndResumesFramesWithoutNewOffer"), Trait("PlanId", "CAM-08")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-015-01")]
     public async Task RealRtspSourceRestart_KeepsExistingWebRtcView_AndResumesFramesWithoutNewOffer()
     {
@@ -131,7 +133,8 @@ public sealed partial class CameraStreamEquipmentTests
 
     [NativeSafetyFact(DisplayName = "CAM-ST-016-01 | PairedWebRtc_SendsAnalyzedPixels_KeepsRawPreviewSeparate_WithoutSecondRtspConnection")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-016-01")]
     public async Task PairedWebRtc_SendsAnalyzedPixels_KeepsRawPreviewSeparate_WithoutSecondRtspConnection()
     {
@@ -158,7 +161,7 @@ public sealed partial class CameraStreamEquipmentTests
         while (root != null && !File.Exists(Path.Combine(root.FullName, "README.md")))
             root = root.Parent;
         Assert.NotNull(root);
-        var monitoring = Options.Create(new MonitoringOptions { Enabled = true, PythonPath = Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON")!, WorkerPath = Path.Combine(root.FullName, "backend", "ai", "worker.py"), ModelPath = Path.Combine(root.FullName, "model", "best.onnx") });
+        var monitoring = Options.Create(new MonitoringOptions { Enabled = true, PythonPath = Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON")!, WorkerPath = Path.Combine(root.FullName, "backend", "ai", "worker.py"), ModelPath = Path.Combine(root.FullName, "model", "V7_best.onnx") });
         Assert.True(monitoring.Value.Configured);
         var analysis = new CameraAnalysisState(cameras, monitoring);
         var analyzedPixels = cameras.GetFrame(redId)!;

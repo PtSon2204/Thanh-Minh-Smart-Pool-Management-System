@@ -13,6 +13,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "MSA-HI-IT-003-01 | CriticalAcknowledgement_CreatesPendingIncident_AndPreservesHandledAlert")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-003-01")]
     public async Task CriticalAcknowledgement_CreatesPendingIncident_AndPreservesHandledAlert()
@@ -60,6 +61,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("CAM-IT-001-03", " ar ea A ", 1)]
     [InlineData("CAM-IT-001-04", "ca.*", 0)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task CameraSearch_ApiFiltersNameOrLocationAndReportsMatchingCount(string testCaseId, string search, int expected)
     {
@@ -92,6 +94,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("CAM-IT-002-02", " t ! ")]
     [InlineData("CAM-IT-002-03", "%_")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task CameraSearch_ApiRejectsTooShortOrSpecialCharacterOnlyInput(string testCaseId, string search)
     {
@@ -117,6 +120,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-009-01 | GetAlertFilterOptions_HandledWarning_ReturnsStoredOptions")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-009-01")]
     public async Task GetAlertFilterOptions_HandledWarning_ReturnsStoredOptions()
@@ -152,6 +156,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-010-01 | ListAlerts_HandledWarning_ReturnsHandlerProfile")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-010-01")]
     public async Task ListAlerts_HandledWarning_ReturnsHandlerProfile()
@@ -190,6 +195,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("CAM-IT-003-03", "no matching camera", 0)]
     [InlineData("CAM-IT-003-04", "a.*", 0)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task SearchCameras_NameOrLocationQuery_ReturnsMatchingRows(string testCaseId, string search, int expected)
     {
@@ -209,6 +215,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CAM-IT-004-01 | GetAlertFilterOptions_MultipleCameras_ReturnsStoredValuesAndVietnamDate")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-IT-004-01")]
     public async Task GetAlertFilterOptions_MultipleCameras_ReturnsStoredValuesAndVietnamDate()
@@ -229,6 +236,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-011-01 | ListAlerts_CombinedFilters_AppliesBeforePagination")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-011-01")]
     public async Task ListAlerts_CombinedFilters_AppliesBeforePagination()
@@ -244,6 +252,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-012-01 | ListAlerts_MismatchedArea_ReturnsEmptyPage")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-012-01")]
     public async Task ListAlerts_MismatchedArea_ReturnsEmptyPage()
@@ -257,6 +266,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-013-01 | ListAlerts_FromTimeAfterObservation_ExcludesOlderAlert")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-013-01")]
     public async Task ListAlerts_FromTimeAfterObservation_ExcludesOlderAlert()
@@ -284,6 +294,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-014-01 | GetAlert_UnhandledWarning_HasNoHandlerName")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-014-01")]
     public async Task GetAlert_UnhandledWarning_HasNoHandlerName()
@@ -298,6 +309,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-015-01 | GetAlert_HandledWarning_UsesProfileName")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-015-01")]
     public async Task GetAlert_HandledWarning_UsesProfileName()
@@ -314,6 +326,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-AL-IT-016-01 | GetAlert_HandlerProfileRemoved_FallsBackToUsername")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-016-01")]
     public async Task GetAlert_HandlerProfileRemoved_FallsBackToUsername()

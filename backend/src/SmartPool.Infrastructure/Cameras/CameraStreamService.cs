@@ -11,11 +11,12 @@ using SmartPool.Infrastructure.SafetyMonitoring;
 
 namespace SmartPool.Infrastructure.Cameras;
 
-public sealed class CameraStreamService(CameraService cameras, IOptions<CameraOptions> options, CameraAnalysisState? analysis = null) : BackgroundService, ICameraStreamService
+public sealed class CameraStreamService(CameraService cameras, IOptions<CameraOptions> options,
+    CameraAnalysisState? analysis = null, ICameraFrameSource? decodedFrames = null) : BackgroundService, ICameraStreamService
 {
     private readonly SemaphoreSlim gate = new(1);
     private readonly PortRange ports = new(options.Value.WebRtc.PortRangeStart, options.Value.WebRtc.PortRangeEnd);
-    private readonly Dictionary<(Guid CameraId, bool Analysis), IWebRtcVideoSource> sources = [];
+    private readonly Dictionary<(Guid CameraId, bool Analysis, bool Transcoded), IWebRtcVideoSource> sources = [];
     private readonly Dictionary<Guid, Viewer> viewers = [];
 
     private sealed class Viewer(Guid equipmentId, string owner, IWebRtcVideoSource source, RTCPeerConnection peer, bool annotated)
@@ -98,6 +99,10 @@ public sealed class CameraStreamService(CameraService cameras, IOptions<CameraOp
             }
             catch { throw new CameraConnectionException("InvalidOffer", "Thông tin khởi tạo WebRTC không hợp lệ."); }
             var settings = options.Value.WebRtc;
+            var cameraStatus = cameras.GetStatus(equipmentId);
+            var sourceProfile = cameraStatus.H264ProfileLevelId ?? "42e01f";
+            var passthrough = cameraStatus.SmoothPlayback && CameraH264Profile.CanReceive(offer.Sdp, sourceProfile);
+            var sendProfile = passthrough ? sourceProfile : "42e01f";
             var peer = new RTCPeerConnection(new RTCConfiguration
             {
                 X_BindAddress = string.IsNullOrWhiteSpace(settings.BindAddress) ? null : IPAddress.Parse(settings.BindAddress),
@@ -108,15 +113,19 @@ public sealed class CameraStreamService(CameraService cameras, IOptions<CameraOp
             try
             {
                 peer.addTrack(new MediaStreamTrack(new VideoFormat(VideoCodecsEnum.H264, 96, 90000,
-                    "packetization-mode=1;profile-level-id=42e01f;level-asymmetry-allowed=1"), MediaStreamStatusEnum.SendOnly));
+                    $"packetization-mode=1;profile-level-id={sendProfile};level-asymmetry-allowed=1"), MediaStreamStatusEnum.SendOnly));
                 if (peer.setRemoteDescription(new RTCSessionDescriptionInit { type = RTCSdpType.offer, sdp = offer.Sdp }) != SetDescriptionResultEnum.OK)
                     throw new CameraConnectionException("InvalidOffer", "Không thể kết nối đến camera");
-                var paired = offer.Analysis && (!offer.Smooth || !cameras.GetStatus(equipmentId).SmoothPlayback);
-                var sourceKey = (equipmentId, paired);
+                // RTP-capable viewers must not wait for AI, including H.265 cameras.
+                // Hosts without the shared decoder retain the existing paired fallback.
+                var paired = offer.Analysis && (!offer.Smooth || !passthrough && decodedFrames == null);
+                var sourceKey = (equipmentId, paired, !paired && !passthrough);
                 if (!sources.TryGetValue(sourceKey, out var source))
                 {
                     source = paired ? new CameraAnalysisVideoSource(analysis!, equipmentId, options.Value)
-                        : new CameraWebRtcSource(cameras, equipmentId, options.Value);
+                        : !passthrough && decodedFrames != null
+                            ? new CameraDecodedVideoSource(decodedFrames, equipmentId, options.Value)
+                            : new CameraWebRtcSource(cameras, equipmentId, options.Value, passthrough, sendProfile);
                     sources.Add(sourceKey, source);
                 }
                 viewer = new Viewer(equipmentId, owner, source, peer, paired);
@@ -178,8 +187,8 @@ public sealed class CameraStreamService(CameraService cameras, IOptions<CameraOp
             if (!viewers.TryGetValue(viewId, out var viewer) || viewer.EquipmentId != equipmentId || viewer.Owner != owner) return;
             viewers.Remove(viewId);
             closed = viewer;
-            if (!viewers.Values.Any(x => x.EquipmentId == equipmentId && x.Annotated == viewer.Annotated))
-                sources.Remove((equipmentId, viewer.Annotated), out unused);
+            if (!viewers.Values.Any(x => ReferenceEquals(x.Source, viewer.Source)))
+                sources.Remove(sources.First(x => ReferenceEquals(x.Value, viewer.Source)).Key, out unused);
         }
         finally { gate.Release(); }
         closed.Close();

@@ -6,7 +6,7 @@ parser=argparse.ArgumentParser();parser.add_argument('--case');parser.add_argume
 args=parser.parse_args()
 cases=[c for c in json.loads((Path(__file__).parent/'catalog.json').read_text(encoding='utf-8'))['cases'] if c['framework']=='unittest' and (not args.case or c['id']==args.case)]
 if not cases:raise SystemExit('No registered Python case selected')
-sys.path.insert(0,str(root/'backend/ai'))
+sys.path.insert(0,str(root/'backend/tests/ai/unit'))
 import test_tracking
 by_method={c['method']:c['id'] for c in cases};results=[]
 class Result(unittest.TextTestResult):

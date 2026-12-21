@@ -7,13 +7,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SmartPool.Infrastructure.Persistence.DbContext;
 using SmartPool.Infrastructure.SafetyMonitoring;
+using SmartPool.Application.Features.SafetyMonitoring;
 
 namespace SmartPool.IntegrationTests.SafetyMonitoring;
 
 public sealed partial class SafetyMonitoringTests
 {
-    [Fact(DisplayName = "SC-IT-013-01 | UploadedSnapshot_DbCommitFailure_PreservesDurableUrl_AndRestartDoesNotUploadAgain"), Trait("PlanId", "IMG-04")]
+    [Fact(DisplayName = "SC-IT-013-01 | RemoteImageUpdate_DbCommitFailure_PreservesLocalAlert_AndRestartDoesNotUploadAgain"), Trait("PlanId", "IMG-04")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-013-01")]
     public async Task UploadedSnapshot_DbCommitFailure_PreservesDurableUrl_AndRestartDoesNotUploadAgain()
@@ -42,10 +44,12 @@ public sealed partial class SafetyMonitoringTests
                 pending = Assert.Single(queue.PendingFiles());
                 await EventuallyAsync(async () => (await queue.ReadAsync(pending, default)).Attempts >= 1);
                 var durable = await queue.ReadAsync(pending, default);
-                Assert.Equal("https://example.test/remote-commit.jpg", durable.Command.ImageUrl);
+                Assert.Equal("https://example.test/remote-commit.jpg", durable.UploadedUrl);
+                Assert.True(durable.AlertRecorded);
+                Assert.True(LocalSnapshotUrl.IsValid(durable.Command.ImageUrl));
                 Assert.Equal(1, Volatile.Read(ref calls));
                 await using var verify = new SmartPoolDbContext(options);
-                Assert.Empty(await verify.Warnings.ToListAsync());
+                Assert.Equal(durable.Command.ImageUrl, (await verify.Warnings.SingleAsync()).ImageUrl);
                 Assert.Empty(await verify.Incidents.ToListAsync());
             }
             finally
@@ -78,6 +82,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "SC-IT-014-01 | SnapshotUpload_ThirtySecondTimeout_DefersDurableJob_WhileAnotherEpisodeCommits"), Trait("PlanId", "IMG-05")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-014-01")]
     public async Task SnapshotUpload_ThirtySecondTimeout_DefersDurableJob_WhileAnotherEpisodeCommits()
@@ -117,11 +122,15 @@ public sealed partial class SafetyMonitoringTests
             await aborted.Task.WaitAsync(TimeSpan.FromSeconds(40));
             await EventuallyAsync(async () => (await queue.ReadAsync(pending, default)).Attempts >= 1);
             var deferred = await queue.ReadAsync(pending, default);
-            Assert.Null(deferred.Command.ImageUrl);
+            Assert.True(deferred.AlertRecorded);
+            Assert.True(LocalSnapshotUrl.IsValid(deferred.Command.ImageUrl));
             Assert.True(deferred.NextAttemptAt > DateTimeOffset.UtcNow);
             Assert.True(File.Exists(pending));
             await using var verify = new SmartPoolDbContext(options);
-            Assert.Equal("https://example.test/fast-upload.jpg", (await verify.Warnings.AsNoTracking().SingleAsync()).ImageUrl);
+            var warnings = await verify.Warnings.AsNoTracking().ToListAsync();
+            Assert.Equal(2, warnings.Count);
+            Assert.Contains(warnings, x => x.ImageUrl == deferred.Command.ImageUrl);
+            Assert.Contains(warnings, x => x.ImageUrl == "https://example.test/fast-upload.jpg");
             Assert.Empty(await verify.Incidents.ToListAsync());
         }
         finally

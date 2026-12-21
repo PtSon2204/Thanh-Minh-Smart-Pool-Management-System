@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using SmartPool.API.Authorization;
 using SmartPool.Application.Features.SafetyMonitoring;
 using SmartPool.Application.Interfaces.Services;
@@ -20,6 +22,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-01 | LiveRisk_OperatorAndNonOperatorSessions_ReceiveOnlyAuthorizedPopups")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Acceptance")]
     [Trait("TestCaseId", "RT-AT-001-01-01")]
     [Trait("PlanId", "UI-01")]
@@ -27,21 +30,24 @@ public sealed partial class SafetyMonitoringTests
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-02 | LiveRisk_DelayedWarningResponse_PreservesCriticalEscalation")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "RT-AT-001-01-02")]
     [Trait("PlanId", "UI-01")]
     public async Task LiveRisk_DelayedWarningResponse_PreservesCriticalEscalation() => await RunBrowserEdgeScenarioAsync(false, scenario: "stale-http");
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-03 | LiveRisk_RefreshedThenSilent_UsesTenSecondFallbackExpiry")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "RT-AT-001-01-03")]
     [Trait("PlanId", "UI-02")]
     public async Task LiveRisk_RefreshedThenSilent_UsesTenSecondFallbackExpiry() => await RunBrowserEdgeScenarioAsync(false, scenario: "expiry");
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-04 | LiveRisk_AnotherOperatorViewsCamera_PreservesSharedAlertAndLivePixels")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "RT-AT-001-01-04")]
     [Trait("PlanId", "UI-03")]
     [Trait("PlanId", "UI-04")]
@@ -49,41 +55,47 @@ public sealed partial class SafetyMonitoringTests
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-05 | AcknowledgedIncident_RebroadcastAfterRemount_DoesNotRepeatSpeech")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-65")]
+    [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "RT-AT-001-01-05")]
     [Trait("PlanId", "UI-06")]
     public async Task AcknowledgedIncident_RebroadcastAfterRemount_DoesNotRepeatSpeech() => await RunBrowserEdgeScenarioAsync(false, scenario: "speech");
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-06 | AcknowledgeIncident_WithoutSpeechApi_StillCommits")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-65")]
+    [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "RT-AT-001-01-06")]
     [Trait("PlanId", "UI-06")]
     public async Task AcknowledgeIncident_WithoutSpeechApi_StillCommits() => await RunBrowserEdgeScenarioAsync(false, scenario: "no-speech");
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-07 | LiveRisk_HubUnavailable_RecoversByPollingAndRequiresSeverityReview")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "RT-AT-001-01-07")]
     [Trait("PlanId", "RT-02")]
     public async Task LiveRisk_HubUnavailable_RecoversByPollingAndRequiresSeverityReview() => await RunBrowserEdgeScenarioAsync(false, scenario: "reconnect");
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-08 | CameraView_LogoutThenLogin_ReleasesViewAndResubscribes")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "RT-AT-001-01-08")]
     [Trait("PlanId", "UI-05")]
     public async Task CameraView_LogoutThenLogin_ReleasesViewAndResubscribes() => await RunBrowserEdgeScenarioAsync(false, scenario: "logout");
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-09 | ManualRescue_HttpAndHubEcho_StartsOneAlarmAndTimesOut")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-66")]
+    [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "RT-AT-001-01-09")]
     [Trait("PlanId", "MAN-04")]
     public async Task ManualRescue_HttpAndHubEcho_StartsOneAlarmAndTimesOut() => await RunBrowserEdgeScenarioAsync(false, scenario: "manual-timeout");
 
     [SafetyReportBrowserFact(DisplayName = "RT-AT-001-01-10 | ManualRescue_NetworkUnavailable_ShowsUnsavedAlarmAndAllowsStop")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Acceptance")]
     [Trait("TestCaseId", "RT-AT-001-01-10")]
     [Trait("PlanId", "MAN-04")]
@@ -91,23 +103,17 @@ public sealed partial class SafetyMonitoringTests
 
     [SafetyReportBrowserFact(DisplayName = "CAM-AT-001-01 | RealBrowser_OverlayMetadata_UsesDecodedRtpAndRejectsStaleSessionGeometry")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "CAM-AT-001-01")]
     public async Task RealBrowser_OverlayMetadata_UsesDecodedRtpAndRejectsStaleSessionGeometry() => await RunBrowserEdgeScenarioAsync(true);
 
     [SafetyReportBrowserFact(DisplayName = "MSA-AL-AT-002-01 | RealBrowser_AlertList_ActionsFollowOwnLiveEpisode_AfterPopupDismissal")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "MSA-AL-AT-002-01")]
     public async Task RealBrowser_AlertList_ActionsFollowOwnLiveEpisode_AfterPopupDismissal() => await RunBrowserEdgeScenarioAsync(false, listActionsOnly: true);
-
-    private sealed class BrowserEpisodeAnalysisReader(Func<CameraAnalysisDto?> current) : ICameraAnalysisReader
-    {
-        public CameraAnalysisDto Get(Guid id) => current() is { } value && value.CameraId == id
-            ? value with { ServerTime = DateTimeOffset.UtcNow }
-            : new("NotConfigured", null, null, null, []);
-        public byte[]? Frame(Guid id, string frameId) => null;
-    }
 
     private async Task RunBrowserEdgeScenarioAsync(bool overlayOnly, bool listActionsOnly = false, string? scenario = null)
     {
@@ -115,18 +121,26 @@ public sealed partial class SafetyMonitoringTests
         source.UseRealtimeClock = true;
         var liveId = cameraId;
         RecordRiskCommand? currentRisk = null;
-        CameraAnalysisDto? currentAnalysis = null;
         await using var app = await ApiAsync(simulator: new Uri(source.Url), configureTestServices: services => {
-            if (listActionsOnly) services.AddSingleton<ICameraAnalysisReader>(new BrowserEpisodeAnalysisReader(() => currentAnalysis));
+            // Substitute inference, retaining the real analysis state, expiry
+            // worker, HTTP reader, broadcaster and PostgreSQL persistence.
+            foreach (var descriptor in services.Where(x => x.ServiceType == typeof(IHostedService)
+                && x.ImplementationType == typeof(LiveMonitoringWorker)).ToArray()) services.Remove(descriptor);
+            services.PostConfigure<MonitoringOptions>(settings => {
+                settings.Enabled = true;
+                settings.PythonPath = settings.WorkerPath = settings.ModelPath = typeof(CameraAnalysisState).Assembly.Location;
+            });
         }, configureTestRoutes: host => {
-            host.MapPost("/test/edge/risk/{severity}", async (string severity, string episode, ISafetyMonitoringService service) => {
+            host.MapPost("/test/edge/risk/{severity}", async (string severity, string episode, ISafetyMonitoringService service, CameraAnalysisState state) => {
                 var command = Event(severity, episode: episode) with { CameraId = liveId };
+                state.Set(liveId, Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow, [command.Decision],
+                    [0xff, 0xd8, 0xff, 0xd9], activeRiskTrackIds: [command.Decision.TrackId]);
                 var result = await service.RecordAsync(command, default);
                 currentRisk = command;
                 return result;
             })
                 .RequireAuthorization(AuthorizationPolicies.SafetyOperators);
-            host.MapPost("/test/edge/camera/{kind}", async (string kind, INotificationService notifications) => {
+            host.MapPost("/test/edge/camera/{kind}", async (string kind, INotificationService notifications, CameraAnalysisState state) => {
                 var now = DateTimeOffset.UtcNow;
                 RiskDecision[] risks = (kind is "present" or "new-episode" or "other-track") && currentRisk != null
                     ? [currentRisk.Decision with {
@@ -136,7 +150,11 @@ public sealed partial class SafetyMonitoringTests
                     Guid.NewGuid().ToString("N"), now, now, risks) {
                     CameraId = kind == "other" ? Guid.NewGuid() : liveId,
                     ActiveRiskTrackIds = risks.Select(risk => risk.TrackId).ToArray(), DisplayRisks = risks };
-                if (metadata.CameraId == liveId) currentAnalysis = metadata;
+                if (metadata.CameraId == liveId) {
+                    if (kind == "offline") state.Remove(liveId);
+                    else state.Set(liveId, metadata.FrameId!, now, risks, [0xff, 0xd8, 0xff, 0xd9],
+                        activeRiskTrackIds: metadata.ActiveRiskTrackIds, displayRisks: risks);
+                }
                 await notifications.SendToGroupAsync($"camera-analysis_{liveId:N}", "camera_analysis", metadata);
                 return Results.Ok();
             }).RequireAuthorization(AuthorizationPolicies.SafetyOperators);

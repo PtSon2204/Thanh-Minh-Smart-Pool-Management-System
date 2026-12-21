@@ -1,0 +1,32 @@
+$kind: http-request
+url: "{{baseUrl}}/api/cameras?CameraId={{cameraId}}&Area={{cameraArea}}&Status=Active&Page=1&PageSize=4"
+method: GET
+queryParams:
+  CameraId: "{{cameraId}}"
+  Area: "{{cameraArea}}"
+  Status: Active
+  Page: "1"
+  PageSize: "4"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test("Paged response contract", () => {
+        pm.expect(data.items).to.be.an('array');
+        pm.expect(data.totalCount).to.be.a('number');
+        pm.expect(data.pageIndex).to.eql(1);
+      });
+      pm.test('Exactly the seeded camera', () => {
+        pm.expect(data.totalCount).to.eql(1);
+        pm.expect(data.items).to.have.lengthOf(1);
+        pm.expect(data.items[0].id).to.eql(pm.environment.get('cameraId'));
+        pm.expect(data.items[0].location).to.eql(pm.environment.get('cameraArea'));
+        pm.expect(data.items[0].status).to.eql('Active');
+      });
+    language: text/javascript
+order: 2000

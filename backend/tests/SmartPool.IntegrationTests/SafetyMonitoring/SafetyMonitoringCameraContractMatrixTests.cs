@@ -24,6 +24,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("CAM-IT-007-05", "Capacity", 503)]
     [InlineData("CAM-IT-007-06", "AuthenticationFailed", 422)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task CameraHttpFailureMatrix_MapsConnectionFailures_WithoutPersistingRejectedEquipment(string testCaseId, string code, int status)
     {
@@ -56,7 +57,8 @@ public sealed partial class SafetyMonitoringTests
 
     [NativeSafetyFact(DisplayName = "CAM-ST-020-01 | CameraHttpViewOwnership_AllowsBothOperators_AndWrongOwnerDeleteDoesNotCloseTheView"), Trait("PlanId", "CAM-04")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-020-01")]
     public async Task CameraHttpViewOwnership_AllowsBothOperators_AndWrongOwnerDeleteDoesNotCloseTheView()
     {

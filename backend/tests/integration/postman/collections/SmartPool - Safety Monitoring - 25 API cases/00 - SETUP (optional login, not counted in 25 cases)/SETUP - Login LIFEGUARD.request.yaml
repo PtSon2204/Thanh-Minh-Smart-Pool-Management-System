@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"identifier": "{{lifeguardIdentifier}}", "password": "{{lifeguardPassword}}"}'
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      if (!pm.environment.get('lifeguardIdentifier') || !pm.environment.get('lifeguardPassword')) {
+        throw new Error('Set local lifeguardIdentifier/lifeguardPassword, or paste lifeguardToken and skip SETUP folder.');
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test('Correct role and usable token', () => {
+        pm.expect(data.accessToken).to.be.a('string').and.not.empty;
+        const roles = (data.roles || []).concat(data.role || '').map(x => x.toUpperCase());
+        pm.expect(roles).to.include('LIFEGUARD');
+        pm.expect(data.mustChangePassword).not.to.eql(true);
+      });
+      if (data.accessToken && !data.mustChangePassword) pm.environment.set('lifeguardToken', data.accessToken);
+    language: text/javascript
+order: 2000

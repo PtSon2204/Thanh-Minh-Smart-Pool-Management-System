@@ -13,6 +13,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "MSA-AL-IT-032-01 | StagingWorker_RetainsAcceptedWarningDuringDiskPressure_AndUsesCriticalReserve"), Trait("PlanId", "IMG-03")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-032-01")]
     public async Task StagingWorker_RetainsAcceptedWarningDuringDiskPressure_AndUsesCriticalReserve()
@@ -65,6 +66,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "SC-IT-015-01 | SnapshotConsumers_ProcessIndependentDurableJobs_DespiteMalformedNeighbor_WithoutDuplicates"), Trait("PlanId", "IMG-05")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-015-01")]
     public async Task SnapshotConsumers_ProcessIndependentDurableJobs_DespiteMalformedNeighbor_WithoutDuplicates()
@@ -117,6 +119,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-009-01 | SavedThresholds_ApplyToExistingEngine_WithoutResettingEpisodeOrObservationWindow"), Trait("PlanId", "CFG-02")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-009-01")]
     public async Task SavedThresholds_ApplyToExistingEngine_WithoutResettingEpisodeOrObservationWindow()

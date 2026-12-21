@@ -1,0 +1,162 @@
+[
+  {
+    "id": "TC-AISR-001",
+    "title": "– Human supervision of AI-generated danger alerts",
+    "given": "AI monitoring is active and a potential drowning-risk situation is observed.",
+    "when": "The AI generates a danger alert.",
+    "expected": "The alert is presented as an AI-generated risk indication requiring human verification rather than a confirmed drowning event.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-002",
+    "title": "– Prevention of autonomous drowning confirmation",
+    "given": "A CRITICAL alert remains unverified by authorized staff.",
+    "when": "AI continues detecting sustained dangerous behavior.",
+    "expected": "The system does not autonomously represent the event as a human-confirmed drowning incident.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-003",
+    "title": "– Recent camera frame prioritization under processing backlog",
+    "given": "An active RTSP stream produces frames faster than the AI pipeline can process them.",
+    "when": "A temporary inference backlog occurs.",
+    "expected": "Recent camera frames are prioritized over obsolete queued frames according to the actual frame-processing policy.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-004",
+    "title": "– Monitoring freshness after temporary processing interruption",
+    "given": "Camera frames continue arriving during a temporary inference interruption.",
+    "when": "AI processing resumes.",
+    "expected": "Recent observations are prioritized and outdated observations are not presented as current analysis.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-005",
+    "title": "– Distinction between unavailable analysis and normal observations",
+    "given": "The camera is active and AI monitoring is available.",
+    "when": "AI inference becomes unavailable.",
+    "expected": "Unavailable analysis is distinguishable from a valid NORMAL observation.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-006",
+    "title": "– Stale AI analysis identification",
+    "given": "The system has previously received valid NORMAL analysis.",
+    "when": "Fresh observations stop arriving beyond the implemented freshness limit.",
+    "expected": "Previous NORMAL observations are not presented as current evidence of swimmer safety. Stale analysis is distinguishable from current valid analysis.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-007",
+    "title": "– Camera disconnection safety",
+    "given": "A camera is actively monitored.",
+    "when": "The RTSP connection is interrupted.",
+    "expected": "Loss of camera analysis is represented as unavailable or stale rather than evidence of normal swimming.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-008",
+    "title": "– Tracking loss during an active WARNING risk episode",
+    "given": "A tracked swimmer has an active WARNING risk episode.",
+    "when": "The swimmer's tracking observations are lost.",
+    "expected": "Tracking loss alone does not constitute evidence of recovery or a return to NORMAL.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-009",
+    "title": "– Tracking loss during an active CRITICAL risk episode",
+    "given": "A tracked swimmer has an active CRITICAL risk episode.",
+    "when": "The swimmer disappears from tracking results.",
+    "expected": "The system does not infer swimmer recovery solely from missing tracking observations.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-010",
+    "title": "– Safety of recovery decisions after tracking interruption",
+    "given": "A swimmer has an existing risk episode followed by a tracking interruption.",
+    "when": "Tracking resumes and new observations become available.",
+    "expected": "Any recovery decision is supported by valid recovery observations satisfying the configured recovery conditions rather than by the tracking interruption itself.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-011",
+    "title": "– Human control over alert verification",
+    "given": "An AI-generated alert is awaiting verification.",
+    "when": "Authorized staff review the alert and determine the appropriate response.",
+    "expected": "Human staff retain control over alert verification and rescue decisions. AI predictions do not replace human judgment.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-012",
+    "title": "– Human control over rescue initiation",
+    "given": "A potential danger situation requires human assessment.",
+    "when": "Authorized staff determine that rescue is appropriate.",
+    "expected": "Staff can initiate the rescue response without requiring the AI to autonomously confirm drowning.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-013",
+    "title": "– Class-specific model precision reporting",
+    "given": "V7 and a held-out labelled image dataset are available.",
+    "when": "Model evaluation is performed or existing evaluation artifacts are independently verified.",
+    "expected": "Precision is reported separately for the Normal and Drowning classes.",
+    "priority": "High"
+  },
+  {
+    "id": "TC-AISR-014",
+    "title": "– Class-specific model recall reporting",
+    "given": "V7 and a held-out labelled image dataset are available.",
+    "when": "Model evaluation is performed or existing evaluation artifacts are independently verified.",
+    "expected": "Recall is reported separately for the Normal and Drowning classes.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-015",
+    "title": "– Class-specific average precision reporting",
+    "given": "Ground-truth bounding boxes and model predictions are available.",
+    "when": "Average Precision is calculated or existing results are verified.",
+    "expected": "AP is reported separately for each class with the applicable IoU evaluation settings identified.",
+    "priority": "High"
+  },
+  {
+    "id": "TC-AISR-016",
+    "title": "– Class-specific false negative reporting",
+    "given": "A held-out labelled dataset contains Normal and Drowning instances.",
+    "when": "Model predictions are compared with ground truth.",
+    "expected": "False negatives are reported for each class, including missed and misclassified instances according to documented matching rules.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-017",
+    "title": "– Held-out evaluation dataset integrity",
+    "given": "Training, validation and test dataset manifests are available.",
+    "when": "The final evaluation dataset is reviewed.",
+    "expected": "Reported held-out evaluation results are derived from data excluded from model training, and dataset separation is documented.",
+    "priority": "High"
+  },
+  {
+    "id": "TC-AISR-018",
+    "title": "– Prevention of misleading event-level accuracy reporting",
+    "given": "Unlabelled videos and AI-generated predictions are available.",
+    "when": "Video evaluation results are generated.",
+    "expected": "Predictions and alert counts are not reported as event-level Accuracy, Precision, Recall or false negative rates without ground truth.",
+    "priority": "Critical"
+  },
+  {
+    "id": "TC-AISR-019",
+    "title": "– AI risk confidence evaluation reporting integrity",
+    "given": "Unlabelled videos are evaluated using multiple risk confidence thresholds.",
+    "when": "Observation counts and alert episode counts are compared.",
+    "expected": "The report distinguishes prediction statistics from validated detection accuracy and does not claim an optimal event-level threshold without supporting ground truth.",
+    "priority": "High"
+  },
+  {
+    "id": "TC-AISR-020",
+    "title": "– Transparency of AI detection limitations",
+    "given": "AI monitoring documentation and relevant user-facing information are available.",
+    "when": "AI capabilities and limitations are reviewed.",
+    "expected": "The system is described as a human-supervised safety assistance tool without guaranteeing detection of every drowning event.",
+    "priority": "Critical"
+  }
+]

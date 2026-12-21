@@ -1,0 +1,15 @@
+{
+  "captured_utc": "2026-12-11T17:49:58.022406+00:00",
+  "python": "3.11.7 (tags/v3.11.7:fa7a6f2, Dec  4 2023, 19:24:49) [MSC v.1937 64 bit (AMD64)]",
+  "dotnet": "8.0.425 [C:\\Program Files\\dotnet\\sdk]\n11.0.100 [C:\\Program Files\\dotnet\\sdk]",
+  "node": "v24.16.0",
+  "packages": {
+    "numpy": "2.3.5",
+    "onnxruntime": "1.29.0",
+    "onnxruntime-directml": "1.24.4",
+    "ultralytics": "8.4.153",
+    "scipy": "1.17.1"
+  },
+  "ffmpeg": "ffmpeg version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+  "ffprobe": "ffprobe version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+}

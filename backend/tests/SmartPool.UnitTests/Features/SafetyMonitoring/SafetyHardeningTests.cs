@@ -13,6 +13,7 @@ public sealed class SafetyHardeningTests
 {
     [Fact(DisplayName = "CAM-UT-039-01 | SelectLiveCamera_ConnectedCandidate_TakesPriorityOverOfflineWorker")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-039-01")]
     public void SelectLiveCamera_ConnectedCandidate_TakesPriorityOverOfflineWorker()
@@ -31,6 +32,7 @@ public sealed class SafetyHardeningTests
 
     [Fact(DisplayName = "CAM-UT-040-01 | SelectLiveCamera_DisconnectedWithinGrace_RetainsWorker")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-040-01")]
     public void SelectLiveCamera_DisconnectedWithinGrace_RetainsWorker()
@@ -49,6 +51,7 @@ public sealed class SafetyHardeningTests
 
     [Fact(DisplayName = "CAM-UT-041-01 | SelectLiveCamera_DisconnectedBeyondGrace_ReleasesSlot")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-041-01")]
     public void SelectLiveCamera_DisconnectedBeyondGrace_ReleasesSlot()
@@ -67,6 +70,7 @@ public sealed class SafetyHardeningTests
 
     [Fact(DisplayName = "CAM-UT-042-01 | ConnectedWorkers_AreStableWhenOtherConnectedCamerasCompeteForCapacity")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-042-01")]
     public void ConnectedWorkers_AreStableWhenOtherConnectedCamerasCompeteForCapacity()
@@ -80,6 +84,7 @@ public sealed class SafetyHardeningTests
 
     [Fact(DisplayName = "SC-UT-014-01 | ThresholdSnapshots_NeverMixTwoConcurrentVersions")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "SC-UT-014-01")]
     public async Task ThresholdSnapshots_NeverMixTwoConcurrentVersions()
@@ -116,7 +121,8 @@ public sealed class SafetyHardeningTests
 
     [Fact(DisplayName = "SC-UT-015-01 | StageAcceptedWarning_DiskFullThenAvailable_PreservesUntilDurable")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-UT-015-01")]
     public async Task StageAcceptedWarning_DiskFullThenAvailable_PreservesUntilDurable()
     {
@@ -156,6 +162,7 @@ public sealed class SafetyHardeningTests
 
     [Fact(DisplayName = "SC-UT-015-02 | StageSnapshots_WarningRamFull_ReservesCriticalCapacity")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "SC-UT-015-02")]
     public async Task StageSnapshots_WarningRamFull_ReservesCriticalCapacity()

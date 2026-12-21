@@ -14,7 +14,8 @@ public sealed class SnapshotDispatchTests
 {
     [Fact(DisplayName = "SC-UT-017-01 | SlowWarnings_LeaveCapacityForEscalationOfTheSameEpisode")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-UT-017-01")]
     public async Task SlowWarnings_LeaveCapacityForEscalationOfTheSameEpisode()
     {
@@ -80,7 +81,8 @@ public sealed class SnapshotDispatchTests
 
     [Fact(DisplayName = "SC-UT-018-01 | SlowEpisode_DoesNotBlockOtherCameras_AndDuplicateEpisodeIsNotUploadedConcurrently")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-UT-018-01")]
     public async Task SlowEpisode_DoesNotBlockOtherCameras_AndDuplicateEpisodeIsNotUploadedConcurrently()
     {

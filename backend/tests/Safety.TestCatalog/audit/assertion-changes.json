@@ -1,0 +1,184 @@
+[
+  {
+    "id": "CAM-ST-017-01",
+    "removed": [],
+    "added": [
+      "Assert.Equal(3, byLocation.RootElement.GetProperty(\"totalCount\").GetInt32())",
+      "Assert.Equal(ids.OrderBy(x => x), byLocation.RootElement.GetProperty(\"items\").EnumerateArray()\r\n                .Select(x => x.GetProperty(\"id\").GetGuid()).OrderBy(x => x))",
+      "Assert.Equal(1, byName.RootElement.GetProperty(\"totalCount\").GetInt32())",
+      "Assert.Equal(ids[1], Assert.Single(byName.RootElement.GetProperty(\"items\").EnumerateArray()).GetProperty(\"id\").GetGuid())",
+      "Assert.Single(byName.RootElement.GetProperty(\"items\").EnumerateArray()).GetProperty(\"id\").GetGuid()",
+      "Assert.Single(byName.RootElement.GetProperty(\"items\").EnumerateArray()).GetProperty(\"id\")",
+      "Assert.Single(byName.RootElement.GetProperty(\"items\").EnumerateArray())"
+    ],
+    "decision": "Strengthen",
+    "reason": "Additional assertions verify existing side effects; original assertions retained.",
+    "before_sha256": "a92a6076d0c475589064d151e2b083f6b60ee6528469f0f74f85f3336d4c519a",
+    "after_sha256": "274fe62634f0f802d921264ed8926611826fd6da0ce7c5b175c663a5c2666538"
+  },
+  {
+    "id": "MSA-AL-AT-002-01",
+    "kind": "Browser / shared fixture",
+    "removed": [],
+    "added": [
+      {
+        "code": "assert.equal(result.status,'CANCELLED')",
+        "guards": [
+          "helper automaticallyCancelled"
+        ]
+      },
+      {
+        "code": "assert.equal(result.handledBy,null)",
+        "guards": [
+          "helper automaticallyCancelled"
+        ]
+      },
+      {
+        "code": "assert.ok(result.handledAt)",
+        "guards": [
+          "helper automaticallyCancelled"
+        ]
+      },
+      {
+        "code": "assert.equal(result.incidentId,null)",
+        "guards": [
+          "helper automaticallyCancelled"
+        ]
+      }
+    ],
+    "decision": "Requirement change / fixture correction",
+    "reason": "Reconcile the task-defined automatic cancellation lifecycle with the actual CameraAnalysisState; preserve active-risk PENDING, verify cancellation after clear/fallback, and retain separate active episodes for manual actions. Added snapshot/read-only/filter assertions strengthen observable outcomes.",
+    "before_sha256": "27f60c244fd03635a67ed235e01980c9f3de2933a5a6f3ad5630590b2dee4a26",
+    "after_sha256": "b751ceab17f30dd326024e7cf0610c5845833a4a27e2f2540749d51e624f8c7f"
+  },
+  {
+    "id": "MSA-AL-ST-002-01",
+    "removed": [
+      "Assert.Equal(\"PENDING\", (await verify.Warnings.AsNoTracking().SingleAsync()).Status)"
+    ],
+    "added": [
+      "Assert.Null(cancelled.VerifiedBy)",
+      "Assert.NotNull(cancelled.VerifiedAt)"
+    ],
+    "decision": "Requirement change",
+    "reason": "Automatic expiry lifecycle contract in the current user request; fresh clear evidence or fallback cancels pending alerts without attribution/incident.",
+    "before_sha256": "af64ba5292845bb646f4fba5523110c18f851624dba49c6b16cd2aeb6ae05d9b",
+    "after_sha256": "cf30cc96272b099da81b2659696365ea872de6cb6c4d4e3286c84fdfa6472140"
+  },
+  {
+    "id": "MSA-AL-ST-002-02",
+    "removed": [
+      "Assert.Equal(\"PENDING\", (await verify.Warnings.AsNoTracking().SingleAsync()).Status)"
+    ],
+    "added": [
+      "Assert.Null(cancelled.VerifiedBy)",
+      "Assert.NotNull(cancelled.VerifiedAt)"
+    ],
+    "decision": "Requirement change",
+    "reason": "Automatic expiry lifecycle contract in the current user request; fresh clear evidence or fallback cancels pending alerts without attribution/incident.",
+    "before_sha256": "af64ba5292845bb646f4fba5523110c18f851624dba49c6b16cd2aeb6ae05d9b",
+    "after_sha256": "cf30cc96272b099da81b2659696365ea872de6cb6c4d4e3286c84fdfa6472140"
+  },
+  {
+    "id": "MSA-AL-ST-003-01",
+    "removed": [
+      "Assert.Equal(\"PENDING\", (await verify.Warnings.AsNoTracking().SingleAsync()).Status)"
+    ],
+    "added": [
+      "Assert.Null(cancelled.VerifiedBy)",
+      "Assert.NotNull(cancelled.VerifiedAt)"
+    ],
+    "decision": "Requirement change",
+    "reason": "Automatic expiry lifecycle contract in the current user request; fresh clear evidence or fallback cancels pending alerts without attribution/incident.",
+    "before_sha256": "a959c8627bfa0f2aa81ab8b01bb1abac793756a55b59c6d9d223f7fd11671a6f",
+    "after_sha256": "a49c4602b3205fd359c6fcdd275cd2bf2589110c759c85aabc7f23ff015490df"
+  },
+  {
+    "id": "MSA-AL-ST-004-01",
+    "removed": [
+      "Assert.Equal(\"PENDING\", (await verify.Warnings.AsNoTracking().SingleAsync()).Status)"
+    ],
+    "added": [
+      "Assert.Null((await verify.Warnings.AsNoTracking().SingleAsync()).VerifiedBy)"
+    ],
+    "decision": "Requirement change",
+    "reason": "Automatic expiry lifecycle contract in the current user request; fresh clear evidence or fallback cancels pending alerts without attribution/incident.",
+    "before_sha256": "99259f19fc2b13c578c1157da544637993cc8e34163662c6f26bb8828391c74b",
+    "after_sha256": "06e6cc440a9850c445dcba5cdddbdc1b8b353217015c5e735aa6384c69eca62e"
+  },
+  {
+    "id": "MSA-AL-ST-004-02",
+    "removed": [
+      "Assert.Equal(\"PENDING\", (await verify.Warnings.AsNoTracking().SingleAsync()).Status)"
+    ],
+    "added": [
+      "Assert.Null((await verify.Warnings.AsNoTracking().SingleAsync()).VerifiedBy)"
+    ],
+    "decision": "Requirement change",
+    "reason": "Automatic expiry lifecycle contract in the current user request; fresh clear evidence or fallback cancels pending alerts without attribution/incident.",
+    "before_sha256": "99259f19fc2b13c578c1157da544637993cc8e34163662c6f26bb8828391c74b",
+    "after_sha256": "06e6cc440a9850c445dcba5cdddbdc1b8b353217015c5e735aa6384c69eca62e"
+  },
+  {
+    "id": "SC-UT-006-01",
+    "removed": [],
+    "added": [
+      "Assert.False(Directory.Exists(root))"
+    ],
+    "decision": "Strengthen",
+    "reason": "Additional assertions verify existing side effects; original assertions retained.",
+    "before_sha256": "6777fd0bcc13976bcb8c1f78d9cd6796643c5464b83f7ea0cf4c5f91d7655093",
+    "after_sha256": "ae35c061566d67364d937f4fc68947ca129949a5c5f6f20f0314a2f4626bb8cb"
+  },
+  {
+    "id": "SC-UT-007-01",
+    "removed": [],
+    "added": [
+      "Assert.False(Directory.Exists(root))"
+    ],
+    "decision": "Strengthen",
+    "reason": "Additional assertions verify existing side effects; original assertions retained.",
+    "before_sha256": "5207ecd53c7f4d5754a223e9fbe821cafdb1807b399b90355af6d3cdb5b3ce50",
+    "after_sha256": "e32212ba083f1acd7342d58b61e09fb269c829008ddaed7f2ab5dfca7646fb2b"
+  },
+  {
+    "id": "RT-AT-001-01-03",
+    "kind": "Browser / shared fixture",
+    "removed": [
+      {
+        "code": "assert.equal((await api(`/api/alerts/${timed.id}`,'GET')).data.status,'PENDING')",
+        "guards": []
+      }
+    ],
+    "added": [
+      {
+        "code": "assert.equal(result.status,'CANCELLED')",
+        "guards": [
+          "helper automaticallyCancelled"
+        ]
+      },
+      {
+        "code": "assert.equal(result.handledBy,null)",
+        "guards": [
+          "helper automaticallyCancelled"
+        ]
+      },
+      {
+        "code": "assert.ok(result.handledAt)",
+        "guards": [
+          "helper automaticallyCancelled"
+        ]
+      },
+      {
+        "code": "assert.equal(result.incidentId,null)",
+        "guards": [
+          "helper automaticallyCancelled"
+        ]
+      }
+    ],
+    "decision": "Requirement change / fixture correction",
+    "reason": "Reconcile the task-defined automatic cancellation lifecycle with the actual CameraAnalysisState; preserve active-risk PENDING, verify cancellation after clear/fallback, and retain separate active episodes for manual actions. Added snapshot/read-only/filter assertions strengthen observable outcomes.",
+    "before_sha256": "cf8cf99d5ab98c02394aeea9e7f13bea70840f5e00d24a49891770d79f433b3d",
+    "after_sha256": "c0ddec78a1e74c06640ef046d9e7cecfb0b5ffd94b900d00ce2795a917c18379"
+  }
+]

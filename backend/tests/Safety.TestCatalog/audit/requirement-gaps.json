@@ -1,0 +1,37 @@
+[
+  {
+    "id": "REQ-GAP-001",
+    "issue": "Official SRS/use-case acceptance documents are not present in the repository; connected Google Drive requires reauthentication.",
+    "consequence": "SC-64 through SC-68 remain proposed scenario identifiers; no official UC identity or human approval is asserted."
+  },
+  {
+    "id": "REQ-GAP-002",
+    "issue": "No approved numerical end-to-end latency, FPS, throughput or recovery SLO was found.",
+    "consequence": "Existing technical test bounds are fixture/configuration guards, not approved business performance thresholds. Measurements are reported separately."
+  },
+  {
+    "id": "REQ-GAP-003",
+    "issue": "Dedicated Cloudinary test-account credentials are not supplied.",
+    "consequence": "Opt-in real Cloudinary tests report their actual skip; loopback upload contract tests do not claim remote storage verification."
+  },
+  {
+    "id": "REQ-GAP-004",
+    "issue": "No authorized human UAT sign-off is available.",
+    "consequence": "Signed Off By remains empty in every acceptance row."
+  },
+  {
+    "id": "REQ-GAP-005",
+    "issue": "The production fallback is a constant ten seconds, not a configurable setting.",
+    "consequence": "Tests use the ten-second source/task contract and do not invent a configuration UI."
+  },
+  {
+    "id": "REQ-GAP-006",
+    "issue": "The external legacy UI harness is not supplied.",
+    "consequence": "Keep its independently runnable supplementary Integration case as Skipped; repository-owned business browser journeys cover the five proposed use cases."
+  },
+  {
+    "id": "REQ-GAP-007",
+    "issue": "No approved labelled NORMAL/DROWNING video manifest and ground-truth interval is available.",
+    "consequence": "Strict real-model scenarios SC64-ST-AI-001/002 are executable but blocked until labels/checksums/intervals are supplied. Existing unlabelled clips remain smoke observations; absent required alerts can never pass the strict scenario."
+  }
+]

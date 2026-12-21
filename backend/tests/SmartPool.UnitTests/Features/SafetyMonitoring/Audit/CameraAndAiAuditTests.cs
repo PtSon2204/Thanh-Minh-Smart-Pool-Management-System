@@ -14,6 +14,7 @@ public sealed class CameraAndAiAuditTests
     [Theory]
     [Trait("Function", "CameraFrameDecoder.DecodeAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [InlineData("CAM-UT-021-01", "D01", "H264", 4, true)]
     [InlineData("CAM-UT-021-02", "D02", "unknown", 4, true)]
@@ -35,6 +36,7 @@ public sealed class CameraAndAiAuditTests
     [Theory]
     [Trait("Function", "CameraFrameDecoder.DecodeAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Unit")]
     [InlineData("CAM-UT-021-04", "D04", "h264", 4194304, false)]
     [InlineData("CAM-UT-021-05", "D05", "hevc", 4, false)]
@@ -64,6 +66,7 @@ public sealed class CameraAndAiAuditTests
     [InlineData("CAM-UT-022-08", "D14", true, 2001, 2000)]
     [Trait("Function", "CameraOptions.GetReconnectDelay")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void GetReconnectDelay_ClampLimits_ReturnsBoundedDelay(string testCaseId, string utcId, bool simulator, int configured, int milliseconds)
     {
@@ -83,6 +86,7 @@ public sealed class CameraAndAiAuditTests
     [InlineData("CAM-UT-023-03", "D17", "224.0.0.1")]
     [Trait("Function", "CameraAddressPolicy.ValidateAsync")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task ValidateAsync_UnsafeLiteralEvenWhenAllowlisted_RejectsWithoutDns(string testCaseId, string utcId, string host)
     {
@@ -99,6 +103,7 @@ public sealed class CameraAndAiAuditTests
     [InlineData("CAM-UT-024-03", "D20", 15.000001, false)]
     [Trait("Function", "LiveCameraSelection.Select")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Select_ReconnectGraceBoundary_RetainsRunningCameraThroughInclusiveLimit(string testCaseId, string utcId, double age, bool retained)
     {
@@ -118,6 +123,7 @@ public sealed class CameraAndAiAuditTests
     [InlineData("CAM-UT-025-05", "D25", "{\"detections\":[{\"trackId\":\"7\",\"class\":\"drowning\",\"confidence\":0.8,\"box\":[0,0,1,1]}]}", "valid")]
     [Trait("Function", "AiWorkerClient.Detections")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Detections_ProtocolResponse_ParsesOrReportsSchemaFailureWithoutWorker(string testCaseId, string utcId, string json, string expected)
     {

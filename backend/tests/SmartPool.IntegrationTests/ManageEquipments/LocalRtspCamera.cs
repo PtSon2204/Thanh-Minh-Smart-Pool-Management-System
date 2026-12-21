@@ -80,15 +80,18 @@ internal sealed class LocalRtspCamera : IAsyncDisposable
 
     // Encode a 4-bit frame number as uniform image luminance. Its identity can
     // be recovered from decoded pixels independently of the timestamp metadata.
-    public static async Task<LocalRtspCamera> StartNumberedAsync(string ffmpeg)
+    public static async Task<LocalRtspCamera> StartNumberedAsync(string ffmpeg, bool hevc = false)
     {
         var file = Path.Combine(Path.GetTempPath(), "smartpool-numbered-" + Guid.NewGuid().ToString("N") + ".h264");
         try
         {
             var start = new ProcessStartInfo(ffmpeg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
             foreach (var arg in new[] { "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=black:s=64x64:r=10",
-                "-vf", "geq=lum='16+12*mod(N,16)':cb=128:cr=128", "-frames:v", "16", "-c:v", "libx264", "-profile:v", "baseline",
-                "-preset", "ultrafast", "-tune", "zerolatency", "-x264-params", "keyint=1:repeat-headers=1:slices=1", "-f", "h264", file }) start.ArgumentList.Add(arg);
+                "-vf", "geq=lum='16+12*mod(N,16)':cb=128:cr=128", "-frames:v", "16", "-c:v", hevc ? "libx265" : "libx264",
+                "-profile:v", hevc ? "main" : "baseline",
+                "-preset", "ultrafast", "-tune", "zerolatency", hevc ? "-x265-params" : "-x264-params",
+                hevc ? "keyint=1:repeat-headers=1:pools=1:frame-threads=1" : "keyint=1:repeat-headers=1:slices=1",
+                "-f", hevc ? "hevc" : "h264", file }) start.ArgumentList.Add(arg);
             using var process = Process.Start(start)!;
             var error = process.StandardError.ReadToEndAsync();
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -96,10 +99,12 @@ internal sealed class LocalRtspCamera : IAsyncDisposable
             await process.WaitForExitAsync(deadline.Token);
             if (process.ExitCode != 0) throw new IOException(await error);
             var units = SplitNals(await File.ReadAllBytesAsync(file));
-            var parameters = units.Where(n => (n[0] & 31) is 7 or 8).Take(2).ToArray();
-            var pictures = units.Where(n => (n[0] & 31) == 5).Select(n => parameters.Append(n).ToArray()).ToArray();
+            var parameters = units.Where(n => hevc ? ((n[0] >> 1) & 63) is 32 or 33 or 34 : (n[0] & 31) is 7 or 8)
+                .Take(hevc ? 3 : 2).ToArray();
+            var pictures = units.Where(n => hevc ? ((n[0] >> 1) & 63) is 19 or 20 : (n[0] & 31) == 5)
+                .Select(n => parameters.Append(n).ToArray()).ToArray();
             if (pictures.Length != 16) throw new IOException("Numbered fixture must have exactly 16 independently decodable pictures.");
-            return new LocalRtspCamera(pictures[0], false, pictures);
+            return new LocalRtspCamera(pictures[0], hevc, pictures);
         }
         finally { File.Delete(file); }
     }

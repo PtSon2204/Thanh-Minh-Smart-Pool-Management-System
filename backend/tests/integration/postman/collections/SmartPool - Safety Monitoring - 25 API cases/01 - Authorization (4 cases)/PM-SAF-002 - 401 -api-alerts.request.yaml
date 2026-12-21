@@ -1,0 +1,11 @@
+$kind: http-request
+name: PM-SAF-002 - 401 /api/alerts
+url: "{{baseUrl}}/api/alerts"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: pm.test("HTTP 401", () => pm.response.to.have.status(401));
+    language: text/javascript
+order: 2000

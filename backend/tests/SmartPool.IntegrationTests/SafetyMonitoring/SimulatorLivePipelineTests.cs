@@ -20,6 +20,7 @@ public sealed partial class SafetyMonitoringTests
     // Opt-in: DB bị cô lập bởi fixture; không insert/call API để tạo cảnh báo giả.
     [SimulatorLiveFact(DisplayName = "CAM-ST-022-01 | SimulatorRtsp_ExercisesExistingLivePipeline_WithRealModelAndDatabase")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "System")]
     [Trait("TestCaseId", "CAM-ST-022-01")]
     public async Task SimulatorRtsp_ExercisesExistingLivePipeline_WithRealModelAndDatabase()
@@ -187,6 +188,14 @@ public sealed partial class SafetyMonitoringTests
                 signalrEvents = hubEvents.ToArray(),
                 cloudinarySuccessTested = false,
                 browserPopupAndTtsTested = false
+                , behaviors = new[] {
+                    new { behavior = "Real RTSP reception and ONNX inference", status = "Executed and Passed" },
+                    new { behavior = "Alert creation from real model", status = alerts.Count > 0 ? "Executed and Passed" : "Not Covered" },
+                    new { behavior = "CRITICAL acknowledgement", status = critical != null ? "Executed and Passed" : "Not Covered" },
+                    new { behavior = "Manual cancellation", status = cancelId != null ? "Executed and Passed" : "Not Covered" },
+                    new { behavior = "Remote snapshot delivery", status = "Not Covered" },
+                    new { behavior = "Frontend popup from real model", status = "Not Covered" }
+                }
             };
             var reportPath = Path.Combine(RepositoryRoot(), "tools", "camera-simulator", ".runtime", "live-acceptance.json");
             Directory.CreateDirectory(Path.GetDirectoryName(reportPath)!);

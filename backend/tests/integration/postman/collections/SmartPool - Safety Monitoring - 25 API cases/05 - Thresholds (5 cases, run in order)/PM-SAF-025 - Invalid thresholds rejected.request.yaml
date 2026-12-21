@@ -1,0 +1,32 @@
+$kind: http-request
+url: "{{baseUrl}}/api/thresholds/safety-monitoring"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{{invalidThresholdPayload}}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: const p = JSON.parse(pm.environment.get('thresholdPayload')); p.recoveryRatio = p.warningRatio; pm.variables.set('invalidThresholdPayload', JSON.stringify(p));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 400", () => pm.response.to.have.status(400));
+
+      pm.sendRequest({url: pm.environment.get('baseUrl') + '/api/thresholds/safety-monitoring',
+        header: {Authorization: 'Bearer ' + pm.environment.get('adminToken')}}, (err, res) => {
+        pm.test('Rejected write preserves saved version and values', () => {
+          pm.expect(err).to.equal(null); pm.expect(res.code).to.eql(200);
+          const data = res.json();
+          pm.expect(data.version).to.eql(Number(pm.environment.get('thresholdVersionAfter')));
+          const payload = JSON.parse(pm.environment.get('thresholdPayload'));
+          Object.keys(payload).forEach(key => pm.expect(data[key]).to.eql(payload[key]));
+        });
+      });
+    language: text/javascript
+order: 5000
