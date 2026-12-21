@@ -131,9 +131,8 @@ export default function ChangePasswordPage() {
                 <label htmlFor={name}>{label}</label>
 
                 <div
-                  className={`change-password-input${
-                    errors[name] ? " change-password-input-invalid" : ""
-                  }`}
+                  className={`change-password-input${errors[name] ? " change-password-input-invalid" : ""
+                    }`}
                 >
                   <LockKeyhole size={18} aria-hidden="true" />
 
@@ -197,9 +196,8 @@ export default function ChangePasswordPage() {
 
             {feedback && (
               <p
-                className={`change-password-notice${
-                  feedback.type === "error" ? " change-password-error" : ""
-                }`}
+                className={`change-password-notice${feedback.type === "error" ? " change-password-error" : ""
+                  }`}
                 role={feedback.type === "error" ? "alert" : "status"}
               >
                 {feedback.message}

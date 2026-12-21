@@ -9,6 +9,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "SC-IT-001-01 | SnapshotWorker_FailureKeepsDatabaseEmpty_AndResumesAfterUploadedImageIsAvailable")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-001-01")]
     public async Task SnapshotWorker_FailureKeepsDatabaseEmpty_AndResumesAfterUploadedImageIsAvailable()
@@ -57,6 +58,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-001-03", "http://example.test/snapshot.jpg")]
     [InlineData("MSA-AL-IT-001-04", "https://fixture-user@example.test/snapshot.jpg")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task MissingOrUnverifiedImage_IsRejectedBeforeAnyAlertInsert(string testCaseId, string? image)
     {
@@ -73,6 +75,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "SC-IT-002-01 | SnapshotPreparation_DoesNotPersistUntilImageExists_AndEscalationKeepsCorrectImage")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-002-01")]
     public async Task SnapshotPreparation_DoesNotPersistUntilImageExists_AndEscalationKeepsCorrectImage()

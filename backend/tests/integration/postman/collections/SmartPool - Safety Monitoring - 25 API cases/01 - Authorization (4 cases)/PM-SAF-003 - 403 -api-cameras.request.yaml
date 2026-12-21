@@ -1,0 +1,13 @@
+$kind: http-request
+name: PM-SAF-003 - 403 /api/cameras
+url: "{{baseUrl}}/api/cameras"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{salesToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("HTTP 403", () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 3000

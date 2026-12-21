@@ -14,7 +14,8 @@ public sealed class CameraAnalysisBroadcastTests
 {
     [Fact(DisplayName = "RT-UT-005-01 | CoalescesMetadata_WithoutBlockingFramesOnSlowClients")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "RT-UT-005-01")]
     public async Task CoalescesMetadata_WithoutBlockingFramesOnSlowClients()
     {

@@ -14,6 +14,7 @@ public sealed class GetIncidentStatisticsHandlerTests
 
     [Fact(DisplayName = "MSA-HI-UT-001-01 | UTC_IN01_EmptyIncidents_ReturnsZeroAndDefaultMttr")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-HI-UT-001-01")]
     public async Task UTC_IN01_EmptyIncidents_ReturnsZeroAndDefaultMttr()
@@ -33,6 +34,7 @@ public sealed class GetIncidentStatisticsHandlerTests
 
     [Fact(DisplayName = "MSA-HI-UT-002-01 | UTC_IN02_MixedIncidents_ClassifiesCategoriesAndCalculatesKpis")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-HI-UT-002-01")]
     public async Task UTC_IN02_MixedIncidents_ClassifiesCategoriesAndCalculatesKpis()
@@ -116,6 +118,7 @@ public sealed class GetIncidentStatisticsHandlerTests
 
     [Fact(DisplayName = "MSA-HI-UT-003-01 | GetIncidentStatistics_CriticalUrgentFilter_ReturnsOnlyCriticalIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-HI-UT-003-01")]
     public async Task GetIncidentStatistics_CriticalUrgentFilter_ReturnsOnlyCriticalIncident()
@@ -151,6 +154,7 @@ public sealed class GetIncidentStatisticsHandlerTests
 
     [Fact(DisplayName = "MSA-HI-UT-004-01 | GetIncidentStatistics_InProgressFilter_ReturnsOnlyInProgressIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-HI-UT-004-01")]
     public async Task GetIncidentStatistics_InProgressFilter_ReturnsOnlyInProgressIncident()

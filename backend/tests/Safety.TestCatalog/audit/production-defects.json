@@ -1,0 +1,45 @@
+[
+  {
+    "id": "SAFETY-EXP-001",
+    "status": "Fixed; reproduced before change and verified by unchanged regression plus actual worker interaction",
+    "test_id": "SC64-UT-EXP-001",
+    "source": "backend/src/SmartPool.Application/Features/SafetyMonitoring/AlertExpiryTracker.cs",
+    "requirement": "Older analysis must not override accepted newer risk evidence; stale expiry must not cancel a current alert.",
+    "reproduction": [
+      "Create a pending warning observed 30 seconds ago.",
+      "Accept matching current risk evidence at T.",
+      "Pass a clear Connected frame observed at T-1 second, then evaluate at T."
+    ],
+    "expected": "The newer matching risk remains active.",
+    "actual": "HasExpired returns true immediately.",
+    "proposed_fix": "Before applying clear/episode transitions, reject frames older than the last accepted evidence timestamp; add a per-camera observation/version check before committing a delayed expiry sweep.",
+    "production_fix_applied": true,
+    "root_cause": "The tracker remembered the last matching risk time but evaluated an immediate-clear/episode transition before enforcing the accepted camera-observation ordering. An older clear frame could therefore override newer risk evidence.",
+    "fix": "Maintain a separate per-warning accepted-observation watermark. Only valid connected, same-camera, nonfuture, fresh observations newer than that watermark may change the decision. Duplicate/equal timestamps use first-accepted-observation-wins ordering. Matching risk alone renews fallback; latched/no-detection frames do not. Retain removes both state dictionaries for nonpending IDs.",
+    "ordering_semantics": "The first valid observation at an equal timestamp wins; the next strictly newer observation may clear risk or establish a new episode. This is a documented ordering contract for replayed observations, not an invented model-accuracy requirement.",
+    "timestamp_flow": [
+      "Camera capture supplies CapturedAt; LiveMonitoringWorker rejects nonincreasing source timestamps and stale/inflight session results.",
+      "The accepted captured timestamp becomes CameraAnalysisState.ObservedAt, separate from ServerTime.",
+      "AlertExpiryWorker evaluates actual state using the application TimeProvider; the tracker validates freshness, camera identity and episode prefix.",
+      "Service cancellation acquires the same repository lock as manual handling and compares persisted WarningTime with the sweep version; updates publish only after commit."
+    ],
+    "reproduction_evidence": "artifacts/safety-audit-2026-12-11/round-2/20261211T204025199503Z/unit-SmartPool.UnitTests.trx",
+    "fixed_regression_evidence": "artifacts/safety-audit-2026-12-11/round-3/20261211T204142620066Z/unit-SmartPool.UnitTests.trx",
+    "actual_worker_evidence": "artifacts/safety-audit-2026-12-11/round-2/20261211T204556802892Z/integration-SmartPool.IntegrationTests.trx",
+    "regressions": [
+      "SC64-IT-EXP-001",
+      "SC65-IT-EXP-002",
+      "SC65-IT-EXP-003",
+      "SC64-UT-EXP-001",
+      "SC64-IT-EXP-004",
+      "SC64-IT-EXP-005",
+      "SC64-UT-EXP-002",
+      "SC64-UT-EXP-003",
+      "SC64-UT-EXP-004",
+      "SC64-UT-EXP-005",
+      "SC64-UT-EXP-006",
+      "SC64-UT-EXP-007",
+      "SC64-UT-EXP-008"
+    ]
+  }
+]

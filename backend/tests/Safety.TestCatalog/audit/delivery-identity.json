@@ -1,0 +1,83 @@
+{
+  "generated_utc": "2026-12-11T17:51:19.038144+00:00",
+  "commit": "2e5a1d91db747a93cadf9f4b45dcd4cc7edf12ee",
+  "branch": "duclm",
+  "note": "Working tree contains the audit changes. Per-run manifests identify the exact tested sources; this final manifest hashes the delivered source and evidence. No production fix applied.",
+  "summary": {
+    "generated_utc": "2026-12-11T17:49:36.217075+00:00",
+    "original_cases": 676,
+    "current_cases": 687,
+    "additions": 11,
+    "removals": 0,
+    "original_counts": {
+      "System": 43,
+      "Integration": 152,
+      "Acceptance": 17,
+      "Unit": 464
+    },
+    "counts": {
+      "Unit": {
+        "Passed": 444,
+        "Failed": 1
+      },
+      "Integration": {
+        "Passed": 213,
+        "Skipped": 4
+      },
+      "System": {
+        "Passed": 17
+      },
+      "Acceptance": {
+        "Passed": 8
+      }
+    },
+    "audit_decisions": {
+      "RECLASSIFY": 65,
+      "KEEP": 601,
+      "REWRITE": 10,
+      "ADD": 11
+    },
+    "run_errors": [
+      {
+        "run": "artifacts/safety-audit-2026-12-11/round-1/20261211T034325030864Z/run-manifest.json",
+        "reason": "unit-SmartPool.UnitTests.log"
+      },
+      {
+        "run": "artifacts/safety-audit-2026-12-11/round-1/20261211T034325030864Z/run-manifest.json",
+        "reason": "unit-SmartPool.UnitTests: discovery/result mismatch"
+      },
+      {
+        "run": "artifacts/safety-audit-2026-12-11/round-1/20261211T034325030864Z/run-manifest.json",
+        "reason": "unit-node.jsonl"
+      },
+      {
+        "run": "artifacts/safety-audit-2026-12-11/round-1/20261211T034508605151Z/run-manifest.json",
+        "reason": "unit-SmartPool.UnitTests.log"
+      },
+      {
+        "run": "artifacts/safety-audit-2026-12-11/round-1/20261211T034508605151Z/run-manifest.json",
+        "reason": "unit-SmartPool.UnitTests: discovery/result mismatch"
+      },
+      {
+        "run": "artifacts/safety-audit-2026-12-11/round-1/20261211T034527801178Z/run-manifest.json",
+        "reason": "unit-SmartPool.UnitTests.log"
+      },
+      {
+        "run": "artifacts/safety-audit-2026-12-11/round-1/20261211T034852006909Z/run-manifest.json",
+        "reason": "acceptance-SmartPool.IntegrationTests.log"
+      },
+      {
+        "run": "artifacts/safety-audit-2026-12-11/round-1/20261211T035329360574Z/run-manifest.json",
+        "reason": "unit-SmartPool.UnitTests.log"
+      },
+      {
+        "run": "artifacts/safety-audit-2026-12-11/round-1/20261211T171625935952Z/run-manifest.json",
+        "reason": "system-SmartPool.IntegrationTests.log"
+      },
+      {
+        "run": "artifacts/safety-audit-2026-12-11/round-2/20261211T035725370745Z/run-manifest.json",
+        "reason": "acceptance-SmartPool.IntegrationTests.log"
+      }
+    ]
+  }
+}

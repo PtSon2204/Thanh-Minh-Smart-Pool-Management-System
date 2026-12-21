@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/cameras/areas"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+
+      pm.test('Seed area is returned', () => {
+        pm.expect(pm.response.json()).to.be.an('array').that.includes(pm.environment.get('cameraArea'));
+      });
+    language: text/javascript
+order: 3000

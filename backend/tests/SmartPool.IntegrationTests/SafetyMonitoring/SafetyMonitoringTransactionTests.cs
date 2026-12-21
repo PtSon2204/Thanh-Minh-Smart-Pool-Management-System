@@ -7,6 +7,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "SC-IT-012-01 | SnapshotCompletion_WarningUpdateFails_RollsBackLinkedIncidentImage")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-012-01")]
     public async Task SnapshotCompletion_WarningUpdateFails_RollsBackLinkedIncidentImage()
@@ -47,6 +48,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "MSA-HI-IT-020-01 | Acknowledgement_IncidentInsertFails_RollsBackWarningAndAllowsSafeRetry")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-020-01")]
     public async Task Acknowledgement_IncidentInsertFails_RollsBackWarningAndAllowsSafeRetry()

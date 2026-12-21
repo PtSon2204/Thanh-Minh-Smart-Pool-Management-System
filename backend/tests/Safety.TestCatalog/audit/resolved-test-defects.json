@@ -1,0 +1,34 @@
+[
+  {
+    "id": "TEST-AUDIT-001",
+    "cases": [
+      "SC67-AT-001"
+    ],
+    "status": "Fixed",
+    "reason": "Empty-result selector matched a hidden SVG title; select the actual table placeholder."
+  },
+  {
+    "id": "TEST-AUDIT-002",
+    "cases": [
+      "SC68-AT-001"
+    ],
+    "status": "Fixed",
+    "reason": "Ant Design numeric-field accessible name differed; select the stable form field identifier."
+  },
+  {
+    "id": "TEST-AUDIT-003",
+    "cases": [
+      "SC68-AT-001"
+    ],
+    "status": "Fixed",
+    "reason": "Synchronize Popconfirm transitions and response promises before the next save."
+  },
+  {
+    "id": "TEST-AUDIT-004",
+    "cases": [
+      "SC68-ST-001"
+    ],
+    "status": "Fixed",
+    "reason": "Normalize the acknowledgement timestamp to PostgreSQL microseconds, then compare the exact persisted DTO before and after a rejected update."
+  }
+]

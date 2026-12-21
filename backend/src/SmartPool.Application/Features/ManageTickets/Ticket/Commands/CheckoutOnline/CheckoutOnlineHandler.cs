@@ -160,6 +160,7 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Commands.CheckoutO
                     TicketTypeId = item.Type.Id,
                     Name = item.Type.Name,
                     Quantity = item.Quantity,
+                    CustomEntries = item.CustomEntries,
                     UnitPrice = item.Type.Price * (item.CustomEntries ?? 1)
                 }).ToList(),
                 Tickets = confirmation?.Tickets ?? []

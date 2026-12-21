@@ -18,6 +18,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "SC-IT-004-01 | SnapshotRamLanes_RejectSeventeenthEach_ThenDrainAndCommitOnlyAcceptedFrames"), Trait("PlanId", "IMG-03")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-004-01")]
     public async Task SnapshotRamLanes_RejectSeventeenthEach_ThenDrainAndCommitOnlyAcceptedFrames()
@@ -89,6 +90,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "SC-IT-005-01 | TwoSnapshotHosts_RespectExclusiveFileLease_ThenPersistOneWarning"), Trait("PlanId", "IMG-05")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-005-01")]
     public async Task TwoSnapshotHosts_RespectExclusiveFileLease_ThenPersistOneWarning()
@@ -129,6 +131,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "SC-IT-006-01 | LegacySnapshotRecovery_ExpiresStaleLeases_PreservesFreshOnes_AndStopsAfterThreeAttempts"), Trait("PlanId", "IMG-07")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-006-01")]
     public async Task LegacySnapshotRecovery_ExpiresStaleLeases_PreservesFreshOnes_AndStopsAfterThreeAttempts()
@@ -196,6 +199,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "SC-IT-007-01 | IncidentReader_ConcurrentInsertBetweenSummaryAndPage_UsesOneRepeatableReadSnapshot"), Trait("PlanId", "HIS-02")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-007-01")]
     public async Task IncidentReader_ConcurrentInsertBetweenSummaryAndPage_UsesOneRepeatableReadSnapshot()

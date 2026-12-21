@@ -1,19 +1,107 @@
 {
-  "popup-lifecycle": ["Đăng nhập LIFEGUARD; phát WARNING rồi CRITICAL cho cùng episode qua test host.", "Quan sát popup và mở camera; phát trạng thái hết rủi ro, tải lại trang và mở cảnh báo còn lưu.", "Xác nhận mức cảnh báo hiện tại; kiểm tra một Incident liên kết và một lời đọc."],
-  "manual-cancel": ["Đăng nhập LIFEGUARD, mở trang kích hoạt cứu hộ.", "Nhấn KÍCH HOẠT NGAY rồi hủy màn xác nhận.", "Kiểm tra không gửi POST kích hoạt và không tạo Incident."],
-  "manual-confirm": ["Đăng nhập LIFEGUARD, mở trang kích hoạt cứu hộ.", "Nhấn KÍCH HOẠT NGAY và XÁC NHẬN KÍCH HOẠT; quan sát overlay báo động.", "Nhấn Stop; kiểm tra overlay đóng và Incident cứu hộ vẫn Pending."],
-  "identity-switch": ["Mở phiên LIFEGUARD có popup cảnh báo.", "Chuyển session sang CUSTOMER và yêu cầu lại danh sách cảnh báo.", "Phát thêm sự kiện AI; kiểm tra quyền đọc bị từ chối, popup và lời đọc không xuất hiện."],
-  "roles": ["Mở bốn session ADMIN, LIFEGUARD, CUSTOMER, SALES.", "Phát một WARNING qua backend thật.", "Kiểm tra popup chỉ đến ADMIN/LIFEGUARD; hủy cảnh báo để kết thúc kịch bản."],
-  "stale-http": ["Mở LIFEGUARD và tạo WARNING; giữ phản hồi GET danh sách thật khi tải lại trang.", "Phát CRITICAL cùng episode qua SignalR, sau đó trả nguyên phản hồi WARNING bị giữ.", "Kiểm tra popup vẫn Khẩn cấp; hủy cảnh báo."],
-  "expiry": ["Tạo WARNING và duy trì đúng track/episode trên 11 giây.", "Phát track khác rồi camera offline; quan sát popup còn trong cửa sổ 10 giây.", "Đợi popup hết hạn khi không còn dữ liệu; kiểm tra Warning trong DB vẫn PENDING rồi hủy để cleanup."],
-  "co-view": ["Mở ADMIN và LIFEGUARD; phát CRITICAL chung.", "LIFEGUARD nhấn Xem chi tiết và xem video WebRTC; kiểm tra ADMIN vẫn thấy popup và không dựng box từ Warning cũ.", "Duy trì rủi ro trên 11 giây, hủy ở modal; kiểm tra cả hai session đồng bộ."],
-  "speech": ["LIFEGUARD mở CRITICAL và nhấn Xác nhận.", "Kiểm tra lời đọc đầu tiên; tải lại trang, phát lại incident_created và cập nhật ảnh.", "Kiểm tra session không đọc lặp và DB chỉ có Incident đã xác nhận."],
-  "no-speech": ["Mở session LIFEGUARD không có Speech API.", "Phát CRITICAL và nhấn Xác nhận trên popup.", "Kiểm tra popup đóng, Warning ACKNOWLEDGED và Incident đã commit."],
-  "reconnect": ["Dừng Hub của LIFEGUARD và chặn thương lượng lại; tạo WARNING tại lần polling HTTP thật kế tiếp.", "Kiểm tra polling khôi phục popup; mở lại Hub rồi nâng cảnh báo lên CRITICAL.", "Gửi ACK với mức WARNING cũ; kiểm tra 409, UI giữ mức Khẩn cấp rồi hủy cảnh báo."],
-  "logout": ["Mở video từ popup LIFEGUARD rồi logout.", "Kiểm tra DELETE view, peer đóng, popup biến mất và Hub disconnected.", "Login lại; kiểm tra connection mới, SubscribeCameraAnalysis và trạng thái cảnh báo được đồng bộ."],
-  "manual-timeout": ["LIFEGUARD xác nhận KÍCH HOẠT NGAY qua HTTP thật.", "Kiểm tra HTTP/Hub echo chỉ gọi phát alarm một lần và overlay còn ở mốc 27,5 giây.", "Kiểm tra overlay tự đóng quanh giới hạn 30 giây và Incident được lưu."],
-  "manual-network": ["Mở phiên LIFEGUARD và chặn request kích hoạt cứu hộ.", "Xác nhận kích hoạt; kiểm tra alarm cục bộ cùng thông báo chưa lưu.", "Nhấn Stop; kiểm tra overlay đóng và server không có Incident mới."],
-  "overlay": ["Mở video từ WARNING, kiểm tra bản ghi Warning riêng lẻ chưa dựng box.", "Phát metadata đúng RTP, sau đó metadata cũ, sai RTP và tracking session mới.", "Kiểm tra pixel box chỉ xuất hiện khi metadata khớp; hủy cảnh báo tại modal."],
-  "list": ["Mở danh sách cảnh báo LIFEGUARD, tạo CRITICAL và bỏ popup.", "Thay đổi live episode/track; kiểm tra nút Xác nhận/Hủy chỉ theo đúng episode đang rủi ro.", "Hủy rồi xác nhận các cảnh báo được tạo trong cùng hành trình; kiểm tra DB và nút thao tác đồng bộ."],
-  "legacy": ["Cấu hình SMARTPOOL_SAFETY_UI_SCRIPT tới harness riêng và khởi tạo API test.", "Truyền API base và JWT test ADMIN/LIFEGUARD vào script Node.", "Chạy script và kiểm tra exit code 0; nếu thiếu script, ghi Skipped."]
+  "popup-lifecycle": [
+    "Given an authorized lifeguard and controlled WARNING/CRITICAL risk input, observe escalation in one popup.",
+    "End the risk through the real CameraAnalysisState. Verify automatic CANCELLED without a handler/incident, Vietnamese status and no restored popup after reload.",
+    "Create a distinct active CRITICAL episode, review and acknowledge it. Verify one incident and one rescue announcement."
+  ],
+  "review-warning": [
+    "Given an active WARNING with a snapshot, open alert details as LIFEGUARD.",
+    "Acknowledge receipt. Reload the alert list.",
+    "Verify Đã tiếp nhận and no rescue incident."
+  ],
+  "manual-cancel": [
+    "Open manual rescue as LIFEGUARD.",
+    "Open the confirmation and cancel.",
+    "Verify no activation request, alarm or incident."
+  ],
+  "manual-confirm": [
+    "Open manual rescue as LIFEGUARD.",
+    "Confirm activation and observe the alarm.",
+    "Stop the local alarm; verify one Pending incident remains saved."
+  ],
+  "identity-switch": [
+    "Receive a live operator popup.",
+    "Switch to CUSTOMER and request the alerts API.",
+    "Verify denied access and no subsequent operator popup or announcement."
+  ],
+  "roles": [
+    "Open ADMIN, LIFEGUARD, CUSTOMER and SALES sessions.",
+    "Produce one controlled danger event through the real backend.",
+    "Verify authorized operators receive the alert and unauthorized users do not."
+  ],
+  "stale-http": [
+    "Hold a real WARNING list response.",
+    "Escalate the same episode through SignalR, then release the original response.",
+    "Verify CRITICAL remains current; cancel the active alert."
+  ],
+  "expiry": [
+    "Maintain matching risk evidence for longer than ten seconds.",
+    "Make analysis unavailable without confirming recovery.",
+    "Verify the unchanged ten-second fallback persists CANCELLED without a human handler or incident."
+  ],
+  "co-view": [
+    "Open the same critical alert in two operator sessions.",
+    "Open WebRTC video in one session and keep matching risk present.",
+    "Verify the other operator retains the alert; cancel and verify shared terminal state."
+  ],
+  "speech": [
+    "Acknowledge one CRITICAL alert.",
+    "Reload and rebroadcast incident/snapshot updates.",
+    "Verify notification deduplication and one stored incident."
+  ],
+  "no-speech": [
+    "Disable the browser Speech API boundary.",
+    "Acknowledge an active CRITICAL alert.",
+    "Verify database commit succeeds independently of speech support."
+  ],
+  "reconnect": [
+    "Disconnect the Hub while retaining real HTTP polling.",
+    "Introduce a missed alert at the polling boundary, reconnect and escalate.",
+    "Verify recovery and stale-severity 409 without creating an incident."
+  ],
+  "logout": [
+    "Open an operator WebRTC view using the supplied LIFEGUARD session.",
+    "Clear that auth session and verify native view/peer/Hub cleanup.",
+    "Restore the fixture auth session and verify resubscription and current alert synchronization; no login form is exercised."
+  ],
+  "manual-timeout": [
+    "Confirm one manual rescue.",
+    "Observe one alarm despite HTTP/Hub echo.",
+    "Verify the configured local timeout closes the alarm while the incident remains saved."
+  ],
+  "manual-network": [
+    "Set the operator browser context offline.",
+    "Confirm rescue; observe the local alarm and the explicit unsaved warning.",
+    "Stop the alarm, restore networking and verify that no server incident was created."
+  ],
+  "overlay": [
+    "Open native video with a controlled RTP-matched risk.",
+    "Send stale, mismatched-RTP and new-session metadata.",
+    "Verify measured overlay pixels follow only compatible current metadata."
+  ],
+  "list": [
+    "Dismiss the popup locally while matching risk remains active; verify list actions remain available.",
+    "Confirm risk clearance through actual analysis state and verify automatic CANCELLED; test a new episode and another track without reviving previous alerts.",
+    "Create separate active episodes for manual cancellation and acknowledgement; verify stored status and incident effects."
+  ],
+  "history": [
+    "Given two saved rescue incidents, open history as LIFEGUARD.",
+    "Search Acceptance East; select Camera AI to see no matching row, then Cứu hộ viên to restore the matching manual incident.",
+    "Inspect the matching description. Search an unmatched term and verify an empty result."
+  ],
+  "thresholds": [
+    "Open current AI thresholds as ADMIN.",
+    "Save confidence .83; submit invalid warning ratio .95 and observe validation feedback.",
+    "Reload to verify the last accepted values, then verify LIFEGUARD has a read-only form."
+  ],
+  "legacy": [
+    "Provide the optional legacy harness explicitly through SMARTPOOL_SAFETY_UI_SCRIPT.",
+    "Run it against the isolated API/JWT fixture.",
+    "Record its actual exit result, or Skipped when the harness is unavailable; it is supplementary integration coverage, not acceptance sign-off."
+  ],
+  "threshold-effect": [
+    "With an ADMIN fixture session, verify that .8 drowning detections are rejected at confidence threshold .9.",
+    "Use the threshold form to save confidence .7 and confirm the change.",
+    "Feed the same controlled detections to the existing engine and observe a WARNING for Camera A."
+  ]
 }

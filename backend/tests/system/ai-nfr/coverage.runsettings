@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings><DataCollectionRunSettings><DataCollectors><DataCollector friendlyName="XPlat Code Coverage"><Configuration>
+<Format>cobertura</Format>
+<Include>[SmartPool.Application]SmartPool.Application.Features.SafetyMonitoring.*,[SmartPool.Infrastructure]SmartPool.Infrastructure.SafetyMonitoring.*</Include>
+<ExcludeByFile>**/Migrations/**</ExcludeByFile>
+<IncludeTestAssembly>false</IncludeTestAssembly>
+</Configuration></DataCollector></DataCollectors></DataCollectionRunSettings></RunSettings>

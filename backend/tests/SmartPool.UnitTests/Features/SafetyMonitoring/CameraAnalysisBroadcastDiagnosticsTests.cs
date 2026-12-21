@@ -16,7 +16,8 @@ public sealed class CameraAnalysisBroadcastDiagnosticsTests
 
     [Fact(DisplayName = "RT-UT-002-01 | WorkerRecordsBroadcastOutcomeWithPayloadIdentityAndTiming")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "RT-UT-002-01")]
     public async Task WorkerRecordsBroadcastOutcomeWithPayloadIdentityAndTiming()
     {
@@ -56,6 +57,7 @@ public sealed class CameraAnalysisBroadcastDiagnosticsTests
 
     [Fact(DisplayName = "RT-UT-003-01 | BroadcastFailuresAreCountedPerCamera")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RT-UT-003-01")]
     public void BroadcastFailuresAreCountedPerCamera()
@@ -72,7 +74,8 @@ public sealed class CameraAnalysisBroadcastDiagnosticsTests
 
     [Fact(DisplayName = "RT-UT-004-01 | ThreeCamerasStayBoundedAndIndependent_WithoutWorseningHealthyBroadcasts")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "RT-UT-004-01")]
     public async Task ThreeCamerasStayBoundedAndIndependent_WithoutWorseningHealthyBroadcasts()
     {

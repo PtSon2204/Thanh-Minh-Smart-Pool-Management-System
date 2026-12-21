@@ -14,6 +14,7 @@ public sealed class SafetyIncidentFlowTests
 
     [Fact(DisplayName = "MSA-HI-UT-008-01 | GetIncidentHistory_ValidatedQuery_DelegatesToReader")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-HI-UT-008-01")]
     public async Task GetIncidentHistory_ValidatedQuery_DelegatesToReader()
@@ -39,6 +40,7 @@ public sealed class SafetyIncidentFlowTests
 
     [Fact(DisplayName = "MSA-HI-UT-009-01 | GetIncidentHistory_PageSizeAboveMaximum_RejectsBeforeReader")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-67")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "MSA-HI-UT-009-01")]
     public async Task GetIncidentHistory_PageSizeAboveMaximum_RejectsBeforeReader()
@@ -50,6 +52,7 @@ public sealed class SafetyIncidentFlowTests
 
     [Fact(DisplayName = "SC-UT-016-01 | CameraWithoutSnapshot_StaysPendingAndKeepsLocation")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "SC-UT-016-01")]
     public void CameraWithoutSnapshot_StaysPendingAndKeepsLocation()
@@ -71,6 +74,7 @@ public sealed class SafetyIncidentFlowTests
 
     [Fact(DisplayName = "CAM-UT-043-01 | ManualPhotoDoesNotBecomeCameraAi_AndLegacyStatusIsNormalized")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-043-01")]
     public void ManualPhotoDoesNotBecomeCameraAi_AndLegacyStatusIsNormalized()
@@ -83,6 +87,7 @@ public sealed class SafetyIncidentFlowTests
 
     [Fact(DisplayName = "RT-UT-010-01 | Activation_PersistsPendingBeforeBroadcast_AndEchoesCorrelation")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RT-UT-010-01")]
     public async Task Activation_PersistsPendingBeforeBroadcast_AndEchoesCorrelation()
@@ -106,6 +111,7 @@ public sealed class SafetyIncidentFlowTests
 
     [Fact(DisplayName = "RT-UT-011-01 | FailedSave_DoesNotReportSuccessfulActivationOrBroadcast")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-66")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RT-UT-011-01")]
     public async Task FailedSave_DoesNotReportSuccessfulActivationOrBroadcast()

@@ -68,7 +68,7 @@ def initialize():
         cases.append(dict(id=f'FE-UT-{i:03}-01',framework='node',level='Unit',module='Frontend Safety',
             file=file,method=row['name'],line=row['line'],args=[],parameters=[],original_method=row['name'],
             original_ids=[file+':'+row['name']],rounds=['Not Executed']*3))
-    py=ROOT/'backend/ai/test_tracking.py'; tree=ast.parse(read(py))
+    py=ROOT/'backend/tests/ai/unit/test_tracking.py'; tree=ast.parse(read(py))
     for i,n in enumerate((n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name.startswith('test_')),1):
         ident=f'AI-UT-{i:03}-01'; new='test_'+ident.replace('-','_')+'_'+n.name.removeprefix('test_')
         cases.append(dict(id=ident,framework='unittest',level='Unit',module='AI Tracking',file=py.relative_to(ROOT).as_posix(),
@@ -84,21 +84,21 @@ def stamp_other():
     catalog=load(HERE/'catalog.json')
     for file in sorted(set(c['file'] for c in catalog['cases'] if c['framework']=='node')):
         path=ROOT/file; src=read(path)
-        helper=ROOT/'frontend/thanh-minh-smart-pool/src/testing/safetyCase.mjs'
+        helper=ROOT/'frontend/thanh-minh-smart-pool/tests/support/safetyCase.mjs'
         import os
         relative=os.path.relpath(helper,path.parent).replace('\\','/')
         if not relative.startswith('.'):relative='./'+relative
         if "from 'node:test'" in src:
             src=src.replace("import test from 'node:test'",f"import {{ safetyTest }} from '{relative}'\nconst test = safetyTest(import.meta.url)",1)
             path.write_text(src,encoding='utf-8')
-    py=ROOT/'backend/ai/test_tracking.py'; src=read(py)
+    py=ROOT/'backend/tests/ai/unit/test_tracking.py'; src=read(py)
     for c in catalog['cases']:
         if c['framework']=='unittest':src=src.replace('def '+c['original_method']+'(', 'def '+c['method']+'(')
     py.write_text(src,encoding='utf-8')
 
 def scan_scope():
     paths=set()
-    for base in ['backend/src','backend/ai','frontend/thanh-minh-smart-pool/src','docs','tools/testing']:
+    for base in ['backend/src','backend/ai','backend/tests/ai','frontend/thanh-minh-smart-pool/src','frontend/thanh-minh-smart-pool/tests','docs','backend/tests/support/safety-testing']:
         for p in (ROOT/base).rglob('*'):
             if not p.is_file() or p.suffix not in ['.cs','.py','.js','.jsx','.mjs','.md','.json']:continue
             if any(x in p.parts for x in ['node_modules','obj','bin','__pycache__']):continue

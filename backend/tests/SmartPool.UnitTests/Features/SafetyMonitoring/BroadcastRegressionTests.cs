@@ -15,7 +15,8 @@ public sealed class BroadcastRegressionTests
 {
     [Fact(DisplayName = "RT-UT-001-01 | F05_HealthyCameraMetadata_ShouldNotWaitForSevenOtherSendTimeouts")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Unit")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "RT-UT-001-01")]
     public async Task F05_HealthyCameraMetadata_ShouldNotWaitForSevenOtherSendTimeouts()
     {

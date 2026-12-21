@@ -1,6 +1,6 @@
 namespace SmartPool.Infrastructure.Cameras;
 
-internal sealed record BufferedRtpFrame(uint Timestamp, DateTimeOffset CapturedAt, ReadOnlyMemory<byte>[] Parts);
+internal sealed record BufferedRtpFrame(uint Timestamp, DateTimeOffset CapturedAt, ReadOnlyMemory<byte>[] Parts);//đối tượng chứa dữ liệu
 
 // Một ảnh có thể đến qua nhiều callback hoặc lát cắt cùng RTP timestamp.
 // Chỉ đóng access unit khi timestamp kế tiếp xuất hiện để giữ nguyên độ trễ một frame.

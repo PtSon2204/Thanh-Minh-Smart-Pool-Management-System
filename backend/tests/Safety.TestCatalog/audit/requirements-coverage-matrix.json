@@ -1,0 +1,1148 @@
+[
+  {
+    "id": "SC-64-01",
+    "use_case": "SC-64",
+    "description": "View available cameras and search by name/location",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "CAM-ST-017-01",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "CAM-IT-001-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-IT-001-02",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-IT-001-03",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-IT-001-04",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-IT-003-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-IT-003-02",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-IT-003-03",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-IT-003-04",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-02",
+    "use_case": "SC-64",
+    "description": "View live video from a selected camera",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "CAM-ST-017-01",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "CAM-ST-022-01",
+        "level": "System",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-03",
+    "use_case": "SC-64",
+    "description": "Monitor normal-swimming footage without false danger",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC64-ST-AI-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-IT-027-01",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Gap / partial coverage",
+    "gap": "Controlled normal detections are covered, but no approved labelled normal-swimming video and accuracy criterion is available. Native blue/clip playback does not establish absence of false positives on representative swimmers.",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-04",
+    "use_case": "SC-64",
+    "description": "Sustained danger displays WARNING and escalates to CRITICAL",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "MSA-HI-ST-001-01",
+        "level": "System",
+        "primary": false
+      },
+      {
+        "id": "RT-AT-002-01-01",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "SC64-ST-AI-002",
+        "level": "System",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Gap / partial coverage",
+    "gap": "Business state transitions use controlled detection/risk input. The real-model pipeline is separately executed but conditional alert branches are not claimed when the supplied clip produces no alert.",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-05",
+    "use_case": "SC-64",
+    "description": "Risk clearance automatically cancels without a human handler or incident",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC64-IT-EXP-001",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "RT-AT-002-01-01",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-AT-002-01",
+        "level": "System",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-06",
+    "use_case": "SC-64",
+    "description": "Missing current evidence follows the ten-second fallback",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC64-IT-EXP-004",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "RT-AT-001-01-03",
+        "level": "System",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-07",
+    "use_case": "SC-64",
+    "description": "View complete alert details, snapshot and understandable Vietnamese status",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "RT-AT-002-01-01",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "SC65-AT-001",
+        "level": "Acceptance",
+        "primary": false
+      }
+    ],
+    "coverage_status": "Gap / partial coverage",
+    "gap": "Stored snapshot URL/identity and displayed details are covered. Controlled HTTPS images and test doubles do not prove dedicated Cloudinary image delivery; opt-in remote-storage cases are skipped without test credentials.",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-08",
+    "use_case": "SC-64",
+    "description": "Monitor multiple cameras and preserve camera/metadata association",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "CAM-ST-017-01",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "CAM-ST-002-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-ST-018-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "RT-UT-004-01",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-09",
+    "use_case": "SC-64",
+    "description": "Restore monitoring after RTSP interruption",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "CAM-ST-004-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-ST-014-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-ST-015-01",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Gap / partial coverage",
+    "gap": "Native RTSP/WebRTC reconnection contracts are Integration coverage. A complete operator business journey across an independently interrupted physical RTSP camera remains unverified.",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-10",
+    "use_case": "SC-64",
+    "description": "Restore monitoring after inference process crash or hang",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "MSA-AL-ST-002-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-ST-002-02",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-ST-004-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-ST-004-02",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Gap / partial coverage",
+    "gap": "Process recovery and new tracking sessions are verified at Integration scope. No claim that a forced process fault alone proves end-user recovery or confirmed swimmer safety.",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-11",
+    "use_case": "SC-64",
+    "description": "Deliver realtime danger only to authorized operators",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "RT-AT-001-01-01",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "RT-ST-002-01",
+        "level": "Integration",
+        "primary": false
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-12",
+    "use_case": "SC-64",
+    "description": "Reject unauthorized monitoring access",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "MSA-AL-01-03",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "MSA-ACT-01-02",
+        "level": "Integration",
+        "primary": false
+      },
+      {
+        "id": "MSA-AL-IT-017-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-IT-017-02",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-002-01",
+        "level": "Integration",
+        "primary": false
+      },
+      {
+        "id": "RT-ST-001-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "RT-AT-002-01-04",
+        "level": "System",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Gap / partial coverage",
+    "gap": "Per-endpoint role matrices and browser identity changes are covered. Official role/use-case matrix is unavailable; source policies are characterized rather than declared approved.",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-13",
+    "use_case": "SC-64",
+    "description": "Verify defined performance and resource limits",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "CAM-ST-017-01",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "CAM-ST-021-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "SC-UT-003-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-UT-029-01",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "CAM-UT-042-01",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "SC-UT-017-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "SC-UT-015-02",
+        "level": "Unit",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Gap / partial coverage",
+    "gap": "Technical bounds and observed native cadence are retained. No approved numerical FPS, latency, throughput or recovery SLO was found; observations are not business acceptance thresholds.",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-64-14",
+    "use_case": "SC-64",
+    "description": "Old/future/other-camera evidence and reused episodes cannot retain a previous risk",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC64-UT-EXP-001",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "SC64-IT-EXP-005",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-UT-026-01",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-UT-026-02",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-UT-026-03",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-UT-028-01",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-UT-029-01",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-UT-032-01",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "SC64-UT-EXP-002",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "SC64-UT-EXP-003",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "SC64-UT-EXP-004",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "SC64-UT-EXP-005",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "SC64-UT-EXP-006",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "SC64-UT-EXP-007",
+        "level": "Unit",
+        "primary": true
+      },
+      {
+        "id": "SC64-UT-EXP-008",
+        "level": "Unit",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-65-01",
+    "use_case": "SC-65",
+    "description": "Acknowledge an active WARNING",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC65-AT-001",
+        "level": "Acceptance",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-65-02",
+    "use_case": "SC-65",
+    "description": "Acknowledge a CRITICAL emergency and notify operators",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "MSA-HI-ST-001-01",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "RT-AT-002-01-01",
+        "level": "Acceptance",
+        "primary": false
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-65-03",
+    "use_case": "SC-65",
+    "description": "Cancel an active alert",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "MSA-AL-AT-002-01",
+        "level": "System",
+        "primary": false
+      },
+      {
+        "id": "MSA-HI-IT-017-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "MSA-HI-IT-017-02",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-65-04",
+    "use_case": "SC-65",
+    "description": "Reject outdated severity without an incident",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "MSA-HI-ST-001-01",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "MSA-AL-UT-023-01",
+        "level": "Unit",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-65-05",
+    "use_case": "SC-65",
+    "description": "Two operators cannot create duplicate incidents",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "MSA-HI-IT-016-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-IT-009-01",
+        "level": "Integration",
+        "primary": false
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-65-06",
+    "use_case": "SC-65",
+    "description": "Acknowledgement and expiry preserve the winning transaction",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC65-IT-EXP-002",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "SC64-IT-EXP-001",
+        "level": "Integration",
+        "primary": false
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-65-07",
+    "use_case": "SC-65",
+    "description": "Reject actions against an automatically cancelled alert",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC64-IT-EXP-001",
+        "level": "Integration",
+        "primary": false
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-65-08",
+    "use_case": "SC-65",
+    "description": "Outdated expiry cannot overwrite an escalated alert",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC65-IT-EXP-003",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-65-09",
+    "use_case": "SC-65",
+    "description": "Reload preserves alert/incident state and notification outcome",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC65-AT-001",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "RT-AT-002-01-01",
+        "level": "Acceptance",
+        "primary": false
+      },
+      {
+        "id": "RT-AT-001-01-05",
+        "level": "System",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-66-01",
+    "use_case": "SC-66",
+    "description": "A lifeguard can activate rescue and operators receive a notification",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC66-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "RT-AT-002-01-03",
+        "level": "Acceptance",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-66-02",
+    "use_case": "SC-66",
+    "description": "Cancel confirmation without activation",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "RT-AT-002-01-02",
+        "level": "Acceptance",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-66-03",
+    "use_case": "SC-66",
+    "description": "Stop the active local alarm without deleting the rescue incident",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "RT-AT-002-01-03",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "RT-AT-001-01-09",
+        "level": "System",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-66-04",
+    "use_case": "SC-66",
+    "description": "Network outage is clearly shown without falsely claiming persistence",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "RT-AT-001-01-10",
+        "level": "Acceptance",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-66-05",
+    "use_case": "SC-66",
+    "description": "Unauthorized users cannot activate rescue",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC66-ST-001",
+        "level": "System",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-66-06",
+    "use_case": "SC-66",
+    "description": "Define manual-rescue notification recipients",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "RT-ST-002-01",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Gap / partial coverage",
+    "gap": "Current implementation broadcasts manual safety_alert to all authenticated Hub clients, including CUSTOMER. Official authorized-recipient policy is absent; this is characterized and flagged for requirement clarification, not silently changed.",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-67-01",
+    "use_case": "SC-67",
+    "description": "View and locate saved manual and AI incident history",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC67-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "SC67-AT-001",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "MSA-HI-ST-001-01",
+        "level": "System",
+        "primary": false
+      },
+      {
+        "id": "MSA-HI-IT-013-01",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-67-02",
+    "use_case": "SC-67",
+    "description": "Search supported text criteria and combine source/status filters",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC67-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "SC67-AT-001",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "MSA-HI-IT-005-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "MSA-HI-IT-006-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "MSA-HI-IT-007-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CAM-IT-005-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "MSA-HI-IT-008-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "MSA-HI-IT-009-01",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-67-03",
+    "use_case": "SC-67",
+    "description": "Pagination returns distinct records and correct filtered counts",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC67-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "MSA-HI-IT-005-01",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-67-04",
+    "use_case": "SC-67",
+    "description": "Inspect complete details of the correct incident",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC67-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "SC67-AT-001",
+        "level": "Acceptance",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-67-05",
+    "use_case": "SC-67",
+    "description": "Empty results and unauthorized access",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC67-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "SC67-AT-001",
+        "level": "Acceptance",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-67-06",
+    "use_case": "SC-67",
+    "description": "Date boundaries and combined date/source/text filters",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "CAM-IT-005-01",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Gap / partial coverage",
+    "gap": "Date predicates are checked at repository/API scope where linked. A complete browser journey for combined date boundaries and pagination is not yet implemented.",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-68-01",
+    "use_case": "SC-68",
+    "description": "View the current AI configuration",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC68-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "SC68-AT-001",
+        "level": "Acceptance",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-68-02",
+    "use_case": "SC-68",
+    "description": "ADMIN saves valid configuration",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC68-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "SC68-AT-001",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-001-01",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-68-03",
+    "use_case": "SC-68",
+    "description": "Invalid changes show validation errors and preserve the last accepted settings",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC68-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "SC68-AT-001",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-008-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-008-02",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-008-03",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-008-04",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-008-05",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-008-06",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-008-07",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-008-08",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-008-09",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-008-10",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-008-11",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-68-04",
+    "use_case": "SC-68",
+    "description": "Updated thresholds reach active monitoring configuration",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "CFG-IT-001-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-010-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "SC68-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "SC68-AT-002",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "SC-UT-014-01",
+        "level": "Unit",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Gap / partial coverage",
+    "gap": "Live provider/engine interaction is covered with controlled evidence. No approved real-footage before/after danger-accuracy criterion is available for business acceptance.",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-68-05",
+    "use_case": "SC-68",
+    "description": "Reload/restart retains the stored configuration",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC68-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "SC68-AT-001",
+        "level": "Acceptance",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  },
+  {
+    "id": "SC-68-06",
+    "use_case": "SC-68",
+    "description": "LIFEGUARD is read-only and unauthorized users cannot change thresholds",
+    "source": "Current user task; as-built behavior checked against linked executable source. Official SRS identity unverified.",
+    "automated_cases": [
+      {
+        "id": "SC68-ST-001",
+        "level": "System",
+        "primary": true
+      },
+      {
+        "id": "SC68-AT-001",
+        "level": "Acceptance",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-002-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-003-01",
+        "level": "Integration",
+        "primary": true
+      },
+      {
+        "id": "CFG-IT-005-01",
+        "level": "Integration",
+        "primary": true
+      }
+    ],
+    "coverage_status": "Executable coverage; acceptance approval pending",
+    "gap": "",
+    "human_signed_off_by": ""
+  }
+]

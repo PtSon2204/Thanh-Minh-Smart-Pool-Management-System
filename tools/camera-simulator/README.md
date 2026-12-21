@@ -9,7 +9,7 @@ Chỉ dùng với API và database Development/Testing riêng. Không tự seed,
 - Windows PowerShell 5.1 hoặc PowerShell 7 trên Windows.
 - Cài [FFmpeg/FFprobe](https://ffmpeg.org/download.html), kiểm tra `ffmpeg -version`, `ffprobe -version`. Bản FFmpeg phải có `libx264`.
 - Tải [MediaMTX v1.21.3 cho Windows amd64](https://github.com/bluenviron/mediamtx/releases/download/v1.21.3/mediamtx_v1.21.3_windows_amd64.zip), giải nén vào `tools/camera-simulator/bin/` hoặc thêm vào PATH. Bộ cấu hình được đối chiếu với [tài liệu MediaMTX](https://mediamtx.org/docs/references/configuration-file).
-- Giữ nguyên model `model/best.onnx`; cài dependency theo `backend/ai/requirements.txt`. Chạy `python backend/ai/smoke_test.py` để kiểm tra ONNX, tracker và renderer.
+- Giữ nguyên model `model/best.onnx`; cài dependency theo `backend/ai/requirements.txt`. Chạy `python backend/tests/ai/integration/test_worker_smoke.py` để kiểm tra ONNX, tracker và renderer.
 - Chuẩn bị video của bạn. Không tải video tự động. Không thêm MP4, binary, log hay secrets vào git; thư mục videos, bin và .runtime đã được ignore.
 
 Chạy từ gốc repository; nếu PowerShell chặn script, chỉ bỏ chặn cho lần chạy bằng `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...`. Không cần đổi execution policy toàn máy.
@@ -25,18 +25,21 @@ Sửa `cameras.local.json`:
 - `enabled: true`, `environment: "Development"` hoặc `"Testing"`.
 - `mediaMtxPath: "./bin/mediamtx.exe"` nếu không dùng PATH.
 - Mỗi camera: tên, `streamName`, `videoPath`, `fps` (1–60), `loop`, `enabled`.
+- Tập trung video simulator tại `tools/camera-simulator/videos/`. Cả cấu hình mẫu và cấu hình local dùng đường dẫn tương đối `./videos/...`; không trỏ vào `App_Data` của backend. Bản sao lưu và bằng chứng kiểm thử trong `artifacts/` không phải nguồn phát đang dùng. Video `video_test_4.mp4` trong cùng thư mục phục vụ thêm các bài test native.
+- `copyVideo` (tùy chọn, mặc định `false`): phát nguyên bitstream bằng `-c:v copy`, không scale hoặc mã hóa lại. Khai báo `codec` (`h264` hoặc `hevc`), `width`, `height` theo file. Start kiểm tra codec/profile, kích thước, yuv420p, không B-frame và CFR đúng `fps` trước khi mở publisher. Nếu bỏ các trường mới, vẫn dùng quy tắc cũ H.264 Baseline 1280×720; HEVC yêu cầu Main profile.
+- Bộ bốn nguồn hiện tại dùng **1920×1080, 25 FPS, GOP 100 frame (4 giây)**: `pool1_1080p25_h264.mp4`, `pool2_1080p25_h264.mp4` dùng H.264 Baseline; `pool3_1080p25_hevc.mp4`, `pool4_1080p25_hevc.mp4` dùng H.265 Main. Nguồn gốc có độ phân giải thấp hơn được scale và giữ tỉ lệ, thêm viền nếu cần; upscale không bổ sung chi tiết thật. Hai clip `video_test_4.mp4`, `video_test_5.mp4` vẫn giữ cho các bài test native có tham chiếu trực tiếp, không phải bốn nguồn phát đang cấu hình.
 - Chọn **video gốc chưa vẽ box AI**. Không dùng file kết quả `*-result.mp4` của SmartPool làm đầu vào: box đã nằm trong pixel video sẽ chồng lên box LIVE. Start từ chối file kết quả có định dạng UUID của SmartPool khi tìm thấy bản gốc cùng thư mục; hãy chọn bản `<UUID>.mp4`.
 - Đường dẫn video/tool có dấu cách được hỗ trợ, đường dẫn tương đối tính từ **thư mục chứa JSON**, không phụ thuộc thư mục chạy lệnh. Tránh đổi file JSON khi publisher đang chạy; Stop rồi Start để áp cấu hình mới.
 - `publishBaseUrl`: địa chỉ FFmpeg dùng để publish; mặc định `rtsp://127.0.0.1:8554`.
 - `consumerBaseUrl`: địa chỉ backend dùng; chỉ để hiển thị/check, không thay `publishBaseUrl`.
-- `loopPauseSeconds`: thời gian nghỉ giữa các lượt video (0–60 giây), mặc định **0** để phát lại ngay sau EOF; không phải ngưỡng risk.
+- `loop: true`: FFmpeg phát lặp liên tục bằng `-stream_loop -1`; không đóng RTSP khi hết clip. `loopPauseSeconds` chỉ còn dùng khi khởi động lại publisher sau lỗi, tối thiểu một giây; không tạo khoảng nghỉ giữa các vòng video khỏe mạnh.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/camera-simulator/start-simulator.ps1 -ConfigPath tools/camera-simulator/cameras.local.json -Environment Development
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/camera-simulator/check-streams.ps1 -ConfigPath tools/camera-simulator/cameras.local.json
 ```
 
-Đầu ra mong đợi: `CONNECTED rtsp://127.0.0.1:8554/pool1 | h264 | ... | FPS 25/1`. Start xác nhận process đã mở; **Check mới kiểm tra media**. Có thể cần đợi một GOP (khoảng nửa giây ở 25 FPS). Nếu vừa kết thúc một lượt loop, chạy Check lại sau khi publisher mở lượt tiếp theo.
+Đầu ra mong đợi: `CONNECTED rtsp://127.0.0.1:8554/pool1 | h264 | 1920x1080 | FPS 25/1`; pool3/pool4 hiển thị `hevc`. Start xác nhận process đã mở; **Check mới kiểm tra media**. Có thể cần đợi một GOP (4 giây với bộ video hiện tại). Nếu vừa kết thúc một lượt loop, chạy Check lại sau khi publisher mở lượt tiếp theo.
 
 MediaMTX mặc định chỉ bind loopback, TCP, không xác thực; chỉ cho đọc/publish từ loopback. API/RTMP/HLS/WebRTC của MediaMTX đều tắt. Live Preview vẫn dùng WebRTC sẵn có của SmartPool. `overridePublisher: no` ngăn ghi đè nguồn đang phát.
 
@@ -44,7 +47,7 @@ Nếu dùng MediaMTX do bạn quản lý (native/Docker/máy test khác), thêm 
 
 ### Loop và timestamp
 
-FFmpeg dùng `-re`, H.264 baseline/yuv420p, tối đa 1280×720 giữ tỉ lệ, không upscale, không audio, không B frame, GOP khoảng nửa giây, TCP, 2 thread encoder. Với cấu hình 720p/25 FPS, nguồn tương thích đường passthrough WebRTC của backend, tránh encode lại xuống 15 FPS. FPS/resolution cao hơn giới hạn passthrough vẫn có thể cần chuyển mã. Không tạo pipeline inference thứ hai. Tham khảo [cách FFmpeg điều tiết realtime](https://ffmpeg.org/ffmpeg.html).
+Khi `copyVideo: false`, FFmpeg vẫn dùng encoder dự phòng H.264 baseline/yuv420p, tối đa 1280×720 giữ tỉ lệ, không upscale, không audio, không B-frame, GOP khoảng nửa giây, TCP, 2 thread encoder. Bộ cấu hình hiện tại bật `copyVideo: true`: phát theo thời gian thực bằng `-re`, giữ nguyên codec H.264/H.265, 1080p/25 FPS và GOP 4 giây của từng file, không chạy encoder khi phát. Với loop bật, file được lặp liên tục trong cùng RTSP session; chỉ lỗi nguồn hoặc Stop/Start mới mở lại kết nối. Khả năng passthrough/chuyển mã để xem WebRTC phụ thuộc codec, độ phân giải và trình duyệt; kiểm tra RTSP thành công không thay thế kiểm thử xem live, box và alert trên backend. Không tạo pipeline inference thứ hai. Tham khảo [cách FFmpeg điều tiết realtime](https://ffmpeg.org/ffmpeg.html).
 
 Khi đổi cấu hình encoder/script, Stop rồi Start lại publisher để áp dụng cho phiên FFmpeg mới. Kalman chỉ dùng nối danh tính; vị trí box lấy từ detection thực tế.
 
@@ -56,11 +59,11 @@ Khi đổi cấu hình encoder/script, Stop rồi Start lại publisher để á
 
 **Giảm giật khi mở nhiều camera:** mỗi camera đang giám sát có một tiến trình AI và tracker riêng, dùng chung kết nối RTSP hiện có. Camera chậm hoặc worker lỗi không chặn/reset các camera còn lại. Số model trong bộ nhớ bị giới hạn bởi `SafetyMonitoring__MaxLiveCameras` (mặc định 4, tối đa 8); CPU fallback chia ngân sách `LiveInferenceThreads` theo giới hạn này. Cách này dùng thêm RAM/VRAM so với một worker tuần tự. Truyền JPEG giữa C# và Python bằng binary; decoder liên tục đồng thời cập nhật preview/health, tránh mở FFmpeg định kỳ. Gửi metadata và ghi snapshot outbox chạy ở worker riêng. Nguồn fallback paired dùng GOP 12, CRF 18, tối đa 12 frame pending và giới hạn tuổi backlog. Font nhãn được cache. Khởi động lại backend và tải lại trang để áp dụng.
 
-**Độ nét Camera AI:** frame trước inference/render mặc định giữ tối đa 1280×720, đúng tỉ lệ và không upscale; JPEG qscale=2 thay cho ảnh 640 px/qscale=5 trước đây. Model vẫn resize tensor về kích thước riêng của model, còn preview/snapshot giữ frame lớn hơn. Có thể cấu hình `CameraSettings__AnalysisMaxWidth`, `CameraSettings__AnalysisMaxHeight`, `CameraSettings__AnalysisJpegQscale` trong backend (xem `.env.example`); khởi động lại backend để áp dụng. Nguồn simulator hiện giới hạn 720p nên đặt AI preview cao hơn không tạo thêm chi tiết từ nguồn đó.
+**Độ nét Camera AI:** frame trước inference/render mặc định giữ tối đa 1280×720, đúng tỉ lệ và không upscale; JPEG qscale=2 thay cho ảnh 640 px/qscale=5 trước đây. Model vẫn resize tensor về kích thước riêng của model, còn preview/snapshot giữ frame lớn hơn. Có thể cấu hình `CameraSettings__AnalysisMaxWidth`, `CameraSettings__AnalysisMaxHeight`, `CameraSettings__AnalysisJpegQscale` trong backend (xem `.env.example`); khởi động lại backend để áp dụng. Nguồn simulator 1080p không tự thay đổi giới hạn ảnh phân tích 720p của backend.
 
-**Loop cố ý có ngắt kết nối:** mỗi lượt chạy FFmpeg một lần rồi đóng publisher; supervisor nghỉ `loopPauseSeconds` và mở lượt mới. Vì vậy không dùng `-stream_loop -1` nối hai cảnh khác nhau vào cùng tracker. Mỗi RTSP reconnect trên endpoint simulator tạo `AnalysisSession` mới; decoder, ByteTrack và RiskDecisionEngine của camera đó được reset khi nhận frame phiên mới. Camera thật giữ nguyên danh tính và cơ chế risk hiện có. Mất quan sát không ghi NORMAL, không tự đóng cảnh báo đã lưu. Lượt replay mới có thể tạo episode mới thật; xử lý các cảnh báo test trước khi chạy một đợt mới.
+**Phát liên tục:** với `loop: true`, FFmpeg tự lặp nội dung file trong cùng tiến trình, cùng kết nối RTSP và RTP timestamp tiếp tục tăng. Không có chế độ cố ý ngắt phiên ở cuối video. ByteTrack và RiskDecisionEngine không bị reset chỉ vì file quay về đầu; chỉ reconnect thật mới tạo `AnalysisSession` mới. Nội dung vẫn có thể nhảy cảnh tại điểm nối, vì vậy video lặp phù hợp đo tải hơn là xác nhận danh tính người hoặc đếm sự cố đúng. Mất quan sát không ghi NORMAL hoặc tự đóng cảnh báo đã lưu.
 
-**Giảm thời gian nối lại:** mặc định không nghỉ giữa hai lượt (`loopPauseSeconds: 0`). Backend retry RTSP simulator sau 250 ms thay vì lịch camera vật lý (mặc định 5 giây); có thể chỉnh `CameraSettings__SimulatorReconnectDelayMilliseconds` trong khoảng 100–2000 ms. Decoder AI của simulator thử lại sau 100 ms. API trả cờ `fastReconnect` cho camera simulator để player WebRTC dùng retry nhanh có giới hạn và danh sách camera cập nhật mỗi giây, tránh chờ 10 giây khi card vừa hiện offline. Camera vật lý vẫn dùng lịch cũ. GOP nửa giây giúp consumer sớm bắt được keyframe sau khi nối lại. Vẫn có ngắt ngắn do mở lại FFmpeg/RTSP/WebRTC; đây không phải phát vòng liên tục không gián đoạn. Khởi động lại backend và Stop/Start simulator để áp dụng code/cấu hình mới.
+**Phục hồi khi có lỗi thật:** backend retry RTSP simulator sau 250 ms thay vì lịch camera vật lý (mặc định 5 giây); có thể chỉnh `CameraSettings__SimulatorReconnectDelayMilliseconds` trong khoảng 100–2000 ms. Decoder AI của simulator thử lại sau 100 ms. Cờ `fastReconnect` cho player retry nhanh có giới hạn. Camera vật lý giữ lịch cũ. Khi nguồn lỗi vẫn có thể phải chờ keyframe; với bộ video này GOP là 4 giây. Khởi động lại backend và Stop/Start simulator để áp dụng code mới.
 
 Timestamp LIVE lấy từ thời điểm camera/frame được nhận ở host, không dùng ngày giờ/PTS gốc của MP4. PTS của FFmpeg chỉ dùng trong từng phiên media. Video quá ngắn có thể chưa đủ thời gian nhận diện, reconnect và đạt hold; dùng clip dài đủ để quan sát model, không giảm ngưỡng để ép có cảnh báo.
 
@@ -208,3 +211,7 @@ node tools/camera-simulator/test-alert-popups.mjs
 Script mở Chrome headless và Vite riêng ở cổng trống, dùng mode `camera-test` im lặng. Cần Chrome, Playwright Core (mặc định tại `backend/.test-runtime/ui-test/node_modules/playwright-core/index.mjs`, hoặc đặt `SMARTPOOL_PLAYWRIGHT_MODULE` tới file module tương ứng), và `backend/.test-runtime/jobs/**/fixture.mp4` đã tạo từ bài integration video native. API/SignalR được mock hoàn toàn, không cần backend đang chạy và không ghi cảnh báo/Incident vào database.
 
 Mỗi viewport 1440×900, 320×740, 844×390 thử 10 popup LIVE cùng đợt, sự kiện trùng/nâng mức, thứ tự, ảnh, cuộn, hai xác nhận đồng thời, API lỗi/thử lại, đóng/hủy/chi tiết theo đúng cảnh báo, timeout riêng 30 giây và polling không làm hiện lại popup đã đóng. Kiểm tra thêm hai popup video với fixture phát thật. Đồng hồ trình duyệt được điều khiển để thao tác/chụp ảnh không làm sai phép đo timeout. Báo cáo và ảnh nằm ở `backend/.test-runtime/popup-burst/`. Kiểm tra tạo Incident thật vẫn thuộc integration API/database, không suy ra từ response mock của bài UI.
+
+**H.264 1080p:** backend chỉ passthrough Constrained Baseline đến Level 4.0 khi SDP của từng trình duyệt công bố đủ mức nhận. Frontend kiểm tra MediaCapabilities cho WebRTC 1080p trước khi thêm max-recv-level; trình duyệt cũ hoặc không xác nhận khả năng vẫn dùng chuyển mã. Viewer passthrough và viewer chuyển mã dùng nguồn riêng, đồng thời chia sẻ nguồn trong cùng nhóm và một kết nối RTSP camera.
+
+**Nhịp phân tích:** AI mặc định tối đa 10 lượt phân tích/giây/camera (`SafetyMonitoring__MaxLiveAnalysisFps`, giới hạn 1–30), độc lập FPS xem video. Chờ trước rồi lấy JPEG mới nhất; không chạy bù một loạt inference sau khi chậm. Thời gian đánh giá risk vẫn dùng timestamp của frame, không đổi ngưỡng cảnh báo. Cần kiểm chứng nhịp phân tích với video có nhãn khi đánh giá độ nhạy.

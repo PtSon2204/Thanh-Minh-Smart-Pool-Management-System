@@ -56,6 +56,7 @@ public sealed partial class SafetyMonitoringTests : IAsyncLifetime
 
     [Fact(DisplayName = "MSA-HI-IT-015-01 | Migration_PreservesExistingWarningsAndIncidents")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-015-01")]
     public async Task Migration_PreservesExistingWarningsAndIncidents()
@@ -77,6 +78,7 @@ public sealed partial class SafetyMonitoringTests : IAsyncLifetime
 
     [Fact(DisplayName = "CAM-IT-010-01 | CameraList_FiltersAtDatabase_ExcludesDeletedOtherCategories_AndCredentials")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-IT-010-01")]
     public async Task CameraList_FiltersAtDatabase_ExcludesDeletedOtherCategories_AndCredentials()
@@ -96,6 +98,7 @@ public sealed partial class SafetyMonitoringTests : IAsyncLifetime
 
     [Fact(DisplayName = "MSA-HI-IT-016-01 | Episode_IsDeduplicatedAndEscalated_AndAcknowledgementCreatesOnlyOneIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-016-01")]
     public async Task Episode_IsDeduplicatedAndEscalated_AndAcknowledgementCreatesOnlyOneIncident()
@@ -137,6 +140,7 @@ public sealed partial class SafetyMonitoringTests : IAsyncLifetime
     [InlineData("MSA-HI-IT-017-01", "WARNING", "ACKNOWLEDGED")]
     [InlineData("MSA-HI-IT-017-02", "CRITICAL", "CANCELLED")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     public async Task WarningAcknowledgementAndCancellation_DoNotCreateIncident(string testCaseId, string severity, string action)
     {
@@ -150,6 +154,7 @@ public sealed partial class SafetyMonitoringTests : IAsyncLifetime
 
     [Fact(DisplayName = "SC-IT-011-01 | SnapshotAfterConfirmation_UpdatesTheAlreadyLinkedIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-011-01")]
     public async Task SnapshotAfterConfirmation_UpdatesTheAlreadyLinkedIncident()
@@ -172,6 +177,7 @@ public sealed partial class SafetyMonitoringTests : IAsyncLifetime
 
     [Fact(DisplayName = "MSA-AL-IT-030-01 | CancelledRisk_RearmsOnlyAfterCooldown_AndDoesNotCreateAlertEveryFrame")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-030-01")]
     public async Task CancelledRisk_RearmsOnlyAfterCooldown_AndDoesNotCreateAlertEveryFrame()
@@ -191,6 +197,7 @@ public sealed partial class SafetyMonitoringTests : IAsyncLifetime
 
     [Fact(DisplayName = "MSA-HI-IT-018-01 | AcknowledgedCritical_DoesNotCreateAnotherIncidentInTheSameRiskEpisode")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-018-01")]
     public async Task AcknowledgedCritical_DoesNotCreateAnotherIncidentInTheSameRiskEpisode()
@@ -208,6 +215,7 @@ public sealed partial class SafetyMonitoringTests : IAsyncLifetime
 
     [Fact(DisplayName = "MSA-AL-IT-031-01 | AcknowledgedWarning_CanProduceOneCriticalFollowup_WithoutReopeningTheProcessedWarning")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-031-01")]
     public async Task AcknowledgedWarning_CanProduceOneCriticalFollowup_WithoutReopeningTheProcessedWarning()
@@ -230,6 +238,7 @@ public sealed partial class SafetyMonitoringTests : IAsyncLifetime
 
     [Fact(DisplayName = "MSA-HI-IT-019-01 | VisibleWarningAck_RacingEscalation_NeverCreatesAnIncidentOrSilentlyHandlesTheCriticalAlert")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-HI-IT-019-01")]
     public async Task VisibleWarningAck_RacingEscalation_NeverCreatesAnIncidentOrSilentlyHandlesTheCriticalAlert()

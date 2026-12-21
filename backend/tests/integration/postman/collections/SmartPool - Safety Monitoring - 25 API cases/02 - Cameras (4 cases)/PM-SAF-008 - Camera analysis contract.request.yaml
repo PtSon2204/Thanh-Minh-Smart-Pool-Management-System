@@ -1,0 +1,20 @@
+$kind: http-request
+description: Contract only. A disconnected fixture camera is allowed; this case does not prove AI inference or RTSP playback.
+url: "{{baseUrl}}/api/cameras/{{cameraId}}/analysis"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+
+      pm.test('Analysis response has state and risk array', () => {
+        const data = pm.response.json();
+        pm.expect(data.state).to.be.a('string').and.not.empty;
+        pm.expect(data.risks).to.be.an('array');
+      });
+    language: text/javascript
+order: 4000

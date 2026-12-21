@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Input } from 'antd'
+import { Button, Input } from 'antd'
+import { MinusOutlined, PlusOutlined } from '@ant-design/icons'
 
 const BLOCKED_KEYS = new Set([' ', 'e', 'E', '+', '-', '.', ','])
 
@@ -14,11 +15,18 @@ export default function StrictCountInput({
   size = 'small',
   style,
   ariaLabel,
+  showStepper = false,
 }) {
   const safeValue = Math.min(max, Math.max(min, Number.parseInt(value, 10) || min))
   const [draft, setDraft] = useState(null)
 
   const displayValue = draft !== null ? draft : String(safeValue)
+
+  const step = (delta) => {
+    const next = Math.min(max, Math.max(min, safeValue + delta))
+    setDraft(null)
+    if (next !== safeValue) onChange?.(next)
+  }
 
   const handleKeyDown = (e) => {
     if (BLOCKED_KEYS.has(e.key)) {
@@ -54,7 +62,7 @@ export default function StrictCountInput({
     }
   }
 
-  return (
+  const input = (
     <Input
       size={size}
       inputMode="numeric"
@@ -66,5 +74,27 @@ export default function StrictCountInput({
       onBlur={handleBlur}
       style={{ textAlign: 'center', ...style }}
     />
+  )
+
+  if (!showStepper) return input
+
+  return (
+    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+      <Button
+        size={size}
+        icon={<MinusOutlined style={{ fontSize: 10 }} />}
+        onClick={() => step(-1)}
+        disabled={safeValue <= min}
+        aria-label={ariaLabel ? `Giảm ${ariaLabel.toLowerCase()}` : 'Giảm'}
+      />
+      {input}
+      <Button
+        size={size}
+        icon={<PlusOutlined style={{ fontSize: 10 }} />}
+        onClick={() => step(1)}
+        disabled={safeValue >= max}
+        aria-label={ariaLabel ? `Tăng ${ariaLabel.toLowerCase()}` : 'Tăng'}
+      />
+    </div>
   )
 }

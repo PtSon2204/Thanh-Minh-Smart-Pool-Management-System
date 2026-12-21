@@ -12,9 +12,14 @@ export function clampCount(value, max) {
   return Math.min(parsed, max)
 }
 
+function createLineId() {
+  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
 function normalizeCartItem(item) {
   const normalized = {
     ...item,
+    lineId: item.lineId || createLineId(),
     quantity: clampCount(item.quantity, MAX_QUANTITY_PER_ITEM),
   }
   if (item.ticketCategory === 'VE_LUOT') {
@@ -31,19 +36,23 @@ export const useCartStore = create(
 
       addToCart: (item) => {
         set((state) => {
-          const itemEntries = item.ticketCategory === 'VE_LUOT'
+          const isVeLuot = item.ticketCategory === 'VE_LUOT'
+          const itemEntries = isVeLuot
             ? clampCount(item.requestedEntries, MAX_ENTRIES_PER_TICKET)
             : undefined
           const addedQuantity = clampCount(item.quantity, MAX_QUANTITY_PER_ITEM)
 
-          const existing = state.items.find((i) => i.id === item.id)
+          const existing = state.items.find((i) =>
+            isVeLuot
+              ? i.id === item.id && i.ticketCategory === 'VE_LUOT' && (i.requestedEntries || 1) === itemEntries
+              : i.id === item.id && i.ticketCategory !== 'VE_LUOT'
+          )
           if (existing) {
             return {
               items: state.items.map((i) =>
-                i.id === item.id ? { 
-                  ...i, 
+                i.lineId === existing.lineId ? {
+                  ...i,
                   quantity: Math.min(MAX_QUANTITY_PER_ITEM, i.quantity + addedQuantity),
-                  ...(itemEntries !== undefined ? { requestedEntries: itemEntries } : {})
                 } : i
               ),
               isCartOpen: true
@@ -52,6 +61,7 @@ export const useCartStore = create(
 
           const newItem = {
             ...item,
+            lineId: createLineId(),
             quantity: addedQuantity,
             ...(itemEntries !== undefined ? { requestedEntries: itemEntries } : {})
           }
@@ -59,10 +69,10 @@ export const useCartStore = create(
         })
       },
 
-      updateRequestedEntries: (id, entries) => {
+      updateRequestedEntries: (lineId, entries) => {
         set((state) => ({
           items: state.items.map((i) => {
-            if (i.id === id) {
+            if (i.lineId === lineId) {
               return { ...i, requestedEntries: clampCount(entries, MAX_ENTRIES_PER_TICKET) }
             }
             return i
@@ -70,14 +80,14 @@ export const useCartStore = create(
         }))
       },
 
-      removeFromCart: (id) => {
-        set((state) => ({ items: state.items.filter((i) => i.id !== id) }))
+      removeFromCart: (lineId) => {
+        set((state) => ({ items: state.items.filter((i) => i.lineId !== lineId) }))
       },
 
-      updateQuantity: (id, amount) => {
+      updateQuantity: (lineId, amount) => {
         set((state) => ({
           items: state.items.map((i) => {
-            if (i.id === id) {
+            if (i.lineId === lineId) {
               const newQuantity = Math.min(MAX_QUANTITY_PER_ITEM, Math.max(1, i.quantity + amount))
               return { ...i, quantity: newQuantity }
             }
@@ -88,14 +98,26 @@ export const useCartStore = create(
 
       clearCart: () => set({ items: [] }),
 
-      removePurchasedItems: (purchasedItems) => set((state) => ({
-        items: state.items.flatMap((item) => {
-          const purchased = purchasedItems.filter((entry) => entry.ticketTypeId === item.id)
-            .reduce((sum, entry) => sum + entry.quantity, 0)
-          const quantity = item.quantity - purchased
-          return quantity > 0 ? [{ ...item, quantity }] : []
-        })
-      })),
+      removePurchasedItems: (purchasedItems) => set((state) => {
+        const remaining = (purchasedItems || []).map((entry) => ({ ...entry }))
+        return {
+          items: state.items.flatMap((item) => {
+            let quantity = item.quantity
+            for (const entry of remaining) {
+              if (quantity <= 0) break
+              if (entry.ticketTypeId !== item.id || entry.quantity <= 0) continue
+              const matchesEntries = item.ticketCategory !== 'VE_LUOT'
+                || entry.customEntries == null
+                || entry.customEntries === (item.requestedEntries || 1)
+              if (!matchesEntries) continue
+              const used = Math.min(quantity, entry.quantity)
+              quantity -= used
+              entry.quantity -= used
+            }
+            return quantity > 0 ? [{ ...item, quantity }] : []
+          })
+        }
+      }),
       
       toggleCart: () => set((state) => ({ isCartOpen: !state.isCartOpen })),
       

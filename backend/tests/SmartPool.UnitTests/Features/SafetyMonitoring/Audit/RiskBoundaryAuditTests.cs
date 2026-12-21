@@ -9,6 +9,7 @@ public sealed class RiskBoundaryAuditTests
     [InlineData("CFG-UT-001-02", .5, true)]
     [InlineData("CFG-UT-001-03", .500001, false)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Unit")]
     public void Observe_WarningRatioBoundary_RequiresInclusiveThreshold(string testCaseId, double threshold, bool warning)
     {
@@ -29,6 +30,7 @@ public sealed class RiskBoundaryAuditTests
     [InlineData("CFG-UT-002-02", .5, "CRITICAL")]
     [InlineData("CFG-UT-002-03", .500001, "WARNING")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Unit")]
     public void Observe_CriticalRatioBoundary_RequiresInclusiveThresholdForEntireHold(string testCaseId, double threshold, string severity)
     {
@@ -55,6 +57,7 @@ public sealed class RiskBoundaryAuditTests
     [InlineData("RISK-UT-001-08", "R08", -.1, false)]
     [Trait("Function", "RiskDecisionEngine.Observe")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Observe_ConfidenceBoundary_CountsOnlyAcceptedEvidence(string testCaseId, string utcId, double confidence, bool accepted)
     {
@@ -71,6 +74,7 @@ public sealed class RiskBoundaryAuditTests
     [InlineData("RISK-UT-002-03", "R11", double.NegativeInfinity)]
     [Trait("Function", "RiskDecisionEngine.Observe")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Observe_NonFiniteTimestamp_ThrowsBeforeCreatingTracks(string testCaseId, string utcId, double timestamp)
     {
@@ -92,6 +96,7 @@ public sealed class RiskBoundaryAuditTests
     [InlineData("RISK-UT-003-08", "R19", "track")]
     [Trait("Function", "RiskDecisionEngine.Observe")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Observe_InvalidDetection_DoesNotAccumulateEvidence(string testCaseId, string utcId, string invalid)
     {
@@ -125,6 +130,7 @@ public sealed class RiskBoundaryAuditTests
     [InlineData("RISK-UT-004-03", "R22", 3.000001, "CRITICAL")]
     [Trait("Function", "RiskDecisionEngine.Observe")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Observe_CriticalHoldBoundary_EscalatesAtInclusiveLimit(string testCaseId, string utcId, double elapsed, string severity)
     {
@@ -143,6 +149,7 @@ public sealed class RiskBoundaryAuditTests
     [InlineData("RISK-UT-005-02", "R24", 120.000001, false)]
     [Trait("Function", "RiskDecisionEngine.Observe")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Observe_TrackRetentionBoundary_RemovesOnlyAfterLimit(string testCaseId, string utcId, double age, bool retained)
     {
@@ -158,6 +165,7 @@ public sealed class RiskBoundaryAuditTests
     [Fact(DisplayName = "RISK-UT-006-01 | Observe_DuplicateTrack_UsesHighestConfidenceOncePerTimestamp")]
     [Trait("Function", "RiskDecisionEngine.Observe")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "RISK-UT-006-01")]
     public void Observe_DuplicateTrack_UsesHighestConfidenceOncePerTimestamp()
@@ -174,6 +182,7 @@ public sealed class RiskBoundaryAuditTests
     [InlineData("RISK-UT-007-03", "R27", 1.000001, false)]
     [Trait("Function", "RiskDecisionEngine.Observe")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Observe_WindowBoundary_RetainsEvidenceAtInclusiveLimit(string testCaseId, string utcId, double timestamp, bool emitted)
     {
@@ -190,6 +199,7 @@ public sealed class RiskBoundaryAuditTests
     [InlineData("RISK-UT-008-03", "R30", 3.000001, false)]
     [Trait("Function", "RiskDecisionEngine.Observe")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Observe_ObservationGapBoundary_ResetsWindowOnlyAfterLimit(string testCaseId, string utcId, double timestamp, bool emitted)
     {
@@ -206,6 +216,7 @@ public sealed class RiskBoundaryAuditTests
     [InlineData("RISK-UT-009-03", "R33", .500001, false)]
     [Trait("Function", "RiskDecisionEngine.Observe")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Observe_RecoveryHoldBoundary_RequiresSustainedNormalEvidence(string testCaseId, string utcId, double elapsed, bool active)
     {
@@ -241,6 +252,7 @@ public sealed class RiskBoundaryAuditTests
     [InlineData("CFG-UT-003-18", "O18", "critical", 1.000001, false)]
     [Trait("Function", "RiskOptions.IsValid")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Unit")]
     public void IsValid_ThresholdLimits_ReturnsSourceDefinedValidity(string testCaseId, string utcId, string field, double value, bool expected)
     {

@@ -16,6 +16,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "RT-IT-001-01 | AnalysisBroadcaster_CoalescesBurst_RetriesFailedLatestFrame_AndDeliversOnceThroughRealHub"), Trait("PlanId", "CAM-10")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "RT-IT-001-01")]
     public async Task AnalysisBroadcaster_CoalescesBurst_RetriesFailedLatestFrame_AndDeliversOnceThroughRealHub()

@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/api/alerts/{{readAlertId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+
+      const data = pm.response.json();
+      pm.test('Seeded warning contract', () => {
+        pm.expect(data.id).to.eql(pm.environment.get('readAlertId'));
+        pm.expect(data.cameraId).to.eql(pm.environment.get('cameraId'));
+        pm.expect(data.severity).to.eql('WARNING');
+        pm.expect(data.status).to.eql('PENDING');
+        pm.expect(data.imageUrl).to.match(/^https:\/\//);
+        pm.expect(data.snapshotStatus).to.eql('COMPLETED');
+        pm.expect(data.incidentId).to.eql(null);
+      });
+    language: text/javascript
+order: 2000

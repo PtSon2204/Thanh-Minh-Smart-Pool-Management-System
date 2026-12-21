@@ -19,8 +19,21 @@ foreach ($camera in $selected) {
     $video = Resolve-SimulatorPath $camera.videoPath $settings.Directory
     if (!(Test-Path -LiteralPath $video -PathType Leaf)) { throw "Khong tim thay video cho stream $($camera.streamName): $video" }
     Assert-SimulatorOriginalVideo $video
-    $metadata = & $ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of json $video 2>$null
+    $metadata = & $ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,width,height,pix_fmt,r_frame_rate,avg_frame_rate,has_b_frames -of json $video 2>$null
     if ($LASTEXITCODE -ne 0 -or !(($metadata -join "`n" | ConvertFrom-Json).streams.Count)) { throw "Video $($camera.streamName) khong doc duoc video track." }
+    if ($null -ne $camera.PSObject.Properties['copyVideo'] -and $camera.copyVideo) {
+        $stream = ($metadata -join "`n" | ConvertFrom-Json).streams[0]
+        $expectedRate = "$($camera.fps)/1"
+        $expectedCodec = if ($null -ne $camera.PSObject.Properties['codec']) { $camera.codec } else { 'h264' }
+        $expectedWidth = if ($null -ne $camera.PSObject.Properties['width']) { $camera.width } else { 1280 }
+        $expectedHeight = if ($null -ne $camera.PSObject.Properties['height']) { $camera.height } else { 720 }
+        $validProfile = if ($expectedCodec -ceq 'hevc') { $stream.profile -ceq 'Main' } else { $stream.profile -match 'Baseline' }
+        if ($stream.codec_name -cne $expectedCodec -or !$validProfile -or
+            $stream.width -ne $expectedWidth -or $stream.height -ne $expectedHeight -or $stream.pix_fmt -cne 'yuv420p' -or
+            $stream.has_b_frames -ne 0 -or $stream.r_frame_rate -cne $expectedRate -or $stream.avg_frame_rate -cne $expectedRate) {
+            throw "copyVideo can $expectedCodec dung profile, ${expectedWidth}x${expectedHeight} yuv420p, khong B-frame, CFR $($camera.fps) FPS: $video"
+        }
+    }
 }
 $serverConfig = Resolve-SimulatorPath $settings.Config.mediaMtxConfig $settings.Directory
 $mediaMtx = $null

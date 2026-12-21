@@ -13,6 +13,7 @@ public sealed class MonitoringContractsAuditTests
     [Theory]
     [Trait("Function", "GetAlertsHandler.Handle")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [InlineData("MSA-AL-UT-013-02", "Q02", 1, 1, null, true)]
     [InlineData("MSA-AL-UT-013-03", "Q03", 100000, 100, "PENDING", true)]
@@ -49,6 +50,7 @@ public sealed class MonitoringContractsAuditTests
     [Theory]
     [Trait("Function", "GetAlertsHandler.Handle")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [InlineData("MSA-AL-UT-013-01", "Q01", 0, 20, null, false)]
     [InlineData("MSA-AL-UT-013-04", "Q04", 100001, 20, null, false)]
@@ -90,6 +92,7 @@ public sealed class MonitoringContractsAuditTests
     [InlineData("MSA-AL-UT-014-03", "Q13", "handle")]
     [Trait("Function", "MonitoringHandlers.Identity")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Handle_MissingIdentity_ThrowsBeforeService(string testCaseId, string utcId, string operation)
     {
@@ -113,6 +116,7 @@ public sealed class MonitoringContractsAuditTests
     [InlineData("MSA-AL-UT-015-02", "Q15", "cancelled", "CRITICAL")]
     [Trait("Function", "HandleAlertHandler.Handle")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task Handle_InvalidCommand_ThrowsBeforeService(string testCaseId, string utcId, string action, string severity)
     {
@@ -128,6 +132,7 @@ public sealed class MonitoringContractsAuditTests
     [InlineData("MSA-AL-UT-016-02", "Q17", true)]
     [Trait("Function", "HandleAlertHandler.Handle")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task Handle_ValidCommand_ForwardsSeverityIdentityAndCancellation(string testCaseId, string utcId, bool admin)
     {
@@ -152,6 +157,7 @@ public sealed class MonitoringContractsAuditTests
     [InlineData("MSA-AL-UT-017-03", "C03", "cancel", " ")]
     [Trait("Function", "AlertsController.Acknowledge/Cancel")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Unit")]
     public async Task AcknowledgeOrCancel_MissingExpectedSeverity_ReturnsBadRequestWithoutSending(string testCaseId, string utcId, string action, string? severity)
     {
@@ -171,6 +177,7 @@ public sealed class MonitoringContractsAuditTests
     [InlineData("MSA-AL-UT-018-03", "C06", "argument", 400)]
     [Trait("Function", "AlertsController.Get")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task Get_KnownApplicationException_MapsHttpStatus(string testCaseId, string utcId, string error, int status)
     {

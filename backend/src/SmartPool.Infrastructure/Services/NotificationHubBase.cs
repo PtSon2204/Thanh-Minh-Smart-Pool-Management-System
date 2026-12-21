@@ -3,7 +3,6 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
-using SmartPool.Application.Interfaces.Services;
 
 namespace SmartPool.Infrastructure.Services
 {
@@ -88,7 +87,8 @@ namespace SmartPool.Infrastructure.Services
                 .Select(c => c.Value)
                 .ToArray() ?? [];
 
-            _logger?.LogWarning(
+            var level = eventName == "Subscribe-denied" ? LogLevel.Warning : LogLevel.Debug;
+            _logger?.Log(level,
                 "SignalR principal {Event}: ConnectionId={ConnectionId}, UserId={UserId}, Authenticated={Authenticated}, AuthenticationType={AuthenticationType}, RoleClaimType={RoleClaimType}, RoleClaims={RoleClaims}, IsInRoleAdmin={IsInRoleAdmin}, IsInRoleLifeguard={IsInRoleLifeguard}, CameraId={CameraId}",
                 eventName,
                 Context.ConnectionId,

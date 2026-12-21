@@ -30,6 +30,25 @@ public sealed class VietnamTimeBoundaryTests
         Assert.Equal(new DateTime(2026, 10, 5, 17, 0, 0, DateTimeKind.Utc), end);
     }
 
+    [Theory]
+    [InlineData(6, 0, 11, 30, 2026, 10, 4, 23, 0, 2026, 10, 5, 4, 30)]
+    [InlineData(13, 30, 19, 30, 2026, 10, 5, 6, 30, 2026, 10, 5, 12, 30)]
+    public void GivenShiftTimeRange_WhenGettingUtcTimeRangeBounds_ThenConvertsVietnamTimeToUtc(
+        int startHour, int startMinute, int endHour, int endMinute,
+        int expectedStartYear, int expectedStartMonth, int expectedStartDay, int expectedStartHour, int expectedStartMinute,
+        int expectedEndYear, int expectedEndMonth, int expectedEndDay, int expectedEndHour, int expectedEndMinute)
+    {
+        var date = new DateOnly(2026, 10, 5);
+
+        var (start, end) = VietnamTimeBoundary.GetUtcTimeRangeBounds(
+            date,
+            new TimeOnly(startHour, startMinute),
+            new TimeOnly(endHour, endMinute));
+
+        Assert.Equal(new DateTime(expectedStartYear, expectedStartMonth, expectedStartDay, expectedStartHour, expectedStartMinute, 0, DateTimeKind.Utc), start);
+        Assert.Equal(new DateTime(expectedEndYear, expectedEndMonth, expectedEndDay, expectedEndHour, expectedEndMinute, 0, DateTimeKind.Utc), end);
+    }
+
     [Fact]
     public void GivenAnIssueDateAfterTheFixedInstant_WhenCheckingStart_ThenTicketHasNotStarted()
     {

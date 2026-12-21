@@ -13,6 +13,7 @@ public sealed partial class SafetyMonitoringTests
 {
     [Fact(DisplayName = "MSA-AL-IT-023-01 | HttpWarningAcknowledgement_RacingControlledEscalation_NeverAcknowledgesUnreviewedCritical"), Trait("PlanId", "RISK-08")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-65")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-IT-023-01")]
     public async Task HttpWarningAcknowledgement_RacingControlledEscalation_NeverAcknowledgesUnreviewedCritical()
@@ -75,6 +76,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-HI-IT-010-01", "acknowledge", "acknowledge")]
     [InlineData("MSA-HI-IT-010-02", "acknowledge", "cancel")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task ConcurrentHttpActions_CommitOneTerminalState_AndAtMostOneIncident(string testCaseId, string first, string second)
     {

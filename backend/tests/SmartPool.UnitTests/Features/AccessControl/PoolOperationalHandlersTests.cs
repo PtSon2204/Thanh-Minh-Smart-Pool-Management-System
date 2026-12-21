@@ -5,6 +5,7 @@ using SmartPool.Application.Features.AccessControlPool.Contracts;
 using SmartPool.Application.Features.AccessControlPool.Queries.GetPoolLiveStatus;
 using SmartPool.Application.Interfaces.Repositories;
 using SmartPool.Domain.Entities;
+using SmartPool.Infrastructure.Persistence.Repositories.Tickets;
 
 namespace SmartPool.UnitTests.Features.AccessControl;
 
@@ -80,5 +81,42 @@ public sealed class PoolOperationalHandlersTests
 
         Assert.Same(expected, result);
         operations.Verify(o => o.ToggleMaintenanceAsync("Maintenance", "Hỏng máy bơm", "admin01", CancellationToken.None), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(5, 59, false, 0, 0, 0, 0)]
+    [InlineData(6, 0, true, 23, 0, 4, 30)]
+    [InlineData(11, 30, true, 23, 0, 4, 30)]
+    [InlineData(12, 0, false, 0, 0, 0, 0)]
+    [InlineData(13, 30, true, 6, 30, 12, 30)]
+    [InlineData(19, 30, true, 6, 30, 12, 30)]
+    [InlineData(19, 31, false, 0, 0, 0, 0)]
+    public void GetActiveShiftBounds_ReturnsOnlyCurrentShiftWindowInUtc(
+        int hour, int minute, bool hasShift,
+        int expectedStartHourUtc, int expectedStartMinuteUtc,
+        int expectedEndHourUtc, int expectedEndMinuteUtc)
+    {
+        var config = new PoolOperationalConfig
+        {
+            MorningStartTime = new TimeOnly(6, 0),
+            MorningEndTime = new TimeOnly(11, 30),
+            AfternoonStartTime = new TimeOnly(13, 30),
+            AfternoonEndTime = new TimeOnly(19, 30),
+        };
+        var date = new DateOnly(2026, 10, 5);
+
+        var bounds = PoolAccessOperations.GetActiveShiftBounds(config, date, new TimeOnly(hour, minute));
+
+        if (!hasShift)
+        {
+            Assert.Null(bounds);
+            return;
+        }
+
+        Assert.NotNull(bounds);
+        Assert.Equal(expectedStartHourUtc, bounds.Value.StartUtc.Hour);
+        Assert.Equal(expectedStartMinuteUtc, bounds.Value.StartUtc.Minute);
+        Assert.Equal(expectedEndHourUtc, bounds.Value.EndUtc.Hour);
+        Assert.Equal(expectedEndMinuteUtc, bounds.Value.EndUtc.Minute);
     }
 }

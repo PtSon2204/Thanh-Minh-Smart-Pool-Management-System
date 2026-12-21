@@ -143,6 +143,7 @@ backend/ai/.deps/
 backend/ai/.tools/
 *.pyc
 __pycache__/
+.pytest_cache/
 ~$*
 *~
 *.tmp
@@ -153,13 +154,15 @@ __pycache__/
 /runtime/
 /.runtime/
 /artifacts/
-/docs/
-/tools/testing/
+/docs/*
+!/docs/luong-tong-the-camera-ai-canh-bao.md
+/backend/tests/support/safety-testing/
 /camera-diagnostics.json
 /camera-diagnostics.zip
 /camera-diagnostics/
 /outputs/
 /.venv-safety/
+/.venv-directml/
 /.tools/
 /.claude/
 /ARCHITECTURE.md
@@ -170,3 +173,48 @@ __pycache__/
 /frontend/*/MEMORY.md
 /frontend/*/integration-test-env.md
 /tools/camera-simulator/safety-report.local.json
+/tools/camera-simulator/diagnostic-results/
+
+# Personal Postman workspace bindings (collections and test templates stay visible)
+/.postman/resources.yaml
+
+# Generated audit evidence from local test runs
+/backend/tests/Safety.TestCatalog/audit/completion-modified-files.json
+/backend/tests/Safety.TestCatalog/audit/continuation-old-to-new-mapping.json
+/backend/tests/Safety.TestCatalog/audit/final-quality-audit.json
+/backend/tests/Safety.TestCatalog/audit/runner-startup-errors.json
+/backend/tests/Safety.TestCatalog/audit/shared-merge-review.json
+
+# Local documentation and document generation tools
+/backend/tests/integration/postman-fixtures/README.md
+/SAFETY-MONITORING-INTEGRATION-TEST-SCENARIOS.md
+/backend/docs/independent-camera-playback.md
+/backend/docs/local-alert-snapshots.md
+/backend/docs/safety-monitoring-guide.md
+/backend/docs/safety-monitoring-refactor-review.md
+/backend/docs/tracking-identity-continuity.md
+/docs/luong-tong-the-camera-ai-canh-bao.md
+/backend/tests/system/ai-nfr/README.md
+/backend/tests/system/ai-safety-reliability/README.md
+/tools/camera-simulator/FPS-COMPARISON.md
+/backend/tests/Safety.TestCatalog/build-integration-template.mjs
+/backend/tests/Safety.TestCatalog/final_quality_audit.py
+/backend/tests/Safety.TestCatalog/integration_review.py
+/backend/tests/Safety.TestCatalog/merge_integration_template.py
+/backend/tests/Safety.TestCatalog/package_integration_review.py
+/backend/tests/Safety.TestCatalog/verify_integration_template.py
+/backend/tests/system/ai-nfr/build-gwt-report.mjs
+/backend/tests/system/ai-nfr/build-report.mjs
+/backend/tests/system/ai-nfr/report.py
+/backend/tests/system/ai-safety-reliability/build-report.mjs
+/backend/tests/system/ai-safety-reliability/aisr_report.py
+
+# Local test helpers moved from tools/testing
+/backend/tests/unit/reporting/
+/backend/tests/system/acceptance/
+
+# Machine-local settings and Postman environment state
+*.local
+*.local.*
+/backend/tests/integration/postman/environments/SmartPool Safety - LOCAL TEST ONLY.environment.yaml
+/backend/tests/integration/postman/globals/workspace.globals.yaml

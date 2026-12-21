@@ -10,23 +10,28 @@ const DEV = Boolean(import.meta.env?.DEV)
 const CAMERA_BUFFER_LIMIT = 512
 const CAMERA_MIN_INTERVAL_MS = 500
 
-class DiagnosticRingBuffer {
+export class DiagnosticRingBuffer {
+  constructor(enabled = ENABLED) { this.enabled = enabled }
   cameras = new Map()
   lastFrameAt = new Map()
+  lastFrameState = new Map()
 
   record(cameraId, event) {
-    if (!ENABLED || !cameraId) return
+    if (!this.enabled || !cameraId) return
     const buffer = this.cameras.get(cameraId) || []
     buffer.push(event)
     while (buffer.length > CAMERA_BUFFER_LIMIT) buffer.shift()
     this.cameras.set(cameraId, buffer)
   }
 
-  shouldSampleFrame(cameraId, now) {
-    if (!ENABLED || !cameraId) return false
+  shouldSampleFrame(cameraId, now, state) {
+    if (!this.enabled || !cameraId) return false
     const previous = this.lastFrameAt.get(cameraId)
-    if (previous !== undefined && now - previous < CAMERA_MIN_INTERVAL_MS) return false
+    // Always capture disappearance/reappearance, even within the periodic sample.
+    const changed = state !== undefined && state !== this.lastFrameState.get(cameraId)
+    if (!changed && previous !== undefined && now - previous < CAMERA_MIN_INTERVAL_MS) return false
     this.lastFrameAt.set(cameraId, now)
+    if (state !== undefined) this.lastFrameState.set(cameraId, state)
     return true
   }
 
@@ -42,6 +47,7 @@ class DiagnosticRingBuffer {
   clear(cameraId) {
     this.cameras.delete(cameraId)
     this.lastFrameAt.delete(cameraId)
+    this.lastFrameState.delete(cameraId)
   }
 }
 

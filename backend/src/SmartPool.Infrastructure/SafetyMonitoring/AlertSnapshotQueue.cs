@@ -8,14 +8,15 @@ using SmartPool.Application.Features.SafetyMonitoring;
 
 namespace SmartPool.Infrastructure.SafetyMonitoring;
 
-public sealed record PendingAlertSnapshot(Guid Id, RecordRiskCommand Command, int Attempts = 0,
-    DateTimeOffset NextAttemptAt = default);
 internal sealed record SnapshotFrame(RecordRiskCommand Command, byte[] Jpeg, byte[]? RenderedJpeg);
 
-// Outbox trên đĩa: snapshot và sự kiện AI chờ upload, chưa phải bản ghi Warning.
-// Inference chỉ stage byte ảnh; render/upload/persist chạy ở SnapshotUploadWorker.
+// Durable outbox with two phases: render/publish locally, then archive remotely.
+// Inference only stages immutable image bytes; neither phase blocks inference.
 public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<MonitoringOptions> options, ILogger<AlertSnapshotQueue> logger)
 {
+    internal static string KeyFor(RecordRiskCommand command) =>
+        $"LIVE:{command.CameraId}:{command.Decision.TrackId}:{command.Decision.Episode}:{command.Decision.Severity}";
+
     private const int MaximumJpegBytes = 4 * 1024 * 1024;
     private const int StagingCapacity = 16;
     private const int ReadySemaphoreCapacity = 3;
@@ -50,7 +51,7 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
     public bool TryStage(RecordRiskCommand command, byte[] jpeg, byte[]? renderedJpeg = null)
     {
         if (!ValidRendered(jpeg) || renderedJpeg != null && !ValidRendered(renderedJpeg)) return false;
-        var key = $"LIVE:{command.CameraId}:{command.Decision.TrackId}:{command.Decision.Episode}:{command.Decision.Severity}";
+        var key = KeyFor(command);
         var slot = new DateTimeOffset(DateTime.SpecifyKind(command.ObservedAt, DateTimeKind.Utc)).ToUnixTimeSeconds();
         lock (stagingGate)
         {
@@ -80,7 +81,7 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
     {
         if (jpeg.Length < 4 || jpeg[0] != 0xff || jpeg[1] != 0xd8) throw new ArgumentException("Snapshot phải là JPEG thực tế.");
         if (renderedJpeg != null && !ValidRendered(renderedJpeg)) throw new ArgumentException("Ảnh đã vẽ phải là JPEG hợp lệ.");
-        var key = $"LIVE:{command.CameraId}:{command.Decision.TrackId}:{command.Decision.Episode}:{command.Decision.Severity}";
+        var key = KeyFor(command);
         var slot = new DateTimeOffset(DateTime.SpecifyKind(command.ObservedAt, DateTimeKind.Utc)).ToUnixTimeSeconds();
         await gate.WaitAsync(ct);
         try
@@ -113,13 +114,17 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
 
     private static bool IsLiveCritical(RecordRiskCommand command) => command.Decision.Severity == "CRITICAL";
 
-    public IEnumerable<string> PendingFiles()
+    public IEnumerable<string> PendingFiles(bool? uploadOnly = null)
     {
         if (!Directory.Exists(files.Root)) return [];
         var paths = Directory.EnumerateFiles(files.Root, "*-pending-alert.json").ToArray();
         var existing = paths.ToHashSet(StringComparer.Ordinal);
         foreach (var old in priorities.Keys.Where(path => !existing.Contains(path))) priorities.TryRemove(old, out _);
-        return paths.OrderBy(Priority).ThenByDescending(File.GetCreationTimeUtc).ToArray();
+        return paths.Where(path => {
+            if (uploadOnly == null) return true;
+            try { return JsonSerializer.Deserialize<PendingAlertSnapshot>(File.ReadAllText(path), Json)?.AlertRecorded == uploadOnly; }
+            catch { return !uploadOnly.Value; }
+        }).OrderBy(Priority).ThenByDescending(File.GetCreationTimeUtc).ToArray();
     }
 
     private static int Priority(PendingAlertSnapshot job) => job.Command.Decision.Severity == "CRITICAL" ? 0 : 1;
@@ -144,13 +149,15 @@ public sealed class AlertSnapshotQueue(MonitoringFiles files, IOptions<Monitorin
         priorities[files.PathFor($"{job.Id:N}-pending-alert.json")] = Priority(job);
     }
 
-    public void Complete(Guid id)
+    public void Complete(Guid id, bool keepImage = false)
     {
         gate.Wait();
         try
         {
             priorities.TryRemove(files.PathFor($"{id:N}-pending-alert.json"), out _);
-            foreach (var suffix in new[] { ".jpg", "-source.jpg", "-boxes.json", "-pending-alert.json" }) File.Delete(files.PathFor($"{id:N}{suffix}"));
+            foreach (var suffix in new[] { ".jpg", "-source.jpg", "-boxes.json", "-pending-alert.json" })
+                if (suffix != ".jpg" || !keepImage) File.Delete(files.PathFor($"{id:N}{suffix}"));
+            if (!keepImage) File.Delete(files.PathFor($"{id:N}-owner.txt"));
             if (pendingKeys.Remove(id, out var key))
             {
                 staged.Remove(key);

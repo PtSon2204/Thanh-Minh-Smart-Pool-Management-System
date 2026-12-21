@@ -375,6 +375,28 @@ public class CheckoutOnlineHandlerTests
         Assert.Single(harness.CreatedOrders);
     }
 
+    [Fact(DisplayName = "UTCID19 (N) - Cùng loại vé lượt nhưng khác số lượt -> Giữ nguyên từng dòng và trả về CustomEntries")]
+    public async Task SameSingleTicketTypeWithDifferentEntries_ReturnsSeparateItemsWithCustomEntries()
+    {
+        var harness = new Harness(firstTicketType: CreateSingleTicketType("Vé lượt (trẻ em)", 30_000m));
+        var command = new CheckoutOnlineCommand
+        {
+            UserId = Guid.NewGuid(),
+            Items =
+            [
+                new CheckoutItemDto { TicketTypeId = harness.FirstTicketTypeId, Quantity = 1, RequestedEntries = 3 },
+                new CheckoutItemDto { TicketTypeId = harness.FirstTicketTypeId, Quantity = 1, RequestedEntries = 2 }
+            ]
+        };
+
+        var response = await harness.Checkout(command);
+
+        Assert.True(response.Success);
+        Assert.Equal(150_000m, response.FinalAmount);
+        Assert.Equal(new int?[] { 3, 2 }, response.Items.Select(i => i.CustomEntries).ToArray());
+        Assert.Equal(new int?[] { 3, 2 }, harness.CreatedDetails.Select(d => d.CustomEntries).ToArray());
+    }
+
     private static TicketTypeEntity CreateSingleTicketType(string name, decimal price, bool active = true) => new()
     {
         Id = Guid.NewGuid(), Name = name, TicketCategory = TicketCategoryEnum.VE_LUOT.ToString(),

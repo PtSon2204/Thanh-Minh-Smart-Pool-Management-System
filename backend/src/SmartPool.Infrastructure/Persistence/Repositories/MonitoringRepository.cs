@@ -127,5 +127,8 @@ public sealed class MonitoringRepository(SmartPoolDbContext db) : IMonitoringRep
         public void AddIncident(Incident incident) => db.Incidents.Add(incident);
         public Task UpdateIncidentImageAsync(Guid incidentId, string url, CancellationToken ct) =>
             db.Incidents.Where(x => x.Id == incidentId).ExecuteUpdateAsync(set => set.SetProperty(x => x.ImageIncidents, url), ct);
+        public Task ReplaceIncidentSnapshotReferencesAsync(string expectedUrl, string url, CancellationToken ct) =>
+            db.Incidents.Where(x => (x.WarningId == current!.Id || x.Id == current.IncidentId) && x.ImageIncidents == expectedUrl)
+                .ExecuteUpdateAsync(set => set.SetProperty(x => x.ImageIncidents, url), ct);
     }
 }

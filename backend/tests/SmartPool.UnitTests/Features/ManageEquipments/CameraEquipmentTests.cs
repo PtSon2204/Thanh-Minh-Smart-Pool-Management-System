@@ -22,6 +22,7 @@ public sealed class CameraEquipmentTests
     [InlineData("CAM-UT-002-01", 0, 100)]
     [InlineData("CAM-UT-002-02", 60000, 2000)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void GetReconnectDelay_Simulator_ClampsConfiguredDelay(string testCaseId, int milliseconds, int expected)
     {
@@ -36,6 +37,7 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-003-01 | GetReconnectDelay_SimulatorDefaults_Uses250Milliseconds")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-003-01")]
     public void GetReconnectDelay_SimulatorDefaults_Uses250Milliseconds()
@@ -49,6 +51,7 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-004-01 | GetReconnectDelay_PhysicalCamera_UsesConfiguredSeconds")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-004-01")]
     public void GetReconnectDelay_PhysicalCamera_UsesConfiguredSeconds()
@@ -64,6 +67,7 @@ public sealed class CameraEquipmentTests
     [InlineData("CAM-UT-005-01", true)]
     [InlineData("CAM-UT-005-02", false)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task ViewConfiguration_EnablesFastRetryOnlyForSimulatorSession(string testCaseId, bool simulator)
     {
@@ -86,6 +90,7 @@ public sealed class CameraEquipmentTests
     [InlineData("CAM-UT-006-03", "Development", true)]
     [InlineData("CAM-UT-006-04", "Testing", true)]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void SimulatorEndpoint_RequiresDevelopmentOrTesting(string testCaseId, string environment, bool allowed)
     {
@@ -108,6 +113,7 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-007-01 | Simulator_DistinguishesStreamsAndKeepsCredentialFreeRtsp")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-007-01")]
     public async Task Simulator_DistinguishesStreamsAndKeepsCredentialFreeRtsp()
@@ -124,6 +130,7 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-008-01 | PhysicalCamera_KeepsExistingIdentityAndDoesNotEnableSimulatorReset")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-008-01")]
     public async Task PhysicalCamera_KeepsExistingIdentityAndDoesNotEnableSimulatorReset()
@@ -143,6 +150,7 @@ public sealed class CameraEquipmentTests
     [InlineData("CAM-UT-009-05", "file:///etc/passwd", "RTSP")]
     [InlineData("CAM-UT-009-06", "rtsp://169.254.169.254:554/live", "RTSP")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public async Task AddressPolicy_RejectsTargetsOutsideApprovedEndpointOrProtocol(string testCaseId, string url, string protocol)
     {
@@ -153,6 +161,7 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-010-01 | ValidateAddress_NoAllowlist_RejectsLoopback")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-010-01")]
     public async Task ValidateAddress_NoAllowlist_RejectsLoopback()
@@ -162,6 +171,7 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-011-01 | ValidateAddress_UnpinnedHostname_RejectsHostname")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-011-01")]
     public async Task ValidateAddress_UnpinnedHostname_RejectsHostname()
@@ -171,6 +181,7 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-012-01 | ValidateCamera_MissingCameraConfiguration_RejectsRequest")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-012-01")]
     public void ValidateCamera_MissingCameraConfiguration_RejectsRequest()
@@ -181,6 +192,7 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-013-01 | ValidateCamera_CameraConfigurationOnPump_RejectsRequest")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-013-01")]
     public void ValidateCamera_CameraConfigurationOnPump_RejectsRequest()
@@ -191,6 +203,7 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-014-01 | ValidateCamera_LowercaseCameraCategory_AcceptsRequest")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-014-01")]
     public void ValidateCamera_LowercaseCameraCategory_AcceptsRequest()
@@ -201,6 +214,7 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-015-01 | ValidateCamera_CredentialsInStreamUrl_RejectsRequest")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-015-01")]
     public void ValidateCamera_CredentialsInStreamUrl_RejectsRequest()
@@ -213,6 +227,7 @@ public sealed class CameraEquipmentTests
     [InlineData("CAM-UT-016-01", "{\"camera\":{\"password\":\"secret\"}}")]
     [InlineData("CAM-UT-016-02", "{\"url\":\"rtsp://user:secret@127.0.0.1/live\"}")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     public void Validator_KeepsCredentialsOutOfPublicSpecifications(string testCaseId, string json)
     {
@@ -232,6 +247,7 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-017-01 | CreateCamera_PersistedRegistration_ConfirmsAndPublishes")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-017-01")]
     public async Task CreateCamera_PersistedRegistration_ConfirmsAndPublishes()
@@ -279,11 +295,11 @@ public sealed class CameraEquipmentTests
 
     [Fact(DisplayName = "CAM-UT-017-02 | CreateCamera_StorageFailure_DisposesWithoutPublishing")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Unit")]
     [Trait("TestCaseId", "CAM-UT-017-02")]
     public async Task CreateCamera_StorageFailure_DisposesWithoutPublishing()
     {
-        const bool storageFails = true;
         var operations = new Mock<IEquipmentOperations>();
         var cameras = new Mock<ICameraService>();
         var registration = new Mock<ICameraRegistration>();
@@ -293,15 +309,8 @@ public sealed class CameraEquipmentTests
         cameras.Setup(x => x.GetIdentityAsync(It.IsAny<CameraConnectionConfiguration>(), It.IsAny<CancellationToken>())).ReturnsAsync("identity");
         cameras.Setup(x => x.PrepareAsync(It.IsAny<CameraConnectionConfiguration>(), It.IsAny<CancellationToken>())).ReturnsAsync(registration.Object);
         cameras.Setup(x => x.GetStatus(It.IsAny<Guid>())).Returns(new CameraConnectionStatus("Connected", DateTimeOffset.UtcNow));
-        Equipment? stored = null;
-        operations.Setup(x => x.RegisterCameraAsync(It.IsAny<Equipment>(), "identity", It.IsAny<Action>(), It.IsAny<CancellationToken>())).Returns<Equipment, string, Action, CancellationToken>((entity, _, publish, _) =>
-        {
-            if (storageFails)
-                throw new InvalidOperationException("storage unavailable");
-            stored = entity;
-            publish();
-            return Task.CompletedTask;
-        });
+        operations.Setup(x => x.RegisterCameraAsync(It.IsAny<Equipment>(), "identity", It.IsAny<Action>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("storage unavailable"));
         var handler = new CreateEquipmentHandler(operations.Object, new CreateEquipmentValidator(), TimeProvider.System, cameras.Object);
         var command = new CreateEquipmentCommand
         {

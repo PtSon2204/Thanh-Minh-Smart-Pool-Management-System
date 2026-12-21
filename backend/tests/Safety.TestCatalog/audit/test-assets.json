@@ -1,0 +1,22 @@
+[
+  {
+    "file": "model/best.onnx",
+    "bytes": 10664418,
+    "sha256": "e1b89ee74f3aec5ff26201a9e9262b828f7022330676bb129aa67da5e4530a82"
+  },
+  {
+    "file": "tools/camera-simulator/videos/video_test_4.mp4",
+    "bytes": 14908067,
+    "sha256": "e6963e85d2b8988a563e5c50f2bae94f5147539376ffc71c90cabde8535740b4"
+  },
+  {
+    "file": "tools/camera-simulator/videos/video_test_5.mp4",
+    "bytes": 36598059,
+    "sha256": "d3a3ba97675dea451104cc85d036e1e68af9c7877472b54ccb00050dd6d332ba"
+  },
+  {
+    "file": "backend/ai/fixtures/two_swimmers_detections.json",
+    "bytes": 71943,
+    "sha256": "410511f3f96943b666b827d8657371b173b3ef96e958c8a1f8b588a64afedf49"
+  }
+]

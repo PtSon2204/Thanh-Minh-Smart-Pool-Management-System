@@ -16,7 +16,8 @@ public sealed partial class CameraStreamEquipmentTests
 {
     [CameraFact(DisplayName = "CAM-ST-013-01 | WebRtc_UsesCorrectCameraSharesSourceEnforcesOwnershipAndReleasesOnlyViewer")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "System")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CAM-ST-013-01")]
     public async Task WebRtc_UsesCorrectCameraSharesSourceEnforcesOwnershipAndReleasesOnlyViewer()
     {

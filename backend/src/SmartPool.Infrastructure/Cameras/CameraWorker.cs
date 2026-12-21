@@ -35,12 +35,14 @@ internal sealed class CameraWorker : IAsyncDisposable
     private event Action<CameraEncodedFrame>? liveFrames;
     private int continuousDecoders;
     private bool smoothPlayback;
+    private string? h264ProfileLevelId;
 
     internal IDisposable Subscribe(Action<CameraEncodedFrame> receive, bool continuousDecoder = false)
     {
         if (continuousDecoder) Interlocked.Increment(ref continuousDecoders);//tăng biến nguyên tử
         liveFrames += receive;//đăng ký một phương thức nhận các khung hình được mã hóa từ camera
-        return new Subscription(() => {
+        return new Subscription(() =>
+        {
             liveFrames -= receive;//hủy đăng ký phương thức nhận
             if (continuousDecoder) Interlocked.Decrement(ref continuousDecoders);
         });
@@ -61,7 +63,7 @@ internal sealed class CameraWorker : IAsyncDisposable
             while (!stop.IsCancellationRequested)
             {
                 clock.NewSource();
-                        var frames = Channel.CreateBounded<(byte[] Data, string Format)>(new BoundedChannelOptions(DecoderQueueCapacity) { FullMode = BoundedChannelFullMode.DropOldest });
+                var frames = Channel.CreateBounded<(byte[] Data, string Format)>(new BoundedChannelOptions(DecoderQueueCapacity) { FullMode = BoundedChannelFullMode.DropOldest });
                 using var attempt = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
                 Task receiving = Task.CompletedTask;
                 Task decoding = Task.CompletedTask;
@@ -91,7 +93,11 @@ internal sealed class CameraWorker : IAsyncDisposable
                         if (encoded == null) return;
                         var timestamp = clock.Observe(picture.Timestamp, picture.CapturedAt);
                         if (encoded.Value.IsKeyFrame)
-                            lock (gate) smoothPlayback = encoded.Value.Format == "h264" && CameraH264Profile.CanPassthrough(encoded.Value.Data);
+                            lock (gate)
+                            {
+                                h264ProfileLevelId = encoded.Value.Format == "h264" ? CameraH264Profile.GetProfileLevelId(encoded.Value.Data) : null;
+                                smoothPlayback = encoded.Value.Format == "h264" && CameraH264Profile.CanPassthrough(encoded.Value.Data);
+                            }
                         if (encoded.Value.IsKeyFrame && picture.CapturedAt >= nextDecode &&
                             (Volatile.Read(ref continuousDecoders) == 0 || GetStatus().State != "Connected"))
                         {
@@ -175,7 +181,7 @@ internal sealed class CameraWorker : IAsyncDisposable
         {
             var current = state == "Connected" && (lastFrameAt == null || timeProvider.GetUtcNow() - lastFrameAt > TimeSpan.FromSeconds(Math.Clamp(options.FrameStaleSeconds, MinimumFrameStaleSeconds, MaximumFrameStaleSeconds)))
                 ? "Disconnected" : state;
-            return new CameraConnectionStatus(current, lastFrameAt) { AnalysisSession = analysisSession, SmoothPlayback = smoothPlayback };
+            return new CameraConnectionStatus(current, lastFrameAt) { AnalysisSession = analysisSession, SmoothPlayback = smoothPlayback, H264ProfileLevelId = h264ProfileLevelId };
         }
     }
 

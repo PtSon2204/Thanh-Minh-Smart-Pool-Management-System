@@ -46,7 +46,7 @@ public sealed partial class SafetyMonitoringTests
             ["SafetyMonitoring:Enabled"] = native.ToString(),
             ["SafetyMonitoring:PythonPath"] = snapshotPython ?? Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_PYTHON"),
             ["SafetyMonitoring:WorkerPath"] = Path.Combine(RepositoryRoot(), "backend", "ai", "worker.py"),
-            ["SafetyMonitoring:ModelPath"] = Path.Combine(RepositoryRoot(), "model", "best.onnx"),
+            ["SafetyMonitoring:ModelPath"] = Path.Combine(RepositoryRoot(), "model", "V7_best.onnx"),
             ["SafetyMonitoring:FontPath"] = Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_TEST_FONT"),
             ["SafetyMonitoring:StoragePath"] = Path.Combine(RepositoryRoot(), "backend", ".test-runtime", "jobs", database),
             ["CameraSettings:FfmpegPath"] = Environment.GetEnvironmentVariable("SMARTPOOL_CAMERA_TEST_FFMPEG")
@@ -100,6 +100,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-017-01", "/api/cameras")]
     [InlineData("MSA-AL-IT-017-02", "/api/alerts")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task GetSafetyResource_Anonymous_ReturnsUnauthorized(string testCaseId, string path)
     {
@@ -117,6 +118,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-018-01", "/api/cameras")]
     [InlineData("MSA-AL-IT-018-02", "/api/alerts")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task GetSafetyResource_SalesRole_ReturnsForbidden(string testCaseId, string path)
     {
@@ -137,6 +139,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-019-03", "ADMIN", "/api/cameras")]
     [InlineData("MSA-AL-IT-019-04", "Admin", "/api/alerts")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task GetSafetyResource_AllowedRole_ReturnsOk(string testCaseId, string role, string path)
     {
@@ -147,7 +150,27 @@ public sealed partial class SafetyMonitoringTests
             BaseAddress = new(app.Urls.Single())
         };
         client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, role));
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode);
+        using var response = await client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var page = payload.RootElement;
+        Assert.Equal(1, page.GetProperty("pageIndex").GetInt32());
+        var items = page.GetProperty("items").EnumerateArray().ToArray();
+        if (path == "/api/cameras")
+        {
+            Assert.Equal(1, page.GetProperty("totalCount").GetInt32());
+            var camera = Assert.Single(items);
+            Assert.Equal(cameraId, camera.GetProperty("id").GetGuid());
+            Assert.Equal("Camera A", camera.GetProperty("name").GetString());
+            Assert.Equal("Area A", camera.GetProperty("location").GetString());
+            Assert.False(camera.TryGetProperty("streamUrl", out _));
+            Assert.False(camera.TryGetProperty("password", out _));
+        }
+        else
+        {
+            Assert.Equal(0, page.GetProperty("totalCount").GetInt32());
+            Assert.Empty(items);
+        }
         await app.StopAsync();
     }
 
@@ -155,6 +178,7 @@ public sealed partial class SafetyMonitoringTests
     [InlineData("MSA-AL-IT-020-01", "/api/cameras?page=0")]
     [InlineData("MSA-AL-IT-020-02", "/api/alerts?status=invalid")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     public async Task GetSafetyResource_InvalidQuery_ReturnsBadRequest(string testCaseId, string path)
     {
@@ -171,7 +195,8 @@ public sealed partial class SafetyMonitoringTests
 
     [SafetyLegacyUiFact(DisplayName = "MSA-AL-AT-001-01 | SafetyBrowser_ConfiguredLegacyHarness_EnforcesOperatorAccess")]
     [Trait("SafetyScope", "true")]
-    [Trait("TestLevel", "Acceptance")]
+    [Trait("UseCase", "SC-64")]
+    [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "MSA-AL-AT-001-01")]
     public async Task SafetyBrowser_ConfiguredLegacyHarness_EnforcesOperatorAccess()
     {
@@ -203,6 +228,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-001-01 | SaveSafetyThresholds_AdminRequest_CommitsVersionAndHotReloads")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-001-01")]
     public async Task SaveSafetyThresholds_AdminRequest_CommitsVersionAndHotReloads()
@@ -235,6 +261,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-002-01 | GetSafetyThresholds_Anonymous_ReturnsUnauthorized")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-002-01")]
     public async Task GetSafetyThresholds_Anonymous_ReturnsUnauthorized()
@@ -250,6 +277,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-003-01 | GetSafetyThresholds_SalesRole_ReturnsForbidden")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-003-01")]
     public async Task GetSafetyThresholds_SalesRole_ReturnsForbidden()
@@ -266,6 +294,7 @@ public sealed partial class SafetyMonitoringTests
 
     [Fact(DisplayName = "CFG-IT-004-01 | GetSafetyThresholds_Lifeguard_ReturnsOK")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-004-01")]
     public async Task GetSafetyThresholds_Lifeguard_ReturnsOK()
@@ -276,12 +305,25 @@ public sealed partial class SafetyMonitoringTests
             BaseAddress = new(app.Urls.Single())
         };
         client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "LIFEGUARD"));
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/thresholds/safety-monitoring")).StatusCode);
+        using var response = await client.GetAsync("/api/thresholds/safety-monitoring");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var payload = await response.Content.ReadFromJsonAsync<SafetyThresholdsDto>();
+        Assert.NotNull(payload);
+        await using var db = new SmartPoolDbContext(options);
+        var stored = await db.SafetyMonitoringThresholds.AsNoTracking().SingleAsync();
+        Assert.Equal(stored.ConfidenceThreshold, payload.ConfidenceThreshold);
+        Assert.Equal(stored.WarningRatio, payload.WarningRatio);
+        Assert.Equal(stored.CriticalRatio, payload.CriticalRatio);
+        Assert.Equal(stored.RecoveryRatio, payload.RecoveryRatio);
+        Assert.Equal(stored.Version, payload.Version);
+        Assert.Equal("DATABASE", payload.Origin);
+        Assert.True(payload.ToOptions().IsValid());
         await app.StopAsync();
     }
 
     [Fact(DisplayName = "CFG-IT-005-01 | SaveSafetyThresholds_Lifeguard_ReturnsForbidden")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-005-01")]
     public async Task SaveSafetyThresholds_Lifeguard_ReturnsForbidden()
@@ -292,12 +334,23 @@ public sealed partial class SafetyMonitoringTests
             BaseAddress = new(app.Urls.Single())
         };
         client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "LIFEGUARD"));
+        var before = await client.GetFromJsonAsync<SafetyThresholdsDto>("/api/thresholds/safety-monitoring");
+        Assert.NotNull(before);
+        var effectiveBefore = app.Services.GetRequiredService<IRiskThresholds>().Current.ToDto(0, "TEST");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync("/api/thresholds/safety-monitoring", new { confidenceThreshold = 0.7, warningRatio = 0.5, criticalRatio = 0.9, recoveryRatio = 0.2, criticalHoldSeconds = 3, recoveryHoldSeconds = 5, cooldownSeconds = 15, windowSeconds = 5, maxObservationGapSeconds = 3, minObservations = 3 })).StatusCode);
+        var after = await client.GetFromJsonAsync<SafetyThresholdsDto>("/api/thresholds/safety-monitoring");
+        Assert.Equal(before, after);
+        Assert.Equal(effectiveBefore, app.Services.GetRequiredService<IRiskThresholds>().Current.ToDto(0, "TEST"));
+        await using var db = new SmartPoolDbContext(options);
+        var stored = await db.SafetyMonitoringThresholds.AsNoTracking().SingleAsync();
+        Assert.Equal(before.Version, stored.Version);
+        Assert.Equal(before.ConfidenceThreshold, stored.ConfidenceThreshold);
         await app.StopAsync();
     }
 
     [Fact(DisplayName = "CFG-IT-006-01 | SaveSafetyThresholds_ConfidenceAboveOne_ReturnsBadRequest")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-68")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "CFG-IT-006-01")]
     public async Task SaveSafetyThresholds_ConfidenceAboveOne_ReturnsBadRequest()
@@ -309,13 +362,25 @@ public sealed partial class SafetyMonitoringTests
         };
         client.DefaultRequestHeaders.Authorization = new("Bearer", await TokenAsync(app, "ADMIN"));
         const string path = "/api/thresholds/safety-monitoring";
+        var before = await client.GetFromJsonAsync<SafetyThresholdsDto>(path);
+        Assert.NotNull(before);
+        var effectiveBefore = app.Services.GetRequiredService<IRiskThresholds>().Current.ToDto(0, "TEST");
         var invalid = await client.PutAsJsonAsync(path, new { confidenceThreshold = 1.5, warningRatio = 0.5, criticalRatio = 0.9, recoveryRatio = 0.2, criticalHoldSeconds = 3, recoveryHoldSeconds = 5, cooldownSeconds = 15, windowSeconds = 5, maxObservationGapSeconds = 3, minObservations = 3, });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using var error = JsonDocument.Parse(await invalid.Content.ReadAsStringAsync());
+        Assert.False(string.IsNullOrWhiteSpace(error.RootElement.GetProperty("message").GetString()));
+        Assert.Equal(before, await client.GetFromJsonAsync<SafetyThresholdsDto>(path));
+        Assert.Equal(effectiveBefore, app.Services.GetRequiredService<IRiskThresholds>().Current.ToDto(0, "TEST"));
+        await using var db = new SmartPoolDbContext(options);
+        var stored = await db.SafetyMonitoringThresholds.AsNoTracking().SingleAsync();
+        Assert.Equal(before.Version, stored.Version);
+        Assert.Equal(before.ConfidenceThreshold, stored.ConfidenceThreshold);
         await app.StopAsync();
     }
 
     [CloudinarySafetyFact(DisplayName = "SC-IT-003-01 | Snapshot_RealCloudinary_BackgroundRenderAndUpload_UpdateConfirmedIncident")]
     [Trait("SafetyScope", "true")]
+    [Trait("UseCase", "SC-64")]
     [Trait("TestLevel", "Integration")]
     [Trait("TestCaseId", "SC-IT-003-01")]
     public async Task Snapshot_RealCloudinary_BackgroundRenderAndUpload_UpdateConfirmedIncident()
@@ -345,8 +410,8 @@ public sealed partial class SafetyMonitoringTests
                 await Task.Delay(1000);
                 warning = await db.Warnings.AsNoTracking().SingleOrDefaultAsync();
             }
-            while (DateTime.UtcNow < deadline && warning == null);
-            if (warning == null)
+            while (DateTime.UtcNow < deadline && warning?.ImageUrl?.StartsWith("https://res.cloudinary.com/", StringComparison.Ordinal) != true);
+            if (warning?.ImageUrl?.StartsWith("https://res.cloudinary.com/", StringComparison.Ordinal) != true)
             {
                 // Preserve the durable outbox state as evidence before failing.
                 var diagnostics = Path.Combine(Environment.GetEnvironmentVariable("SMARTPOOL_SAFETY_REPORT_ARTIFACTS") ?? Path.Combine(RepositoryRoot(), "backend", ".test-runtime"), "cloudinary-timeout.json");
