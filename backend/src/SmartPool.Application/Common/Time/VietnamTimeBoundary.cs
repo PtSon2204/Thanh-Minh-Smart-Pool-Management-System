@@ -22,6 +22,11 @@ public static class VietnamTimeBoundary
             TimeZoneInfo.ConvertTimeToUtc(localStart.AddDays(1), VietnamTimeZone));
     }
 
+    public static (DateTime StartUtc, DateTime EndUtc) GetUtcTimeRangeBounds(DateOnly date, TimeOnly start, TimeOnly end) =>
+        (
+            TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(start, DateTimeKind.Unspecified), VietnamTimeZone),
+            TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(end, DateTimeKind.Unspecified), VietnamTimeZone));
+
     public static DateTime GetNextUtcDayBoundary(DateTime utcInstant)
     {
         var utcDateTime = DateTime.SpecifyKind(utcInstant, DateTimeKind.Utc);
