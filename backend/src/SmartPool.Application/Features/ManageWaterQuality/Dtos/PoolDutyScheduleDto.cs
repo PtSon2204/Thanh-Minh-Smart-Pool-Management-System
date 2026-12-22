@@ -99,5 +99,6 @@ public sealed record TodayWaterQualityGateDto(
     bool RequiresMeasurement,
     DateOnly? DutyDate,
     Guid? TodayLogId,
-    string? Reason);
+    string? Reason,
+    Guid? TaskId = null);
 

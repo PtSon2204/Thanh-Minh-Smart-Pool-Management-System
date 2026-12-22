@@ -641,28 +641,34 @@ public sealed partial class WaterQualityOperations : IWaterQualityOperations
 
     public async Task<TodayWaterQualityGateDto> GetTodayWaterQualityGateAsync(Guid employeeId, CancellationToken cancellationToken)
     {
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var today = VietnamTimeBoundary.GetDate(_timeProvider);
 
-        // Chỉ khóa đối với nhân viên được giao công việc đo nước (Measurement) ngày hôm nay
-        var hasAssignedMeasurementToday = await _context.PoolDutySchedules.AsNoTracking()
-            .AnyAsync(p => p.TaskType == PoolDutyTaskTypes.Measurement
+        // Only lock for measurement tasks that are due so the gate matches CreateTaskLinkedWaterQualityLogAsync validation.
+        var dueMeasurementTaskId = await _context.PoolDutySchedules.AsNoTracking()
+            .Where(p => p.TaskType == PoolDutyTaskTypes.Measurement
                 && p.DutyDate == today
                 && p.AssignedEmployeeId == employeeId
                 && p.Status != "Cancelled"
                 && p.Status != "Completed"
-                && !p.WaterQualityLogId.HasValue,
-                cancellationToken);
+                && !p.WaterQualityLogId.HasValue
+                && (!p.ScheduledAtUtc.HasValue || p.ScheduledAtUtc.Value <= now))
+            .OrderBy(p => p.ScheduledAtUtc)
+            .ThenBy(p => p.Id)
+            .Select(p => (Guid?)p.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (!hasAssignedMeasurementToday)
+        if (!dueMeasurementTaskId.HasValue)
         {
-            return new TodayWaterQualityGateDto(false, today, null, null);
+            return new TodayWaterQualityGateDto(false, today, null, null, null);
         }
 
         return new TodayWaterQualityGateDto(
             true,
             today,
             null,
-            $"Bạn được giao nhiệm vụ đo chất lượng nước ngày {today:dd/MM/yyyy}. Vui lòng hoàn thành đo chất lượng nước trước khi thực hiện các công việc khác.");
+            $"Bạn được giao nhiệm vụ đo chất lượng nước ngày {today:dd/MM/yyyy}. Vui lòng hoàn thành đo chất lượng nước trước khi thực hiện các công việc khác.",
+            dueMeasurementTaskId.Value);
     }
 
     public async Task<PoolDutyScheduleDto> AssignTrendPoolDutyScheduleAsync(
