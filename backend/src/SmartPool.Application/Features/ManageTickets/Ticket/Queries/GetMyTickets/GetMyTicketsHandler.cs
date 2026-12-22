@@ -52,7 +52,7 @@ namespace SmartPool.Application.Features.ManageTickets.Ticket.Queries.GetMyTicke
                     TicketCategory = type?.TicketCategory ?? "",
                     IssueDate = t.IssueDate,
                     ExpiryDate = t.ExpiryDate,
-                    RemainingEntries = t.RemainingEntries,
+                    RemainingEntries = type?.TicketCategory == "VE_THANG" ? null : t.RemainingEntries,
                     TotalEntries = type?.TotalEntries,
                     Status = t.Status ?? "",
                     IsExpired = isExpired,

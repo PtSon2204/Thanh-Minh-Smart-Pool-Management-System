@@ -14,7 +14,9 @@ public sealed class GetMyTicketsHandlerTests
     {
         var userId = Guid.NewGuid();
         var oldTicket = Ticket(userId, "QR-OLD", createdAt: new DateTime(2026, 1, 1));
+        oldTicket.RemainingEntries = 3;
         var newTicket = Ticket(userId, "QR-NEW", createdAt: new DateTime(2026, 2, 1));
+        newTicket.RemainingEntries = 1;
         var userTickets = new List<TicketEntity> { oldTicket, newTicket };
 
         var ticketOrderOperations = new Mock<ITicketOrderOperations>();
@@ -38,12 +40,14 @@ public sealed class GetMyTicketsHandlerTests
         Assert.Equal(new[] { "QR-NEW", "QR-OLD" }, result.Select(x => x.QrCode));
         Assert.Equal("Vé tháng", result[0].TicketName);
         Assert.Equal("VE_THANG", result[0].TicketCategory);
+        Assert.Null(result[0].RemainingEntries);
         Assert.Equal("customer_user", result[0].CustomerName);
         Assert.Equal(newTicket.Id, result[0].Id);
         Assert.Equal(newTicket.IssueDate, result[0].IssueDate);
         Assert.Equal(newTicket.ExpiryDate, result[0].ExpiryDate);
         Assert.Equal("ACTIVE", result[0].Status);
         Assert.Equal("Vé lượt", result[1].TicketName);
+        Assert.Equal(3, result[1].RemainingEntries);
         ticketOrderOperations.Verify(r => r.GetTicketsByUserIdAsync(userId, cts.Token), Times.Once);
         userRepo.Verify(r => r.GetByIdAsync(userId, cts.Token), Times.Once);
         typeRepo.Verify(r => r.GetAllAsync(cts.Token), Times.Once);

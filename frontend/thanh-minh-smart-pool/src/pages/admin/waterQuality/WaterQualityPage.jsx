@@ -186,6 +186,10 @@ export default function WaterQualityPage() {
       queryKey: [TODAY_WATER_QUALITY_GATE_QUERY_KEY],
     });
     if (wasGated) {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['mandatory-checklist-status'] }),
+        queryClient.invalidateQueries({ queryKey: ['operational-tasks'] }),
+      ]);
       message.info('Đã hoàn thành đo chất lượng nước hôm nay! Bạn đã có thể truy cập các chức năng khác.');
     }
   };
@@ -486,6 +490,8 @@ export default function WaterQualityPage() {
           visible={createModalVisible}
           onCancel={() => setCreateModalVisible(false)}
           onSuccess={handleCreateSuccess}
+          operationalTaskId={mustMeasureWater ? waterGate.data?.taskId : undefined}
+          taskType={mustMeasureWater ? 'Measurement' : undefined}
         />
       )}
 

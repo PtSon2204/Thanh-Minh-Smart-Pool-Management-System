@@ -49,11 +49,13 @@ public sealed class GetTodayWaterQualityGateHandlerTests
     {
         var employeeId = Guid.NewGuid();
         var today = new DateOnly(2026, 11, 19);
+        var taskId = Guid.NewGuid();
         var expected = new TodayWaterQualityGateDto(
             true,
             today,
             null,
-            "Bạn được phân công lịch trực/đo nước ngày 19/11/2026. Vui lòng hoàn thành đo chất lượng nước trước khi thực hiện các công việc khác.");
+            "Bạn được phân công lịch trực/đo nước ngày 19/11/2026. Vui lòng hoàn thành đo chất lượng nước trước khi thực hiện các công việc khác.",
+            taskId);
 
         _currentUserMock.SetupGet(u => u.UserId).Returns(employeeId);
         _currentUserMock.SetupGet(u => u.Role).Returns("LIFEGUARD");
@@ -68,6 +70,7 @@ public sealed class GetTodayWaterQualityGateHandlerTests
         Assert.True(result.RequiresMeasurement);
         Assert.Equal(today, result.DutyDate);
         Assert.Null(result.TodayLogId);
+        Assert.Equal(taskId, result.TaskId);
         Assert.False(string.IsNullOrWhiteSpace(result.Reason));
         _operationsMock.Verify(o => o.GetTodayWaterQualityGateAsync(employeeId, It.IsAny<CancellationToken>()), Times.Once);
     }
