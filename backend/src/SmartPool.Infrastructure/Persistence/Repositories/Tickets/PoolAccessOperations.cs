@@ -56,22 +56,11 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
             }
 
             DateTime? usedAt = null;
-            if (ticket.Status?.ToLower() == PoolAccessValues.Used.ToLower()
+            if (PoolAccessValues.IsUsed(ticket.Status)
                 || category == TicketCategoryEnum.VE_THANG
                 || category == TicketCategoryEnum.VE_LUOT)
             {
-                usedAt = await _context.EntryLogs.AsNoTracking()
-                    .Where(item => item.TicketId == ticket.Id
-                        && item.ScanTime != null
-                        && (item.Status == PoolAccessValues.Allowed || item.Status.ToLower() == PoolAccessValues.Allowed.ToLower()))
-                    .OrderByDescending(item => item.ScanTime)
-                    .Select(item => item.ScanTime)
-                    .FirstOrDefaultAsync(cancellationToken);
-
-                if (usedAt == null && ticket.Status?.ToLower() == PoolAccessValues.Used.ToLower())
-                {
-                    usedAt = ticket.UpdatedAt;
-                }
+                usedAt = await GetLastUsedAtAsync(ticket, cancellationToken);
             }
 
             return CreateLookupResponse(true, allowed, reason, ticket, utcNow, usedAt);
@@ -165,8 +154,15 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 }
                 else
                 {
+                    ticket.RemainingEntries = 0;
                     ticket.Status = PoolAccessValues.Used;
                 }
+                ticket.UpdatedAt = utcNow;
+            }
+            else if (category == TicketCategoryEnum.VE_THANG)
+            {
+                // Rotate monthly code after each accepted entry to invalidate leaked/screenshotted codes.
+                ticket.QrCode = await GenerateUniqueTicketCodeAsync(cancellationToken);
                 ticket.UpdatedAt = utcNow;
             }
 
@@ -221,6 +217,19 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
             };
         }
 
+        private async Task<DateTime?> GetLastUsedAtAsync(Ticket ticket, CancellationToken cancellationToken)
+        {
+            var usedAt = await _context.EntryLogs.AsNoTracking()
+                .Where(item => item.TicketId == ticket.Id
+                    && item.ScanTime != null
+                    && (item.Status == PoolAccessValues.Allowed || item.Status.ToLower() == PoolAccessValues.Allowed.ToLower()))
+                .OrderByDescending(item => item.ScanTime)
+                .Select(item => item.ScanTime)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return usedAt ?? (PoolAccessValues.IsUsed(ticket.Status) ? ticket.UpdatedAt : null);
+        }
+
         private async Task<bool> HasAllowedEntryTodayAsync(Guid ticketId, DateTime utcNow, CancellationToken cancellationToken)
         {
             var vietnamZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
@@ -266,7 +275,11 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            var usedAt = allowed ? utcNow : (ticket?.Status?.ToLower() == PoolAccessValues.Used.ToLower() ? ticket.UpdatedAt : null);
+            DateTime? usedAt = allowed
+                ? utcNow
+                : ticket is not null && (reason is "AlreadyEnteredToday" or "TicketInactive" or "TicketExpired" || PoolAccessValues.IsUsed(ticket.Status))
+                    ? await GetLastUsedAtAsync(ticket, cancellationToken)
+                    : null;
 
             return new ConfirmEntryResponse
             {
@@ -362,7 +375,7 @@ namespace SmartPool.Infrastructure.Persistence.Repositories.Tickets
                 Category = hasCategory ? category : null,
                 ExpiryDate = ticket.ExpiryDate,
                 Status = effectiveStatus,
-                RemainingEntries = ticket.RemainingEntries,
+                RemainingEntries = hasCategory && category == TicketCategoryEnum.VE_THANG ? null : ticket.RemainingEntries,
                 UsedAt = usedAt,
                 IsExpired = isExpired
             };
