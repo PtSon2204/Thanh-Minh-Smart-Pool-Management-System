@@ -69,7 +69,7 @@ public static class RolePermissionSeeder
                 ["ticket_sales"]     = ["read", "create"],
                 ["ticket_types"]     = ["read"],
                 ["services"]         = ["read"],
-                ["inventory"]        = ["read", "update"],
+                ["inventory"]        = ["read"],
                 ["rentals"]          = ["read", "create", "update"],
                 ["vouchers"]         = ["read"],
                 ["payments"]         = ["read"],

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ReloadOutlined } from "@ant-design/icons";
 import {
   Alert,
@@ -51,7 +51,7 @@ function formatInventoryNote(value, changeType) {
   return SYSTEM_RENTAL_NOTES.find((note) => note.changeType === changeType && note.pattern.test(value))?.label || value;
 }
 
-export default function InventoryControls({ children }) {
+export default function InventoryControls({ children, canAdjust }) {
   const [selectedService, setSelectedService] = useState(null);
   const [date, setDate] = useState();
   const [historyPageIndex, setHistoryPageIndex] = useState(1);
@@ -70,12 +70,18 @@ export default function InventoryControls({ children }) {
   const direction = Form.useWatch("direction", form) || "increase";
   const quantity = Form.useWatch("quantity", form);
   const currentStock = selectedService?.stockQuantity;
+  useEffect(() => {
+    // Close a previously opened drawer when the server revokes access.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!canAdjust) setAdjustmentOpen(false);
+  }, [canAdjust]);
   const resultStock =
     typeof currentStock === "number" && Number.isInteger(quantity)
       ? currentStock + (direction === "increase" ? quantity : -quantity)
       : currentStock;
 
   const chooseForAdjustment = (service) => {
+    if (!canAdjust) return;
     setSelectedService(service);
     adjustmentMutation.reset();
     form.resetFields();
@@ -95,7 +101,7 @@ export default function InventoryControls({ children }) {
   };
 
   const handleAdjustmentFinish = (values) => {
-    if (submitting.current || isAdjusting || !selectedService) return;
+    if (!canAdjust || submitting.current || isAdjusting || !selectedService) return;
     submitting.current = true;
     adjustmentMutation.reset();
     adjustmentMutation.mutate(
@@ -265,7 +271,7 @@ export default function InventoryControls({ children }) {
       <Drawer
         aria-labelledby="inventory-adjustment-title"
         forceRender
-        open={adjustmentOpen}
+        open={canAdjust && adjustmentOpen}
         onClose={closeAdjustment}
         closable={!isAdjusting}
         mask={{ closable: !isAdjusting }}

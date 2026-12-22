@@ -13,6 +13,7 @@ const serviceService = {
     apiClient
       .patch(`${BASE}/${id}/status`, { isActive })
       .then((response) => response.data),
+  checkStockAdjustmentAccess: () => apiClient.get(`${BASE}/stock-adjustments/access`),
   adjustStock: (id, data) =>
     apiClient
       .post(`${BASE}/${id}/stock-adjustments`, data)

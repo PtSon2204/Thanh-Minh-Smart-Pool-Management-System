@@ -72,6 +72,11 @@ namespace SmartPool.API.Controllers
             return await SendAsync(command, cancellationToken);
         }
 
+        /// <summary>Kiểm tra quyền điều chỉnh tồn kho của người dùng hiện tại.</summary>
+        [HttpGet("stock-adjustments/access")]
+        [RequirePermission("inventory", "update")]
+        public IActionResult GetStockAdjustmentAccess() => NoContent();
+
         /// <summary>Điều chỉnh tồn kho dịch vụ.</summary>
         [HttpPost("{serviceId:guid}/stock-adjustments")]
         [RequirePermission("inventory", "update")]
