@@ -135,7 +135,8 @@ public sealed class PoolAccessMonthlyAdmissionTests
     public async Task GivenUnknownTicket_WhenConfirming_ThenItWritesOneDeniedLogWithoutATicketId()
     {
         await using var fixture = await AdmissionFixture.CreateAsync();
-        var instant = DateTimeOffset.Parse("2026-10-05T10:00:00Z");
+        // Use a dedicated timestamp so parallel/previous tests that emit TicketId=null logs cannot collide.
+        var instant = DateTimeOffset.Parse("2026-10-05T10:12:34Z");
         try
         {
             var result = await fixture.CreateOperations(instant).ConfirmAsync(
@@ -160,9 +161,9 @@ public sealed class PoolAccessMonthlyAdmissionTests
     public async Task GivenAcceptedEntry_WhenConfirmingAgainAfterFiveSeconds_ThenCodeRotatesOldCodeNotFoundAndNewCodeDeniedToday()
     {
         await using var fixture = await AdmissionFixture.CreateAsync();
+        var firstTime = DateTimeOffset.Parse("2026-10-05T10:00:00Z");
         try
         {
-            var firstTime = DateTimeOffset.Parse("2026-10-05T10:00:00Z");
             var first = await fixture.CreateOperations(firstTime).ConfirmAsync(
                 fixture.QrCode, "Qr", fixture.OperatorId, CancellationToken.None);
             var rotatedCode = await fixture.Context.Tickets.AsNoTracking()
@@ -188,6 +189,8 @@ public sealed class PoolAccessMonthlyAdmissionTests
         }
         finally
         {
+            await fixture.Context.EntryLogs.Where(entry => entry.TicketId == null
+                && entry.OperatorId == fixture.OperatorId && entry.ScanTime == firstTime.AddSeconds(6).UtcDateTime).ExecuteDeleteAsync();
             await fixture.CleanupAsync();
         }
     }
@@ -265,9 +268,9 @@ public sealed class PoolAccessMonthlyAdmissionTests
     public async Task GivenTwoConcurrentConfirmations_WhenTheyTargetOneFreshMonthlyTicket_ThenOnlyOneIsAllowed()
     {
         await using var fixture = await AdmissionFixture.CreateAsync();
+        var instant = DateTimeOffset.Parse("2026-10-05T10:00:00Z");
         try
         {
-            var instant = DateTimeOffset.Parse("2026-10-05T10:00:00Z");
             await using var firstContext = fixture.CreateContext();
             await using var secondContext = fixture.CreateContext();
             var firstOperation = fixture.CreateOperations(firstContext, instant);
@@ -287,6 +290,8 @@ public sealed class PoolAccessMonthlyAdmissionTests
         }
         finally
         {
+            await fixture.Context.EntryLogs.Where(entry => entry.TicketId == null
+                && entry.OperatorId == fixture.OperatorId && entry.ScanTime == instant.UtcDateTime).ExecuteDeleteAsync();
             await fixture.CleanupAsync();
         }
     }
