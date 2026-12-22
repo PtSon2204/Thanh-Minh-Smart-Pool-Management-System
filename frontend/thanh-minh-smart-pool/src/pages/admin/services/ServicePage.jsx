@@ -27,7 +27,7 @@ import {
   ServiceListToolbar,
   ServiceNameCell,
 } from "../../../features/services/components/ServiceListChrome";
-import { useServices } from "../../../features/services/hooks/useServices";
+import { useServices, useStockAdjustmentAccess } from "../../../features/services/hooks/useServices";
 import { useSetServiceStatus } from "../../../features/services/hooks/useServiceMutations";
 import { useAuthStore } from "../../../features/auth/store/authStore";
 import "../../../features/services/styles/serviceManagement.css";
@@ -54,6 +54,7 @@ function ServiceActions({
   onEdit,
   statusMutation,
   canManage,
+  canAdjust,
   inventory,
 }) {
   return (
@@ -107,7 +108,7 @@ function ServiceActions({
           </Popconfirm>
         </>
       )}
-      <Tooltip
+      {canAdjust && <Tooltip
         title={
           service.stockQuantity == null
             ? "Đồ cho thuê này chưa theo dõi tồn kho"
@@ -122,7 +123,7 @@ function ServiceActions({
           aria-label={`Điều chỉnh tồn kho ${service.name}`}
           onClick={() => inventory.onAdjust(service)}
         />
-      </Tooltip>
+      </Tooltip>}
       <Tooltip title="Lịch sử tồn kho" trigger={["hover", "focus"]}>
         <Button
           className="admin-action-button admin-action-button--view"
@@ -141,6 +142,7 @@ function ServiceMobileCards({
   onEdit,
   statusMutation,
   canManage,
+  canAdjust,
   inventory,
 }) {
   return (
@@ -168,6 +170,7 @@ function ServiceMobileCards({
             onEdit={onEdit}
             statusMutation={statusMutation}
             canManage={canManage}
+            canAdjust={canAdjust}
             inventory={inventory}
           />
         </article>
@@ -180,6 +183,9 @@ export default function ServicePage() {
   const canManage = useAuthStore(
     (state) => state.session?.role?.toUpperCase() === "ADMIN",
   );
+  const userId = useAuthStore((state) => state.session?.id);
+  const adjustmentAccess = useStockAdjustmentAccess(userId);
+  const canAdjust = adjustmentAccess.isSuccess && !adjustmentAccess.isError;
   const [searchTerm, setSearchTerm] = useState("");
   const [isActive, setIsActive] = useState();
   const [pageIndex, setPageIndex] = useState(1);
@@ -256,6 +262,7 @@ export default function ServicePage() {
           onEdit={openEdit}
           statusMutation={statusMutation}
           canManage={canManage}
+          canAdjust={canAdjust}
           inventory={inventory}
         />
       ),
@@ -263,7 +270,7 @@ export default function ServicePage() {
   ];
 
   return (
-    <InventoryControls>
+    <InventoryControls canAdjust={canAdjust}>
       {(inventory) => (
         <div className="service-list-page service-items-page">
           <ServiceListHeader
@@ -348,6 +355,7 @@ export default function ServicePage() {
                   onEdit={openEdit}
                   statusMutation={statusMutation}
                   canManage={canManage}
+                  canAdjust={canAdjust}
                   inventory={inventory}
                 />
               </>
