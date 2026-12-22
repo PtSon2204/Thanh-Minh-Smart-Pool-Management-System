@@ -3,6 +3,7 @@ import { Modal, Alert, Typography, notification } from 'antd'
 import { SafetyCertificateOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMandatoryChecklistStatus } from '../hooks/useMandatoryChecklistStatus'
+import { useTodayWaterQualityGate } from '../../waterQuality/hooks/useTodayWaterQualityGate'
 import DailyInspectionForm from './DailyInspectionForm'
 import '../styles/equipmentManagement.css'
 
@@ -11,8 +12,10 @@ const { Title, Text } = Typography
 export default function MandatoryChecklistOverlay() {
   const queryClient = useQueryClient()
   const { data: status } = useMandatoryChecklistStatus()
+  const { mustMeasureWater, isCheckingGate } = useTodayWaterQualityGate()
 
-  const isLocked = Boolean(status?.hasPendingMandatoryChecklist)
+  // Water quality measurement takes priority when both mandatory tasks are assigned to the same lifeguard.
+  const isLocked = Boolean(!isCheckingGate && !mustMeasureWater && status?.hasPendingMandatoryChecklist)
 
   const handleSuccess = useCallback(() => {
     notification.success({

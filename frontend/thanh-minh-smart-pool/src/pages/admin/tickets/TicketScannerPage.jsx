@@ -6,7 +6,7 @@ import { QrScanner } from "../../../features/qr/components/QrScanner"
 import { QR_PURPOSE } from "../../../features/qr/utils/qrPurpose"
 import poolAccessService from "../../../features/tickets/services/poolAccessService"
 import { hasAcceptedEntry, prepareTicketCode, shouldReconcileConfirmation, vietnamDate } from "../../../features/tickets/utils/poolAccessState"
-import { getTicketCategoryLabel, getTicketStatusMeta, isTicketExpired } from "../../../features/tickets/utils/ticketStatus"
+import { getTicketCategoryLabel, getTicketStatusMeta, isTicketExpired, isTicketUsed } from "../../../features/tickets/utils/ticketStatus"
 import "../../../features/services/styles/serviceManagement.css"
 
 const INPUT_MODE = Object.freeze({ qr: 'Qr', manual: 'Manual' })
@@ -51,9 +51,9 @@ function TicketPreview({ result }) {
           : (category === 'VE_LUOT' ? 'Tối đa 90 ngày (3 tháng)' : 'Không áp dụng')}
       </Descriptions.Item>
       <Descriptions.Item label="Lượt còn lại">
-        {remaining !== undefined && remaining !== null ? (
-          <strong style={{ color: remaining > 0 ? '#1677ff' : '#ff4d4f', fontSize: 14 }}>
-            {remaining} lượt
+        {category === 'VE_LUOT' && remaining !== undefined && remaining !== null ? (
+          <strong style={{ color: (!isTicketUsed(ticket) && remaining > 0) ? '#1677ff' : '#ff4d4f', fontSize: 14 }}>
+            {isTicketUsed(ticket) ? 0 : remaining} lượt
           </strong>
         ) : 'Không áp dụng'}
       </Descriptions.Item>
@@ -157,8 +157,9 @@ export default function TicketScannerPage() {
         setCountdown(3)
         setCountdownPaused(false)
         const t = ticketOf(response)
+        const cat = valueOf(t, 'category', 'Category')
         const rem = valueOf(t, 'remainingEntries', 'RemainingEntries')
-        const extraMsg = rem !== undefined && rem !== null && rem > 0
+        const extraMsg = cat === 'VE_LUOT' && rem !== undefined && rem !== null && rem > 0
           ? ` (Còn lại ${rem} lượt - có thể quét tiếp cho người đi cùng)`
           : ''
         setNotice({ type: 'success', message: `${resultMessage(response, 'Vé hợp lệ. Đã xác nhận lượt vào bể.')}${extraMsg}` })
@@ -199,8 +200,9 @@ export default function TicketScannerPage() {
   }
 
   const currentTicket = ticketOf(result)
+  const currentCategory = valueOf(currentTicket, 'category', 'Category')
   const remainingEntries = valueOf(currentTicket, 'remainingEntries', 'RemainingEntries')
-  const hasRemainingEntries = remainingEntries !== undefined && remainingEntries !== null && remainingEntries > 0
+  const hasRemainingEntries = currentCategory === 'VE_LUOT' && remainingEntries !== undefined && remainingEntries !== null && remainingEntries > 0
 
   return (
     <div className="service-list-page ticket-scanner-page">

@@ -6,7 +6,7 @@ namespace SmartPool.IntegrationTests.AccessControlPool;
 public sealed class PoolAccessMonthlyAdmissionTests
 {
     [Fact]
-    public async Task GivenFreshSingleUseTicketWithLegacyBalance_WhenConfirmingTwice_ThenItIsUsedOnceAndBalanceIsPreserved()
+    public async Task GivenFreshSingleUseTicketWithLegacyBalance_WhenConfirmingTwice_ThenItIsUsedOnceAndRemainingEntriesIsZero()
     {
         await using var fixture = await AdmissionFixture.CreateAsync();
         try
@@ -37,7 +37,7 @@ public sealed class PoolAccessMonthlyAdmissionTests
             Assert.Equal("Vé không còn hiệu lực.", secondJson.RootElement.GetProperty("Message").GetString());
             Assert.Equal("Used", await fixture.Context.Tickets.AsNoTracking()
                 .Where(item => item.Id == ticket.Id).Select(item => item.Status).SingleAsync());
-            Assert.Equal(15, await fixture.ReadRemainingEntriesAsync(ticket.Id));
+            Assert.Equal(0, await fixture.ReadRemainingEntriesAsync(ticket.Id));
             Assert.Equal(new[] { "Allowed", "Denied" }, logs.Select(log => log.Status));
             Assert.Equal(new[] { "Allowed", "TicketInactive" }, logs.Select(log => log.Message));
         }
@@ -63,6 +63,7 @@ public sealed class PoolAccessMonthlyAdmissionTests
             Assert.True(observed.RootElement.GetProperty("Found").GetBoolean());
             Assert.True(observed.RootElement.GetProperty("IsValid").GetBoolean());
             Assert.Equal("Allowed", observed.RootElement.GetProperty("Reason").GetString());
+            Assert.Equal(JsonValueKind.Null, observed.RootElement.GetProperty("Ticket").GetProperty("RemainingEntries").ValueKind);
             Assert.Equal(0, await fixture.Context.EntryLogs.CountAsync(log => log.TicketId == fixture.TicketId));
         }
         finally
@@ -134,7 +135,8 @@ public sealed class PoolAccessMonthlyAdmissionTests
     public async Task GivenUnknownTicket_WhenConfirming_ThenItWritesOneDeniedLogWithoutATicketId()
     {
         await using var fixture = await AdmissionFixture.CreateAsync();
-        var instant = DateTimeOffset.Parse("2026-10-05T10:00:00Z");
+        // Use a dedicated timestamp so parallel/previous tests that emit TicketId=null logs cannot collide.
+        var instant = DateTimeOffset.Parse("2026-10-05T10:12:34Z");
         try
         {
             var result = await fixture.CreateOperations(instant).ConfirmAsync(
@@ -156,27 +158,39 @@ public sealed class PoolAccessMonthlyAdmissionTests
     }
 
     [Fact]
-    public async Task GivenAcceptedEntry_WhenConfirmingAgainAfterFiveSeconds_ThenItDeniesAndWritesDeniedLog()
+    public async Task GivenAcceptedEntry_WhenConfirmingAgainAfterFiveSeconds_ThenCodeRotatesOldCodeNotFoundAndNewCodeDeniedToday()
     {
         await using var fixture = await AdmissionFixture.CreateAsync();
+        var firstTime = DateTimeOffset.Parse("2026-10-05T10:00:00Z");
         try
         {
-            var firstTime = DateTimeOffset.Parse("2026-10-05T10:00:00Z");
             var first = await fixture.CreateOperations(firstTime).ConfirmAsync(
                 fixture.QrCode, "Qr", fixture.OperatorId, CancellationToken.None);
-            var second = await fixture.CreateOperations(firstTime.AddSeconds(6)).ConfirmAsync(
+            var rotatedCode = await fixture.Context.Tickets.AsNoTracking()
+                .Where(ticket => ticket.Id == fixture.TicketId)
+                .Select(ticket => ticket.QrCode)
+                .SingleAsync();
+            var oldCodeRetry = await fixture.CreateOperations(firstTime.AddSeconds(6)).ConfirmAsync(
                 fixture.QrCode, "Qr", fixture.OperatorId, CancellationToken.None);
+            var second = await fixture.CreateOperations(firstTime.AddSeconds(7)).ConfirmAsync(
+                rotatedCode, "Qr", fixture.OperatorId, CancellationToken.None);
             var json = JsonSerializer.Serialize(second);
             using var observed = JsonDocument.Parse(json);
             var logs = await fixture.ReadTicketLogsAsync();
 
             Assert.True(first.Allowed);
+            Assert.NotEqual(fixture.QrCode, rotatedCode);
+            Assert.False(oldCodeRetry.Allowed);
+            Assert.Equal("TicketNotFound", oldCodeRetry.Reason);
             Assert.False(observed.RootElement.GetProperty("Allowed").GetBoolean());
             Assert.Equal("AlreadyEnteredToday", observed.RootElement.GetProperty("Reason").GetString());
+            Assert.Equal(firstTime.UtcDateTime, second.Ticket!.UsedAt);
             Assert.Equal(new[] { "Allowed", "Denied" }, logs.Select(log => log.Status));
         }
         finally
         {
+            await fixture.Context.EntryLogs.Where(entry => entry.TicketId == null
+                && entry.OperatorId == fixture.OperatorId && entry.ScanTime == firstTime.AddSeconds(6).UtcDateTime).ExecuteDeleteAsync();
             await fixture.CleanupAsync();
         }
     }
@@ -254,9 +268,9 @@ public sealed class PoolAccessMonthlyAdmissionTests
     public async Task GivenTwoConcurrentConfirmations_WhenTheyTargetOneFreshMonthlyTicket_ThenOnlyOneIsAllowed()
     {
         await using var fixture = await AdmissionFixture.CreateAsync();
+        var instant = DateTimeOffset.Parse("2026-10-05T10:00:00Z");
         try
         {
-            var instant = DateTimeOffset.Parse("2026-10-05T10:00:00Z");
             await using var firstContext = fixture.CreateContext();
             await using var secondContext = fixture.CreateContext();
             var firstOperation = fixture.CreateOperations(firstContext, instant);
@@ -270,14 +284,14 @@ public sealed class PoolAccessMonthlyAdmissionTests
             var logs = await fixture.ReadTicketLogsAsync();
 
             Assert.Equal(1, results.Count(result => result.Allowed));
-            Assert.Equal(1, results.Count(result => !result.Allowed && result.Reason == "AlreadyEnteredToday"));
-            Assert.Contains("AlreadyEnteredToday", json, StringComparison.Ordinal);
+            Assert.Equal(1, results.Count(result => !result.Allowed && (result.Reason == "AlreadyEnteredToday" || result.Reason == "TicketNotFound")));
             Assert.Equal(1, logs.Count(log => log.Status == "Allowed"));
-            Assert.Equal(1, logs.Count(log => log.Status == "Denied"));
             Assert.Equal(2, observed.RootElement.GetArrayLength());
         }
         finally
         {
+            await fixture.Context.EntryLogs.Where(entry => entry.TicketId == null
+                && entry.OperatorId == fixture.OperatorId && entry.ScanTime == instant.UtcDateTime).ExecuteDeleteAsync();
             await fixture.CleanupAsync();
         }
     }
